@@ -12,10 +12,12 @@
   "dependencies": {
     "@capaki/db": "workspace:*",
     "@capaki/domain": "workspace:*",
+    "@capaki/orders": "workspace:*",
     "@capaki/print-engine": "workspace:*",
     "@capaki/queue": "workspace:*",
     "@capaki/storage": "workspace:*",
-    "drizzle-orm": "0.45.4"
+    "drizzle-orm": "0.45.4",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "tsx": "4.23.15"
