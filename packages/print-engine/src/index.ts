@@ -1,59 +1,92 @@
 // API pública do motor de impressão. Funções puras, sem I/O; rodam no navegador e no Node.
-// As assinaturas abaixo são o contrato usado pelo editor, pelo 3D e pelo gerador de PDF.
+// As assinaturas abaixo são o contrato usado pelo editor, pelo 3D e pelo gerador de PDF
+// (`@capaki/print-engine/pdf`, só Node).
 
-import type {
-  BackgroundAdjust,
-  ImposePiece,
-  PieceGeometry,
-  PieceSide,
-  PrintSpec,
-  Rect,
-  SheetLayout,
-  SheetSize,
-  Size,
-} from "./types";
-
+export {
+  clampBackgroundAdjust,
+  coverFitRect,
+  effectiveDpi,
+  isLowDpi,
+  maxBackgroundOffset,
+  resampledPixelSize,
+  targetPixelSize,
+} from "./cover-fit";
+export {
+  type BindingEdge,
+  bindingEdge,
+  excessFor,
+  pieceGeometry,
+  pieceSize,
+} from "./geometry";
+export {
+  checkSheetFit,
+  findFreeSpot,
+  footprintMargin,
+  impose,
+  LABEL_BAND,
+  pieceFitsSheet,
+  placedFootprint,
+  placedRect,
+  placedSize,
+  placementMatrix,
+  printableArea,
+} from "./imposition";
+export {
+  backCoverLabel,
+  COVER_TYPE_LABELS,
+  formatMm,
+  PIECE_SIDE_LABELS,
+} from "./labels";
+export {
+  cropMarkSegments,
+  type RulerTick,
+  rulerTicks,
+  type Segment,
+} from "./marks";
 export * from "./presets";
+export {
+  applyMatrix,
+  EPSILON_MM,
+  expandRect,
+  IDENTITY,
+  type Insets,
+  insetRect,
+  type Matrix,
+  multiplyMatrix,
+  rectBottom,
+  rectContains,
+  rectRight,
+  rectsOverlap,
+  transformRect,
+} from "./rect";
+export {
+  checkFontGlyphs,
+  type FontPathCommand,
+  loadFont,
+  type PrintFont,
+  REQUIRED_GLYPHS,
+  type ShapedGlyph,
+  type ShapedRun,
+} from "./text/font";
+export {
+  clampRectInto,
+  clampTextBox,
+  layoutTextBox,
+  type TextLayoutResult,
+  textBoxHeight,
+} from "./text/layout";
+export {
+  controlBounds,
+  type PathCommand,
+  roundedRectPath,
+  toSvgPath,
+} from "./text/path";
 export * from "./types";
-
-const notImplemented = (name: string): never => {
-  throw new Error(`print-engine: ${name} ainda não implementado`);
-};
-
-/** Geometria de uma peça (frente ou contracapa) a partir do gabarito. */
-export function pieceGeometry(
-  _spec: PrintSpec,
-  _side: PieceSide,
-): PieceGeometry {
-  return notImplemented("pieceGeometry");
-}
-
-/** Retângulo (mm) onde a imagem é desenhada: cover-fit na box + ajuste manual. */
-export function coverFitRect(
-  _pixelSize: Size,
-  _box: Rect,
-  _adjust?: BackgroundAdjust,
-): Rect {
-  return notImplemented("coverFitRect");
-}
-
-/** DPI efetivo da imagem desenhada em `drawRect` (menor entre os eixos). */
-export function effectiveDpi(_pixelSize: Size, _drawRect: Rect): number {
-  return notImplemented("effectiveDpi");
-}
-
-/** Verifica se uma peça + marcas de corte cabe na folha do gabarito; sugere A3 quando não cabe em A4. */
-export function checkSheetFit(_spec: PrintSpec): {
-  fits: boolean;
-  suggestedSheet?: SheetSize;
-} {
-  return notImplemented("checkSheetFit");
-}
-
-/** Distribui peças em folhas (permite rotação de 90°), respeitando margem da impressora e espaço das marcas. */
-export function impose(
-  _pieces: ImposePiece[],
-  _spec: PrintSpec,
-): SheetLayout[] {
-  return notImplemented("impose");
-}
+export {
+  MM_PER_INCH,
+  mmToPt,
+  mmToPx,
+  PT_PER_INCH,
+  ptToMm,
+  pxToMm,
+} from "./units";
