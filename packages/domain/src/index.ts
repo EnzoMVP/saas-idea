@@ -96,3 +96,5 @@ export const RESERVED_SLUGS = [
   "contato",
   "sobre",
 ];
+
+export * from "./savings";
