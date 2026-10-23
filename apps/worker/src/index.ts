@@ -11,7 +11,7 @@ for (const job of jobs) {
       if (!j) return;
       const started = Date.now();
       try {
-        await job.handler(j.data, j.id);
+        await job.handler(j.data as never, j.id);
         console.log(
           `[worker] ${job.name} ${j.id} ok em ${Date.now() - started}ms`,
         );
