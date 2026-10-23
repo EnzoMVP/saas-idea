@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./schema": "./src/schema/index.ts"
+    "./schema": "./src/schema/index.ts",
+    "./platform-fonts": "./src/platform-fonts.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",
@@ -13,7 +14,8 @@
     "generate": "drizzle-kit generate",
     "migrate": "tsx src/migrate.ts",
     "studio": "drizzle-kit studio",
-    "seed": "tsx src/seed.ts"
+    "seed": "tsx src/seed.ts",
+    "seed-fonts": "tsx src/seed-fonts.ts"
   },
   "dependencies": {
     "@capaki/domain": "workspace:*",
@@ -23,6 +25,7 @@
   },
   "devDependencies": {
     "drizzle-kit": "0.31.11",
-    "tsx": "4.23.15"
+    "tsx": "4.23.15",
+    "@capaki/storage": "workspace:*"
   }
 }

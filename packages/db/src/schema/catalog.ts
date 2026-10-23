@@ -15,6 +15,7 @@ import {
   pgTable,
   primaryKey,
   text,
+  timestamp,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -242,6 +243,8 @@ export const fonts = pgTable(
   {
     id: id(),
     storeId: uuid("store_id"),
+    /** Só fontes da plataforma: id público `platform:<slug>` (gravado em TextBox.fontId). */
+    slug: text("slug"),
     family: text("family").notNull(),
     source: text("source", {
       enum: ["platform", "google", "upload"],
@@ -251,10 +254,15 @@ export const fonts = pgTable(
     fileKey: text("file_key").notNull(),
     licenseConfirmed: boolean("license_confirmed").notNull().default(false),
     position: integer("position").notNull().default(0),
+    /** Removida pela vendedora: some do editor, mas o arquivo continua servido para pedidos antigos. */
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
     index("fonts_store_idx").on(t.storeId),
+    uniqueIndex("fonts_platform_slug_key")
+      .on(t.slug)
+      .where(sql`store_id IS NULL`),
     pgPolicy("tenant_or_platform", {
       for: "all",
       to: RUNTIME_ROLE,
