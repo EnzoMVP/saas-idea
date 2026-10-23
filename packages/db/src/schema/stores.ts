@@ -1,0 +1,157 @@
+import type { CreditEntryKind } from "@capaki/domain";
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { createdAt, id, storeId, tenantPolicy, updatedAt } from "./_shared";
+
+export interface OnboardingState {
+  storeDone: boolean;
+  productDone: boolean;
+  optionsDone: boolean;
+  coversDone: boolean;
+  testSheetDone: boolean;
+  publishedDone: boolean;
+}
+
+/** Loja da vendedora. Uma loja por usuária. */
+export const stores = pgTable(
+  "stores",
+  {
+    id: id(),
+    /** id do usuário do Better Auth (tabela `user`). */
+    ownerUserId: text("owner_user_id").notNull(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    /** Só dígitos, com DDI (ex.: 5511999998888). Usado para montar links wa.me. */
+    whatsapp: text("whatsapp").notNull(),
+    avatarKey: text("avatar_key"),
+    bannerKey: text("banner_key"),
+    status: text("status", { enum: ["active", "suspended"] })
+      .notNull()
+      .default("active"),
+    suspendedReason: text("suspended_reason"),
+    slugChangedAt: timestamp("slug_changed_at", { withTimezone: true }),
+    /** Saldo total de créditos (inclui reservados). Mantido junto com o extrato, na mesma transação. */
+    creditBalance: integer("credit_balance").notNull().default(0),
+    /** Créditos reservados por pedidos aguardando aprovação. Disponível = balance - reserved. */
+    creditReserved: integer("credit_reserved").notNull().default(0),
+    nextOrderNumber: integer("next_order_number").notNull().default(1),
+    hiddenPlatformFontIds: uuid("hidden_platform_font_ids")
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    onboarding: jsonb("onboarding").$type<OnboardingState>(),
+    lowBalanceNotifiedAt: timestamp("low_balance_notified_at", {
+      withTimezone: true,
+    }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("stores_slug_key").on(t.slug),
+    uniqueIndex("stores_owner_key").on(t.ownerUserId),
+    check("stores_credit_nonneg", sql`${t.creditBalance} >= 0`),
+    check(
+      "stores_reserved_range",
+      sql`${t.creditReserved} >= 0 AND ${t.creditReserved} <= ${t.creditBalance}`,
+    ),
+    tenantPolicy("id"),
+  ],
+).enableRLS();
+
+/** Slugs antigos redirecionam por 90 dias. */
+export const storeSlugRedirects = pgTable(
+  "store_slug_redirects",
+  {
+    oldSlug: text("old_slug").primaryKey(),
+    storeId: storeId(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  () => [tenantPolicy()],
+).enableRLS();
+
+/** Extrato de créditos: toda movimentação vira uma linha (auditoria). */
+export const creditLedger = pgTable(
+  "credit_ledger",
+  {
+    id: id(),
+    storeId: storeId(),
+    kind: text("kind").$type<CreditEntryKind>().notNull(),
+    /** Variação do saldo total (purchase/adjustment/consume). */
+    balanceDelta: integer("balance_delta").notNull().default(0),
+    /** Variação do reservado (reserve/release/consume). */
+    reservedDelta: integer("reserved_delta").notNull().default(0),
+    balanceAfter: integer("balance_after").notNull(),
+    reservedAfter: integer("reserved_after").notNull(),
+    orderId: uuid("order_id"),
+    paymentId: uuid("payment_id"),
+    /** Obrigatório em manual_adjustment. */
+    reason: text("reason"),
+    /** user id ou "system". */
+    actor: text("actor").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("credit_ledger_store_idx").on(t.storeId, t.createdAt),
+    tenantPolicy(),
+  ],
+).enableRLS();
+
+/** Compras de créditos via Mercado Pago. */
+export const payments = pgTable(
+  "payments",
+  {
+    id: id(),
+    storeId: storeId(),
+    packKey: text("pack_key").notNull(),
+    credits: integer("credits").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    provider: text("provider").notNull().default("mercadopago"),
+    providerPreferenceId: text("provider_preference_id"),
+    providerPaymentId: text("provider_payment_id"),
+    status: text("status", {
+      enum: ["pending", "approved", "rejected", "cancelled", "refunded"],
+    })
+      .notNull()
+      .default("pending"),
+    raw: jsonb("raw"),
+    createdAt: createdAt(),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("payments_provider_payment_key").on(t.providerPaymentId),
+    index("payments_store_idx").on(t.storeId, t.createdAt),
+    tenantPolicy(),
+  ],
+).enableRLS();
+
+/** Inscrições de push (PWA) da vendedora. */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: id(),
+    storeId: storeId(),
+    userId: text("user_id").notNull(),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent"),
+    enabled: boolean("enabled").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("push_subscriptions_endpoint_key").on(t.endpoint),
+    tenantPolicy(),
+  ],
+).enableRLS();
