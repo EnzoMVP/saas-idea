@@ -1,0 +1,82 @@
+// Contrato do editor de capa e da prévia 3D (dono: módulo "editor, 3D e fontes").
+// Consumidores: loja pública (cliente), painel (layout padrão do produto, ajuste de modelo, correção de pedido), landing (demo).
+//
+// Exportações esperadas:
+//   import { CoverEditor, CoverPreview2D } from "@/components/editor";
+//   import { Preview3D } from "@/components/preview3d";   // client-only, carregar com next/dynamic({ ssr: false })
+import type {
+  BackCover,
+  CoverDesign,
+  PrintSpec,
+  Size,
+} from "@capaki/print-engine";
+
+/** Fonte disponível no editor. `id` é o valor gravado em TextBox.fontId. */
+export interface FontOption {
+  /** "platform:<slug>" para fontes da plataforma; uuid para fontes da loja. */
+  id: string;
+  family: string;
+  category: string | null;
+  /** URL do arquivo da fonte (.ttf/.otf/.woff2) servido pelo app. */
+  url: string;
+}
+
+/** Como mostrar a imagem de fundo no navegador (sempre a versão web, nunca o original). */
+export interface ImageRef {
+  url: string;
+  /** Tamanho em pixels do ORIGINAL (para DPI e enquadramento). */
+  pixelSize: Size;
+}
+
+export interface CoverEditorProps {
+  spec: PrintSpec;
+  value: CoverDesign;
+  onChange: (next: CoverDesign) => void;
+  fonts: FontOption[];
+  /** Imagens referenciadas pelo design: key = artId ou uploadId. */
+  images: Record<string, ImageRef>;
+  /**
+   * "customer": loja pública (cliente).
+   * "seller": painel (layout padrão / ajuste de modelo / correção de pedido) — mesmas ferramentas.
+   */
+  mode: "customer" | "seller";
+  /** "Faça você mesmo": permite enviar a própria imagem como fundo. */
+  allowBackgroundUpload?: boolean;
+  /** Recebe o arquivo escolhido e devolve a referência após o upload/processamento. */
+  onUploadBackground?: (
+    file: File,
+  ) => Promise<{ uploadId: string; image: ImageRef }>;
+  /** Avisos calculados (DPI baixo, texto que não cabe) para a tela mostrar. */
+  onWarningsChange?: (warnings: EditorWarning[]) => void;
+  className?: string;
+}
+
+export type EditorWarning =
+  | { kind: "low_dpi"; dpi: number }
+  | { kind: "text_overflow"; textBoxId: string }
+  | { kind: "missing_glyphs"; textBoxId: string; chars: string[] };
+
+export interface CoverPreview2DProps {
+  spec: PrintSpec;
+  design: CoverDesign;
+  fonts: FontOption[];
+  images: Record<string, ImageRef>;
+  side?: "front" | "back";
+  /** Largura em px na tela. */
+  width: number;
+  /** Mostra guias (sangria/margem/arame). Padrão: false. */
+  showGuides?: boolean;
+  className?: string;
+}
+
+export interface Preview3DProps {
+  spec: PrintSpec;
+  design: CoverDesign;
+  fonts: FontOption[];
+  images: Record<string, ImageRef>;
+  backCover?: BackCover;
+  wireColorHex: string;
+  /** Imagem da página dupla do miolo escolhido (genérica pautada se ausente). */
+  spreadImageUrl?: string | null;
+  className?: string;
+}
