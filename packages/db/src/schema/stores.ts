@@ -104,6 +104,14 @@ export const creditLedger = pgTable(
   },
   (t) => [
     index("credit_ledger_store_idx").on(t.storeId, t.createdAt),
+    // Rede de segurança contra movimento duplicado: cada pedido reserva/libera/consome no máximo uma vez,
+    // e cada pagamento credita no máximo uma vez.
+    uniqueIndex("credit_ledger_order_kind_key")
+      .on(t.orderId, t.kind)
+      .where(sql`${t.orderId} IS NOT NULL`),
+    uniqueIndex("credit_ledger_payment_key")
+      .on(t.paymentId)
+      .where(sql`${t.paymentId} IS NOT NULL`),
     tenantPolicy(),
   ],
 ).enableRLS();
