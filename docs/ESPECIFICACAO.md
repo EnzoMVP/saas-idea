@@ -18,32 +18,32 @@ O pagamento da cliente final **não passa** pela plataforma. A plataforma só ve
 
 ## 2. Glossário (PT → nome no código)
 
-| Domínio | Código | Definição |
-|---|---|---|
-| Loja | `Store` | Conta da vendedora + vitrine pública em `/{slug}` |
-| Vendedora | `Seller` (user) | Dona da loja |
-| Cliente | `Customer` | Quem compra na loja (sem login) |
-| Produto | `Product` | Agenda, caderno, planner... |
-| Tamanho | `ProductSize` | Variante do produto com gabarito, tipo de capa e preço próprios |
-| Gabarito | `PrintSpec` | Medidas de impressão de um tamanho (mm) |
-| Capa (arte) | `CoverArt` | Imagem de fundo da biblioteca da vendedora (sem texto) |
-| Tema | `Theme` | Categoria de capas (ursinho, flores, escritório) |
-| Modelo pronto | `Design` | Capa + produto + layout de textos + opções padrão |
-| Layout de texto | `TextLayout` | Conjunto de caixas de texto (até 5) |
-| Caixa de texto | `TextBox` | Texto, fonte, cor, tamanho, posição, tarja |
-| Tarja | `TextBox.plate` | Fundo opcional atrás do texto |
-| Contracapa | `BackCover` | Peça de trás: imagem, "igual à capa" ou cor sólida |
-| Miolo | `Interior` | Páginas internas (só informado, nunca gerado) |
-| Grupo de opções | `OptionGroup` | Arame, miolo, calendário, contracapa... |
-| Pedido | `Order` | Compra da cliente, com 1+ itens |
-| Item | `OrderItem` | Uma configuração única de produto + quantidade |
-| Crédito | `Credit` | 1 crédito = 1 produto personalizado (configuração única) |
-| Extrato | `CreditLedgerEntry` | Movimentação de crédito (auditoria) |
-| Folha | `Sheet` | A4 ou A3, onde as peças são impostas |
-| Sangria | `bleed` | Excesso impresso além do corte |
-| Dobra | `wrap` | Excesso que dobra em volta do papelão (capa dura com dobra) |
-| Margem de segurança | `safetyMargin` | Recuo interno do corte |
-| Área do arame | `bindingZone` | Faixa do lado da encadernação |
+| Domínio             | Código              | Definição                                                       |
+| ------------------- | ------------------- | --------------------------------------------------------------- |
+| Loja                | `Store`             | Conta da vendedora + vitrine pública em `/{slug}`               |
+| Vendedora           | `Seller` (user)     | Dona da loja                                                    |
+| Cliente             | `Customer`          | Quem compra na loja (sem login)                                 |
+| Produto             | `Product`           | Agenda, caderno, planner...                                     |
+| Tamanho             | `ProductSize`       | Variante do produto com gabarito, tipo de capa e preço próprios |
+| Gabarito            | `PrintSpec`         | Medidas de impressão de um tamanho (mm)                         |
+| Capa (arte)         | `CoverArt`          | Imagem de fundo da biblioteca da vendedora (sem texto)          |
+| Tema                | `Theme`             | Categoria de capas (ursinho, flores, escritório)                |
+| Modelo pronto       | `Design`            | Capa + produto + layout de textos + opções padrão               |
+| Layout de texto     | `TextLayout`        | Conjunto de caixas de texto (até 5)                             |
+| Caixa de texto      | `TextBox`           | Texto, fonte, cor, tamanho, posição, tarja                      |
+| Tarja               | `TextBox.plate`     | Fundo opcional atrás do texto                                   |
+| Contracapa          | `BackCover`         | Peça de trás: imagem, "igual à capa" ou cor sólida              |
+| Miolo               | `Interior`          | Páginas internas (só informado, nunca gerado)                   |
+| Grupo de opções     | `OptionGroup`       | Arame, miolo, calendário, contracapa...                         |
+| Pedido              | `Order`             | Compra da cliente, com 1+ itens                                 |
+| Item                | `OrderItem`         | Uma configuração única de produto + quantidade                  |
+| Crédito             | `Credit`            | 1 crédito = 1 produto personalizado (configuração única)        |
+| Extrato             | `CreditLedgerEntry` | Movimentação de crédito (auditoria)                             |
+| Folha               | `Sheet`             | A4 ou A3, onde as peças são impostas                            |
+| Sangria             | `bleed`             | Excesso impresso além do corte                                  |
+| Dobra               | `wrap`              | Excesso que dobra em volta do papelão (capa dura com dobra)     |
+| Margem de segurança | `safetyMargin`      | Recuo interno do corte                                          |
+| Área do arame       | `bindingZone`       | Faixa do lado da encadernação                                   |
 
 Código, nomes de tabelas e identificadores em **inglês**. Toda interface em **português do Brasil**.
 
@@ -54,28 +54,28 @@ Todas as medidas internas em **milímetros** (número decimal). Conversão para 
 
 ### 3.1 Gabarito (`PrintSpec`) por tamanho
 
-| Campo | Padrão | Observação |
-|---|---|---|
-| `trimWidth` × `trimHeight` | A5: 155 × 215 | Tamanho final da capa |
-| `coverType` | — | `flexible` \| `hard_flush` (dura com adesivo rente) \| `hard_wrap` (dura com dobra). **Fixo por tamanho**, configurado pela vendedora |
-| `bleed` | 3 mm | Para `flexible` e `hard_flush` |
-| `wrap` | 15 mm | Para `hard_wrap` (substitui a sangria) |
-| `safetyMargin` | 5 mm | |
-| `bindingSide` | `left` | `left` \| `top` |
-| `bindingZone` | 15 mm | Espelhada automaticamente na contracapa |
-| `sheet` | A4 | A4 (210 × 297) ou A3 (297 × 420) |
-| `printerMargin` | 3 mm | Margem não imprimível da impressora (ajuste avançado) |
-| `blockThickness` | 15 mm | Espessura do miolo, só para o 3D |
+| Campo                      | Padrão        | Observação                                                                                                                            |
+| -------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `trimWidth` × `trimHeight` | A5: 155 × 215 | Tamanho final da capa                                                                                                                 |
+| `coverType`                | —             | `flexible` \| `hard_flush` (dura com adesivo rente) \| `hard_wrap` (dura com dobra). **Fixo por tamanho**, configurado pela vendedora |
+| `bleed`                    | 3 mm          | Para `flexible` e `hard_flush`                                                                                                        |
+| `wrap`                     | 15 mm         | Para `hard_wrap` (substitui a sangria)                                                                                                |
+| `safetyMargin`             | 5 mm          |                                                                                                                                       |
+| `bindingSide`              | `left`        | `left` \| `top`                                                                                                                       |
+| `bindingZone`              | 15 mm         | Espelhada automaticamente na contracapa                                                                                               |
+| `sheet`                    | A4            | A4 (210 × 297) ou A3 (297 × 420)                                                                                                      |
+| `printerMargin`            | 3 mm          | Margem não imprimível da impressora (ajuste avançado)                                                                                 |
+| `blockThickness`           | 15 mm         | Espessura do miolo, só para o 3D                                                                                                      |
 
 Presets de tamanho final (valores sugeridos — **validar com fornecedores**, todos editáveis):
 
-| Preset | Capa (mm) |
-|---|---|
-| A5 | 155 × 215 (confirmado) |
-| A6 | 112 × 153 |
-| Colegial | 177 × 245 |
-| Universitário | 207 × 280 |
-| A4 | 217 × 302 |
+| Preset        | Capa (mm)              |
+| ------------- | ---------------------- |
+| A5            | 155 × 215 (confirmado) |
+| A6            | 112 × 153              |
+| Colegial      | 177 × 245              |
+| Universitário | 207 × 280              |
+| A4            | 217 × 302              |
 
 ### 3.2 Geometria de uma peça (frente ou contracapa)
 
@@ -129,6 +129,7 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 ## 4. Loja pública (cliente final)
 
 ### 4.1 Acesso
+
 - URL: `dominio.com.br/{slug}`. **Sem vitrine de lojas** (não é marketplace). A cliente só chega pelo link.
 - Visual **igual para todas as lojas** (como iFood). A vendedora personaliza: **nome, foto de perfil, banner**.
 - Rodapé discreto "Feito com [plataforma]" → landing para vendedoras.
@@ -141,6 +142,7 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 - WhatsApp já abre no navegador do sistema; nada especial.
 
 ### 4.2 Fluxo
+
 1. Escolhe o **produto** (agenda, caderno, planner...).
 2. Escolhe entre **Explorar modelos prontos** (customizáveis) ou **Faça você mesmo**.
 3. **Modelos prontos**: catálogo da vendedora por **temas**, com **destaques** do produto no topo.
@@ -156,6 +158,7 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
    (`wa.me` com mensagem pronta: número, itens, total, link de acompanhamento) + link de acompanhamento.
 
 ### 4.3 Editor de capa
+
 - Até **5 caixas de texto** por capa. Cada uma: texto, fonte, cor, tamanho, posição (arrastar), alinhamento,
   **tarja** opcional (com/sem, cor, opacidade, cantos arredondados).
 - Caixa presa à área segura (arrastar e redimensionar respeitam o limite).
@@ -168,6 +171,7 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
   só no servidor.
 
 ### 4.4 Prévia 3D
+
 - 3D básico de site: modelo **paramétrico** gerado das medidas do gabarito (capa, contracapa, espessura do
   miolo, espiral wire-o na cor do arame escolhido).
 - A cliente gira com o dedo/mouse. **Toque abre** a agenda numa página dupla com a imagem
@@ -177,14 +181,17 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 - Fora do MVP: folhear várias páginas.
 
 ### 4.5 Preço
+
 - Vendedora define preço **por produto e tamanho**. Opções não alteram preço.
 - Loja mostra preço por item (preço × quantidade) e total do pedido. Sem frete e sem cupom.
 
 ### 4.6 Antispam
+
 - Cloudflare Turnstile (invisível) no envio.
 - Máximo **3 pedidos pendentes por WhatsApp ou IP**; teto de **50 pendentes por loja**.
 
 ### 4.7 Acompanhamento
+
 - Página por link secreto (sem login): status atual e itens.
 - Enquanto "aguardando aprovação" ou "aguardando créditos": botão **"Cancelar e corrigir"** →
   cancela e reabre o rascunho preenchido. Depois de aprovado, a cliente não cancela (fala com a vendedora).
@@ -192,6 +199,7 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 ## 5. Pedidos e créditos
 
 ### 5.1 Unidade de cobrança
+
 **1 crédito = 1 produto personalizado** = uma configuração única (capa/fundo + textos + todas as opções).
 - 2 agendas que só mudam a cor do ano = 2 créditos.
 - 30 agendas idênticas (quantidade 30) = 1 crédito.
@@ -216,20 +224,20 @@ envio ──► aguardando_creditos ──(recarga, FIFO)──► aguardando_ap
 - A loja nunca apaga nada por falta de crédito.
 
 ### 5.3 Correções
+
 - A vendedora pode **editar qualquer item, quantas vezes quiser, de graça**, antes ou depois de aprovar;
   o PDF é refeito e as versões ficam no histórico.
 - A cliente corrige cancelando e refazendo (enquanto pendente).
 
 ### 5.4 Pacotes
 
-| Pacote | Preço | Por produto |
-|---|---|---|
-| 30 | R$ 60 | R$ 2,00 |
-| 60 | R$ 90 | R$ 1,50 |
-| 100 ⭐ | R$ 99 | R$ 0,99 |
-| 300 | R$ 249 | R$ 0,83 |
-| 1.000 | R$ 690 | R$ 0,69 |
-
+| Pacote | Preço  | Por produto |
+| ------ | ------ | ----------- |
+| 30     | R$ 60  | R$ 2,00     |
+| 60     | R$ 90  | R$ 1,50     |
+| 100 ⭐ | R$ 99  | R$ 0,99     |
+| 300    | R$ 249 | R$ 0,83     |
+| 1.000  | R$ 690 | R$ 0,69     |
 - Créditos **não expiram**.
 - Pagamento via **Mercado Pago Checkout Pro** (Pix + cartão), conta no CPF. Créditos liberados
   automaticamente pelo webhook. A plataforma nunca toca em dados de cartão. Sem boleto.
@@ -239,12 +247,14 @@ envio ──► aguardando_creditos ──(recarga, FIFO)──► aguardando_ap
 ## 6. Área da vendedora
 
 ### 6.1 Conta
+
 - Login com **e-mail e senha** ou **Google**.
 - Cadastro pede o **WhatsApp da vendedora** (só para montar links; sem verificação).
 - Painel funciona completo no **celular e no computador**, desenhado primeiro para o celular.
   Instalável na tela inicial (PWA).
 
 ### 6.2 Primeiro uso guiado (pode pular etapas; barra "Sua loja está 4/6 pronta")
+
 1. Loja: nome, link (`slug`), foto de perfil, banner, WhatsApp.
 2. Primeiro produto a partir de um preset de gabarito; medidas preenchidas; só confirma e põe preço.
    Medidas em "ajustes avançados".
@@ -254,10 +264,12 @@ envio ──► aguardando_creditos ──(recarga, FIFO)──► aguardando_ap
 6. Loja no ar: copiar link, compartilhar no WhatsApp, copiar para a bio do Instagram.
 
 ### 6.3 Slug da loja
+
 Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `api`, `www`, `login`,
 `painel`, ...) e palavrões. Troca **1 vez a cada 30 dias**; slug antigo redireciona por 90 dias.
 
 ### 6.4 Produtos
+
 - Produto → tamanhos (cada um com gabarito, `coverType` fixo e preço).
 - Grupos de opções por produto; cada item com nome e foto opcional.
   - Grupo **arame**: itens com cor (hex) usada no 3D.
@@ -267,6 +279,7 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 - Padrões pré-selecionados por grupo.
 
 ### 6.5 Biblioteca de capas
+
 - **Biblioteca única** por loja; capa em um ou mais **temas**; marca em quais produtos aparece (padrão: todos).
 - Enquadramento automático por tamanho de produto + DPI efetivo por tamanho (pode estar ok no A5 e baixo no A4);
   ajuste manual onde precisar.
@@ -282,17 +295,20 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
   - Progresso visível ("640 de 1.000 enviadas"); manter a aba aberta.
 
 ### 6.6 Modelos prontos
+
 - Só da vendedora (sem modelos da plataforma no MVP).
 - Cada capa vira modelo automaticamente com o **layout padrão do produto** (ex.: "Seu nome", "2027").
 - A vendedora ajusta o layout de um modelo específico quando precisar, usando o mesmo editor da cliente.
 
 ### 6.7 Fontes
+
 - Lista padrão curada do Google Fonts (~40, com acentos e cedilha, agrupadas: manuscritas, delicadas,
   divertidas/infantis, elegantes, modernas).
 - A vendedora adiciona qualquer fonte do Google Fonts pelo nome ou **sobe .ttf/.otf** (verificação de glifos
   `ãâáàçéêíóôõú` e maiúsculas; caixa de confirmação de licença). Fonte enviada é **privada da loja**.
 
 ### 6.8 Pedidos
+
 - Lista com filtros e contadores: novos, em espera (sem crédito), aprovados, em produção, entregues,
   cancelados/recusados/expirados.
 - Detalhe: itens, prévias, opções, avisos de DPI, cliente com botão **"Chamar no WhatsApp"**.
@@ -300,22 +316,24 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 - A cada mudança de status: botão **"Avisar cliente"** abre o WhatsApp da vendedora com mensagem pronta + link.
 
 ### 6.9 Notificações à vendedora (sem WhatsApp automático)
+
 - **Push (PWA) + e-mail** para: pedido novo, pedido em espera por falta de crédito, saldo baixo
   (≤ 5 disponíveis), pedido perto de expirar.
 
 ### 6.10 Compra de créditos
+
 Tela de vendas: o que é um crédito, pacotes, destaque no de 100, calculadora de horas economizadas (§8).
 
 ## 7. Retenção de dados (LGPD e custo)
 
-| O quê | Regra |
-|---|---|
-| PDF do pedido | Gerado na aprovação; **apagado ao marcar "entregue"**; refeito sob demanda se a capa ainda existir |
-| Imagem da cliente | **Apagada ao marcar "entregue"** (aviso antes: não será possível reimprimir) e quando o pedido termina cancelado/recusado/expirado; rascunhos abandonados: 7 dias |
-| Registro do pedido | Mantido (itens, opções, textos, total, datas, miniatura ~20 KB) |
-| Capas e fontes da vendedora | Até ela apagar; nunca por falta de crédito |
-| Nome e WhatsApp da cliente | Enquanto a conta da vendedora existir; a vendedora pode apagar; a cliente pode pedir exclusão |
-| Conta encerrada | Tudo apagado após 30 dias; exportação de pedidos em planilha antes |
+| O quê                       | Regra                                                                                                                                                             |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PDF do pedido               | Gerado na aprovação; **apagado ao marcar "entregue"**; refeito sob demanda se a capa ainda existir                                                                |
+| Imagem da cliente           | **Apagada ao marcar "entregue"** (aviso antes: não será possível reimprimir) e quando o pedido termina cancelado/recusado/expirado; rascunhos abandonados: 7 dias |
+| Registro do pedido          | Mantido (itens, opções, textos, total, datas, miniatura ~20 KB)                                                                                                   |
+| Capas e fontes da vendedora | Até ela apagar; nunca por falta de crédito                                                                                                                        |
+| Nome e WhatsApp da cliente  | Enquanto a conta da vendedora existir; a vendedora pode apagar; a cliente pode pedir exclusão                                                                     |
+| Conta encerrada             | Tudo apagado após 30 dias; exportação de pedidos em planilha antes                                                                                                |
 
 Papéis LGPD: vendedora = controladora; plataforma = operadora. Termos de Uso e Política de Privacidade
 prontos no lançamento (licenças de capas e fontes são responsabilidade da vendedora).
@@ -329,11 +347,13 @@ Seções: o que é; como funciona; demo (3D); **calculadora**; pacotes e preços
 em cada um?" (padrão **20 min**, editável) → horas economizadas no mês, pacote ideal, custo e custo por hora economizada.
 
 ## 9. Painel administrativo (dono da plataforma)
+
 Vendedoras (saldo, pedidos no mês, última atividade); extrato de créditos por loja; **ajuste manual com motivo
 obrigatório**; pagamentos do Mercado Pago; **suspender loja** (sai do ar, nada apagado); números (ativas,
 produtos gerados, receita do mês). Fora do MVP: entrar como a vendedora.
 
 ## 10. Plataforma
+
 - TypeScript em tudo. Next.js (App Router) + Node. PostgreSQL. Detalhes de bibliotecas: `docs/pesquisa-tecnica.md`.
 - Um VPS (~R$ 30–40/mês) com Docker; arquivos no Cloudflare R2; Cloudflare na frente (CDN/SSL); backup diário
   do banco no R2.
@@ -342,12 +362,14 @@ produtos gerados, receita do mês). Fora do MVP: entrar como a vendedora.
 - Trabalho pesado (imagens, PDF, .zip) em worker separado com fila no Postgres.
 
 ## 11. Pendências do dono
+
 1. Créditos grátis no cadastro (quantos, ou se haverá).
 2. Nome e domínio da plataforma (provisório no código: `Capaki`, em `NEXT_PUBLIC_BRAND_NAME`).
 3. Validar presets de tamanho (A6, colegial, universitário, A4) com fornecedores.
 4. Texto final dos Termos de Uso e da Política de Privacidade.
 
 ## 12. Fora do MVP
+
 WhatsApp automático (API da Meta) · marketplace/vitrine de lojas · subdomínio e domínio próprio · frete e cupom ·
 imprimir vários pedidos juntos (próximo passo) · modelos da plataforma · folhear páginas no 3D · imagem solta
 (não fundo) da cliente · texto na contracapa · geração do miolo · classificação automática por IA ·

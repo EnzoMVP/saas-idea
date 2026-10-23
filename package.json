@@ -1,0 +1,27 @@
+{
+  "name": "capaki",
+  "private": true,
+  "packageManager": "pnpm@10.34.7",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @capaki/web --filter @capaki/worker dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "db:generate": "pnpm --filter @capaki/db generate",
+    "db:migrate": "pnpm --filter @capaki/db migrate",
+    "db:seed": "pnpm --filter @capaki/db seed",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.2",
+    "typescript": "6.0.3",
+    "@types/node": "24.19.2",
+    "vitest": "5.0.5"
+  }
+}
