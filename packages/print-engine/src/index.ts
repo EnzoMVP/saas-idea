@@ -60,6 +60,15 @@ export {
   transformRect,
 } from "./rect";
 export {
+  LABEL_FONT_SIZE,
+  type RulerSlot,
+  SHEET_RULER_BLOCK,
+  SHEET_RULER_LENGTH,
+  type SheetPieceSlot,
+  type SheetSlots,
+  sheetSlots,
+} from "./sheet-layout";
+export {
   checkFontGlyphs,
   type FontPathCommand,
   loadFont,

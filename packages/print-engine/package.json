@@ -9,7 +9,8 @@
   },
   "scripts": {
     "typecheck": "tsc -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "sample": "tsx scripts/sample.ts"
   },
   "dependencies": {
     "fontkit": "2.0.4",
