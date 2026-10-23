@@ -6,7 +6,8 @@ export interface JobDefinition<N extends JobName = JobName> {
   concurrency?: number;
   /** Expressão cron (fuso America/Sao_Paulo) para tarefas periódicas. */
   cron?: string;
-  handler: (data: JobPayloads[N], jobId: string) => Promise<void>;
+  // Sintaxe de método (bivariante) para que JobDefinition<"x"> caiba em JobDefinition<JobName>.
+  handler(data: JobPayloads[N], jobId: string): Promise<void>;
 }
 
 export function defineJob<N extends JobName>(
