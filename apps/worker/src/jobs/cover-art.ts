@@ -2,11 +2,10 @@
 // Também exporta o processamento "em linha" e o fechamento de lote, usados pelo import.zip.
 import { createHash } from "node:crypto";
 import { getSystemDb, schema } from "@capaki/db";
-import { buildImportReport, type ImportReport } from "@capaki/db/art-dpi";
-import { listDpiSizes, syncDesigns } from "@capaki/db/catalog";
+import { refreshBatch, syncDesigns } from "@capaki/db/catalog";
 import { MAX_ART_BYTES } from "@capaki/db/upload-rules";
 import { deleteObject, getObjectBytes, keys, putObject } from "@capaki/storage";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { defineJob } from "../define";
 import {
   detectFormat,
@@ -19,7 +18,7 @@ import {
   webVariant,
 } from "../lib/images";
 
-const { coverArts, coverArtThemes, importBatches } = schema;
+const { coverArts, coverArtThemes } = schema;
 type CoverArt = typeof coverArts.$inferSelect;
 
 export const sha256Hex = (bytes: Uint8Array) =>
@@ -156,7 +155,7 @@ export async function processCoverArt(
 
   if (opts.syncDesigns !== false) await syncDesigns(db, storeId);
   if (art.importBatchId && opts.finalizeBatch !== false)
-    await refreshBatch(storeId, art.importBatchId);
+    await refreshBatch(db, storeId, art.importBatchId);
   return result;
 }
 
@@ -180,98 +179,6 @@ function isInfraError(err: unknown): boolean {
     /ServiceUnavailable|SlowDown|InternalError|TimeoutError/.test(name) ||
     /^(08|53|57)/.test(code) // Postgres: conexão, recursos, desligando
   );
-}
-
-// ── Lote de importação ───────────────────────────────────────────────────────
-
-/** Recalcula o progresso pelo estado das capas (idempotente, resiste a retries) e fecha se tudo terminou. */
-export async function refreshBatch(
-  storeId: string,
-  batchId: string,
-  { finalize = true }: { finalize?: boolean } = {},
-): Promise<void> {
-  const db = getSystemDb();
-  const [counts] = await db
-    .select({
-      total: sql<number>`count(*)::int`,
-      ready: sql<number>`count(*) filter (where ${coverArts.status} = 'ready')::int`,
-      failed: sql<number>`count(*) filter (where ${coverArts.status} = 'failed')::int`,
-    })
-    .from(coverArts)
-    .where(
-      and(eq(coverArts.storeId, storeId), eq(coverArts.importBatchId, batchId)),
-    );
-  if (!counts) return;
-  const [batch] = await db
-    .update(importBatches)
-    .set({
-      total: counts.total,
-      processed: counts.ready,
-      failed: counts.failed,
-    })
-    .where(
-      and(eq(importBatches.id, batchId), eq(importBatches.storeId, storeId)),
-    )
-    .returning();
-  if (
-    finalize &&
-    batch?.status === "processing" &&
-    counts.ready + counts.failed >= counts.total
-  )
-    await finalizeBatch(storeId, batchId);
-}
-
-/** Monta o relatório final (DPI baixo por tamanho, falhas, ignoradas) e marca o lote como concluído. */
-export async function finalizeBatch(
-  storeId: string,
-  batchId: string,
-): Promise<ImportReport | null> {
-  const db = getSystemDb();
-  const [batch] = await db
-    .select()
-    .from(importBatches)
-    .where(
-      and(eq(importBatches.id, batchId), eq(importBatches.storeId, storeId)),
-    );
-  if (!batch || batch.status === "done") return null;
-  const arts = await db
-    .select({
-      id: coverArts.id,
-      fileName: coverArts.fileName,
-      status: coverArts.status,
-      error: coverArts.error,
-      pixelWidth: coverArts.pixelWidth,
-      pixelHeight: coverArts.pixelHeight,
-      productIds: coverArts.productIds,
-    })
-    .from(coverArts)
-    .where(
-      and(eq(coverArts.storeId, storeId), eq(coverArts.importBatchId, batchId)),
-    )
-    .orderBy(coverArts.createdAt);
-  const previous = (batch.report ?? {}) as Partial<ImportReport>;
-  // Contracapas não aparecem nos tamanhos por produto via productIds, mas o DPI é o mesmo cálculo.
-  const report = buildImportReport(
-    arts,
-    await listDpiSizes(db, storeId),
-    previous.skipped ?? [],
-  );
-  await db
-    .update(importBatches)
-    .set({
-      status: "done",
-      report,
-      total: report.total,
-      processed: report.ready,
-      failed: report.failed.length,
-    })
-    .where(
-      and(
-        eq(importBatches.id, batchId),
-        inArray(importBatches.status, ["uploading", "processing"]),
-      ),
-    );
-  return report;
 }
 
 export const coverArtJob = defineJob({

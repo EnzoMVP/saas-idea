@@ -10,6 +10,8 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1156.0",
+    "@aws-sdk/s3-request-presigner": "3.1156.0",
     "@base-ui/react": "^1.9.0",
     "@capaki/db": "workspace:*",
     "@capaki/domain": "workspace:*",

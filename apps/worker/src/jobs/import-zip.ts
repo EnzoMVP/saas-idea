@@ -9,7 +9,7 @@ import { pipeline } from "node:stream/promises";
 import type { ReadableStream as NodeWebStream } from "node:stream/web";
 import { getSystemDb, schema } from "@capaki/db";
 import type { ImportReport } from "@capaki/db/art-dpi";
-import { syncDesigns } from "@capaki/db/catalog";
+import { finalizeBatch, refreshBatch, syncDesigns } from "@capaki/db/catalog";
 import {
   classifyZipEntry,
   extForContentType,
@@ -30,12 +30,7 @@ import {
 } from "@zip.js/zip.js";
 import { and, eq } from "drizzle-orm";
 import { defineJob } from "../define";
-import {
-  finalizeBatch,
-  processCoverArt,
-  refreshBatch,
-  sha256Hex,
-} from "./cover-art";
+import { processCoverArt, sha256Hex } from "./cover-art";
 
 const { coverArts, coverArtThemes, importBatches } = schema;
 
@@ -197,7 +192,7 @@ export async function importZip(
       done++;
       if (done % PROGRESS_EVERY === 0) {
         await syncDesigns(db, storeId);
-        await refreshBatch(storeId, batchId, { finalize: false });
+        await refreshBatch(db, storeId, batchId, { finalize: false });
       }
     }
 
@@ -206,8 +201,8 @@ export async function importZip(
       .update(importBatches)
       .set({ report: { skipped } })
       .where(eq(importBatches.id, batchId));
-    await refreshBatch(storeId, batchId, { finalize: false });
-    await finalizeBatch(storeId, batchId);
+    await refreshBatch(db, storeId, batchId, { finalize: false });
+    await finalizeBatch(db, storeId, batchId);
     // O pacote já virou capas: não precisa ocupar espaço.
     await deleteObject(batch.zipKey).catch(() => {});
   } finally {
