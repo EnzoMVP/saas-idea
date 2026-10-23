@@ -1,0 +1,107 @@
+// Tipos de visualização da loja pública (serializáveis: atravessam servidor → cliente e vão ao localStorage).
+import type { BackCover, PrintSpec, TextBox } from "@capaki/print-engine";
+import type { FontOption, ImageRef } from "../../components/editor/contract";
+import type { CartItem } from "../orders/contract";
+
+export interface PublicStore {
+  id: string;
+  slug: string;
+  name: string;
+  /** Só dígitos, com DDI. */
+  whatsapp: string;
+  avatarUrl: string | null;
+  bannerUrl: string | null;
+}
+
+export interface ProductCardView {
+  id: string;
+  name: string;
+  description: string | null;
+  imageUrl: string | null;
+  /** largura / altura da peça no tamanho padrão (para a proporção da miniatura). */
+  aspect: number;
+  minPriceCents: number | null;
+  sizesCount: number;
+}
+
+export interface DesignCardView {
+  id: string;
+  imageUrl: string;
+  name: string;
+}
+
+export interface SizeView {
+  id: string;
+  label: string;
+  priceCents: number;
+  spec: PrintSpec;
+  isDefault: boolean;
+}
+
+export interface OptionView {
+  id: string;
+  name: string;
+  photoUrl: string | null;
+  colorHex: string | null;
+  backCover: BackCover | null;
+  spreadImageUrl: string | null;
+}
+
+export interface OptionGroupView {
+  id: string;
+  name: string;
+  kind: "wire" | "back_cover" | "interior" | "info";
+  defaultOptionId: string | null;
+  options: OptionView[];
+}
+
+export interface CustomizeData {
+  product: { id: string; name: string };
+  sizes: SizeView[];
+  /** Tamanho em que o layout de texto foi desenhado (o padrão do produto). */
+  layoutSizeId: string;
+  groups: OptionGroupView[];
+  /** Modelo pronto escolhido (null = "faça você mesmo"). */
+  design: {
+    id: string;
+    name: string;
+    artId: string;
+    textLayout: TextBox[];
+    adjustBySize: Record<
+      string,
+      { zoom: number; offsetX: number; offsetY: number }
+    >;
+  } | null;
+  /** Texto padrão do produto (usado no "faça você mesmo"). */
+  productTextLayout: TextBox[];
+  images: Record<string, ImageRef>;
+  fonts: FontOption[];
+}
+
+/** O que a tela precisa para mostrar um item no carrinho sem ir ao servidor. */
+export interface CartEntryDisplay {
+  productName: string;
+  sizeLabel: string;
+  unitPriceCents: number;
+  spec: PrintSpec;
+  images: Record<string, ImageRef>;
+  options: {
+    groupName: string;
+    optionName: string;
+    colorHex?: string | null;
+  }[];
+  designName?: string;
+  /** Item não existe mais na loja (produto/tamanho/opção removidos). */
+  unavailable?: boolean;
+}
+
+export interface CartEntry {
+  item: CartItem;
+  display: CartEntryDisplay;
+  addedAt: number;
+}
+
+export interface CartState {
+  version: 1;
+  entries: CartEntry[];
+}
