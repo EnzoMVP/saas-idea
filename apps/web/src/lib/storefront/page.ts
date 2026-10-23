@@ -14,16 +14,10 @@ export async function loadStorePage(
   suffix = "",
 ): Promise<StorePageResult> {
   const r = await resolveStore(slug);
-  switch (r.kind) {
-    case "not_found":
-      notFound();
-    case "redirect":
-      permanentRedirect(`/${r.slug}${suffix}`);
-    case "suspended":
-      return { kind: "suspended", name: r.store.name };
-    case "active":
-      return { kind: "active", store: await toPublicStore(r.store) };
-  }
+  if (r.kind === "not_found") notFound();
+  if (r.kind === "redirect") permanentRedirect(`/${r.slug}${suffix}`);
+  if (r.kind === "suspended") return { kind: "suspended", name: r.store.name };
+  return { kind: "active", store: await toPublicStore(r.store) };
 }
 
 /** Monta "?a=1&b=2" a partir dos searchParams da página (para preservar no redirecionamento). */
