@@ -1,9 +1,15 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Pacotes do monorepo são TypeScript puro (sem build).
+  transpilePackages: [
+    "@capaki/db",
+    "@capaki/domain",
+    "@capaki/print-engine",
+    "@capaki/queue",
+    "@capaki/storage",
+  ],
+  serverExternalPackages: ["pg-boss", "sharp"],
   turbopack: {
     rules: {
       "*.css": {

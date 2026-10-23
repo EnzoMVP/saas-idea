@@ -10,30 +10,30 @@
 
 ## Resumo das escolhas
 
-| # | Item | Escolha | Versão fixada |
-|---|------|---------|---------------|
-| 0 | Runtime | Node.js LTS "Krypton" | **24.22.1** (imagem `node:24-trixie-slim`) |
-| 0 | Banco | PostgreSQL | **18.6** (imagem `postgres:18.6-alpine`) |
-| 0 | TypeScript | TypeScript 6 (não o 7, ver gotcha) | **6.0.3** |
-| 1 | Framework | Next.js + React | **next 16.4.0**, **react/react-dom 19.3.0** |
-| 1 | Monorepo | pnpm workspaces (sem Turborepo no início) | **pnpm 12.10.1** |
-| 2 | ORM/migrations | Drizzle ORM + drizzle-kit + `pg` | **drizzle-orm 0.45.4**, **drizzle-kit 0.31.11**, **pg 8.23.1** |
-| 3 | Auth | Better Auth (plugin admin) | **better-auth 1.7.7** |
-| 4 | Fila | pg-boss | **pg-boss 12.37.1** |
-| 5 | Imagem no servidor | sharp + fallback HEIC com heic-decode | **sharp 0.35.5**, **heic-decode 2.1.0** |
-| 6 | PDF → raster 300 DPI | poppler `pdftoppm` no container do worker | poppler-utils do Debian trixie |
-| 7 | Geração de PDF | PDFKit (+ fontkit para layout compartilhado) | **pdfkit 0.20.2**, **fontkit 2.0.4** |
-| 8 | ZIP no browser | zip.js | **@zip.js/zip.js 2.23.0** |
-| 8 | PNG lossless no browser | jSquash oxipng num pool de Web Workers | **@jsquash/oxipng 2.3.0** |
-| 9 | Upload R2 | Uppy (headless) + @uppy/aws-s3 multipart com URLs pré-assinadas | **@uppy/core 6.2.0**, **@uppy/aws-s3 6.2.2**, **@aws-sdk/client-s3 / s3-request-presigner 3.1148.0** |
-| 10 | Editor 2D | Konva + react-konva | **konva 10.7.1**, **react-konva 19.3.0** |
-| 11 | 3D | three + R3F + drei | **three 0.186.1**, **@react-three/fiber 9.8.1**, **@react-three/drei 10.7.9** |
-| 12 | Web push | `web-push` + service worker próprio | **web-push 3.6.7** |
-| 13 | E-mail | Resend (free tier) atrás de uma interface própria | **resend 6.32.1** |
-| 14 | Pagamentos | Mercado Pago Checkout Pro via **Orders API** + `WebhookSignatureValidator` do SDK | **mercadopago 3.6.1** |
-| 15 | Captcha | Cloudflare Turnstile | **@marsidev/react-turnstile 1.6.1** |
-| 16 | Testes | Vitest + Playwright | **vitest 5.0.3**, **@playwright/test 1.64.0** |
-| 17 | In-app browser | Detecção por UA + `intent://` no Android + página "abra no navegador" no iOS | (sem lib) |
+| #   | Item                    | Escolha                                                                           | Versão fixada                                                                                        |
+| --- | ----------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 0   | Runtime                 | Node.js LTS "Krypton"                                                             | **24.22.1** (imagem `node:24-trixie-slim`)                                                           |
+| 0   | Banco                   | PostgreSQL                                                                        | **18.6** (imagem `postgres:18.6-alpine`)                                                             |
+| 0   | TypeScript              | TypeScript 6 (não o 7, ver gotcha)                                                | **6.0.3**                                                                                            |
+| 1   | Framework               | Next.js + React                                                                   | **next 16.4.0**, **react/react-dom 19.3.0**                                                          |
+| 1   | Monorepo                | pnpm workspaces (sem Turborepo no início)                                         | **pnpm 12.10.1**                                                                                     |
+| 2   | ORM/migrations          | Drizzle ORM + drizzle-kit + `pg`                                                  | **drizzle-orm 0.45.4**, **drizzle-kit 0.31.11**, **pg 8.23.1**                                       |
+| 3   | Auth                    | Better Auth (plugin admin)                                                        | **better-auth 1.7.7**                                                                                |
+| 4   | Fila                    | pg-boss                                                                           | **pg-boss 12.37.1**                                                                                  |
+| 5   | Imagem no servidor      | sharp + fallback HEIC com heic-decode                                             | **sharp 0.35.5**, **heic-decode 2.1.0**                                                              |
+| 6   | PDF → raster 300 DPI    | poppler `pdftoppm` no container do worker                                         | poppler-utils do Debian trixie                                                                       |
+| 7   | Geração de PDF          | PDFKit (+ fontkit para layout compartilhado)                                      | **pdfkit 0.20.2**, **fontkit 2.0.4**                                                                 |
+| 8   | ZIP no browser          | zip.js                                                                            | **@zip.js/zip.js 2.23.0**                                                                            |
+| 8   | PNG lossless no browser | jSquash oxipng num pool de Web Workers                                            | **@jsquash/oxipng 2.3.0**                                                                            |
+| 9   | Upload R2               | Uppy (headless) + @uppy/aws-s3 multipart com URLs pré-assinadas                   | **@uppy/core 6.2.0**, **@uppy/aws-s3 6.2.2**, **@aws-sdk/client-s3 / s3-request-presigner 3.1148.0** |
+| 10  | Editor 2D               | Konva + react-konva                                                               | **konva 10.7.1**, **react-konva 19.3.0**                                                             |
+| 11  | 3D                      | three + R3F + drei                                                                | **three 0.186.1**, **@react-three/fiber 9.8.1**, **@react-three/drei 10.7.9**                        |
+| 12  | Web push                | `web-push` + service worker próprio                                               | **web-push 3.6.7**                                                                                   |
+| 13  | E-mail                  | Resend (free tier) atrás de uma interface própria                                 | **resend 6.32.1**                                                                                    |
+| 14  | Pagamentos              | Mercado Pago Checkout Pro via **Orders API** + `WebhookSignatureValidator` do SDK | **mercadopago 3.6.1**                                                                                |
+| 15  | Captcha                 | Cloudflare Turnstile                                                              | **@marsidev/react-turnstile 1.6.1**                                                                  |
+| 16  | Testes                  | Vitest + Playwright                                                               | **vitest 5.0.3**, **@playwright/test 1.64.0**                                                        |
+| 17  | In-app browser          | Detecção por UA + `intent://` no Android + página "abra no navegador" no iOS      | (sem lib)                                                                                            |
 
 ---
 
@@ -48,7 +48,6 @@
 ## 1. Next.js + React + monorepo
 
 **Escolha: `next@16.4.0` + `react@19.3.0` + `react-dom@19.3.0`, monorepo com pnpm workspaces (`pnpm@12.10.1`).**
-
 - O Next 16.4.0 saiu em 2026-10-06 (17 dias). Já existem 16.4.1, 16.4.2 e 16.4.3 (a última de hoje). Sugiro fixar 16.4.0 e subir para o último patch 16.4.x quando ele passar de 2 semanas. Alternativa conservadora: 16.3.8. O React 19.3.1 tem só 9 dias, então use **19.3.0**.
 - Novidades do 16.4: Cache Components é a recomendação padrão (ligado no `create-next-app`), APIs de prefetch/navegação, `ensureStatic`, `next upgrade --agent`, bundles menores e React 19.3.
 - **Gotchas do Next 16**:
@@ -84,15 +83,18 @@ Por que Drizzle e não Prisma ou Kysely:
 1. Duas roles:
    - `app_owner`: dona das tabelas, roda as migrations.
    - `app_user`: login da aplicação, **NOBYPASSRLS** e não dona.
-   Em toda tabela de tenant: `ENABLE` + **`FORCE ROW LEVEL SECURITY`**.
+     Em toda tabela de tenant: `ENABLE` + **`FORCE ROW LEVEL SECURITY`**.
 2. Política de exemplo (via `pgPolicy` ou SQL custom):
+
    ```sql
    USING (store_id = nullif(current_setting('app.current_store_id', true), '')::uuid)
    WITH CHECK (store_id = nullif(current_setting('app.current_store_id', true), '')::uuid)
    ```
+
    - **Gotcha importante:** depois que uma sessão usou `set_config(..., true)`, ao fim da transação o valor volta como **string vazia `''`, não NULL** (comportamento conhecido do Postgres, threads pgsql-bugs 2023/2024). Sem o `nullif`, o cast `''::uuid` dá erro. O `true` no `current_setting` evita erro quando a variável nunca foi definida.
    - Sem contexto, o resultado é NULL e não casa com nada: o sistema **falha fechado**.
 3. Wrapper por request: toda query de tenant passa por uma transação.
+
    ```ts
    export function withStore<T>(storeId: string, fn: (tx: Tx) => Promise<T>) {
      return db.transaction(async (tx) => {
@@ -101,7 +103,8 @@ Por que Drizzle e não Prisma ou Kysely:
      });
    }
    ```
-   - O `is_local = true` limita o valor à transação, o que é seguro com Pool do `pg` e com PgBouncer em modo *transaction*.
+
+   - O `is_local = true` limita o valor à transação, o que é seguro com Pool do `pg` e com PgBouncer em modo _transaction_.
    - **Nunca** use `SET` sem `LOCAL` com pool.
    - Na VPS única não precisa de PgBouncer: um `Pool` com `max` de 10 a 20 por processo basta.
 4. **Admin da plataforma:** use uma conexão separada com role `app_admin` (com `BYPASSRLS`) só nas rotas `/admin`, ou uma política adicional `OR current_setting('app.is_platform_admin', true) = 'on'`. Prefira a role separada: o código fica mais explícito.
@@ -116,7 +119,6 @@ Por que Drizzle e não Prisma ou Kysely:
 ## 3. Autenticação
 
 **Escolha: Better Auth 1.7.7** (`better-auth`). A CLI agora é `npx auth@latest`.
-
 - É self-hosted, gratuito (MIT), guarda sessões no próprio Postgres via adapter Drizzle e tem email+senha e Google OAuth nativos.
 - **Contexto:** o **Auth.js (NextAuth) passou a ser mantido pelo time do Better Auth** (anúncio de 2025-09-22), que recomenda Better Auth para projetos novos. O Lucia foi descontinuado como lib em 2025 e virou material educativo. Better Auth é o caminho natural.
 - **Papéis:**
@@ -127,7 +129,7 @@ Por que Drizzle e não Prisma ou Kysely:
   - Plugin `nextCookies()` para cookies em Server Actions.
   - `auth.api.getSession({ headers: await headers() })` em RSC/Actions.
 - Gotchas:
-  - Na 1.7 mudou a config de *joins*. Usuários de Drizzle precisam das relations no schema, geradas com `npx auth@latest generate`. Leia o guia de upgrade 1.7 se pegar exemplos antigos.
+  - Na 1.7 mudou a config de _joins_. Usuários de Drizzle precisam das relations no schema, geradas com `npx auth@latest generate`. Leia o guia de upgrade 1.7 se pegar exemplos antigos.
   - Configure `sendVerificationEmail` e `sendResetPassword` (via Resend).
   - Ligue o rate limit com storage no banco.
   - **Login com Google não funciona dentro do navegador do Instagram/Facebook** (o Google bloqueia webviews com erro `disallowed_useragent`). Ver item 17.
@@ -138,7 +140,6 @@ Por que Drizzle e não Prisma ou Kysely:
 ## 4. Fila de jobs só com Postgres
 
 **Escolha: pg-boss 12.37.1.**
-
 - Recursos (README do npm):
   - `SKIP LOCKED` e LISTEN/NOTIFY para baixa latência.
   - **Criar jobs dentro de uma transação existente, com adapters para Drizzle**, Kysely e Prisma.
@@ -155,7 +156,6 @@ Por que Drizzle e não Prisma ou Kysely:
 ## 5. Processamento de imagem no servidor (sharp)
 
 **Escolha: sharp 0.35.5** (libvips 8.18.x) com **fallback HEIC via `heic-decode` 2.1.0** (libheif-js WASM) e **prevenção no cliente**.
-
 - **PNG/JPEG:** suportados nos binários prontos. Lista oficial: "JPEG, PNG, Ultra HDR, WebP, AVIF, TIFF, GIF and SVG (input)".
 - **HEIC: não está nos binários prontos.** A página de instalação não lista HEIC, e o mantenedor afirma que os binários nunca vão incluir HEVC por questão de patentes. O AVIF funciona porque usa libheif com AV1, mas HEIC (HEVC) falha. Opções:
   1. **Prevenção no cliente (principal):** no `<input type="file">`, use `accept="image/jpeg,image/png"` com **JPEG listado primeiro**. O Safari/iOS transcodifica HEIC para JPEG ao selecionar da galeria (WebKit bug 292350). **Não** inclua `image/heic` no `accept`: no Safari 17+ isso faz até JPEG/PNG virarem HEIC (Apple Dev Forums 743049, WebKit 303803).
@@ -178,7 +178,6 @@ Por que Drizzle e não Prisma ou Kysely:
 ## 6. PDF dentro de pacotes ZIP → raster a 300 DPI
 
 **Escolha: `pdftoppm` (poppler-utils) instalado no container do worker**, chamado via `child_process.execFile`.
-
 - Comando: `pdftoppm -r 300 -png -cropbox in.pdf out/page`. Use `-f N -l N` para página por página, `-scale-to-x/-scale-to-y` para o tamanho exato em px, e `-aa yes -aaVector yes`.
 - Vantagens: é nativo (C++), rápido, tem a melhor fidelidade entre as opções gratuitas (fontes embutidas, transparências, CMYK, JPX) e não roda JS na memória do Node.
 - Licença: poppler é GPL, mas rodar como **processo separado** não contamina o código.
@@ -204,13 +203,13 @@ Confirmado lendo o código do tarball `pdfkit@0.20.2`:
 - **Output intent sRGB:** com `new PDFDocument({ subset: 'PDF/A-2b', pdfVersion: '1.7', ... })`, o PDFKit embute `sRGB_IEC61966_2_1.icc` como `OutputIntent` (`S: GTS_PDFA1`, `OutputConditionIdentifier: 'sRGB IEC61966-2.1'`) e grava os metadados XMP de PDF/A. Isso exige todas as fontes embutidas, então não use as 14 fontes padrão. Para gráficas que pedem PDF/X, o PDFKit não tem modo pronto. Dá para adicionar um `OutputIntent` `GTS_PDFX` manualmente via `doc._root.data` **[verificar com a gráfica]**.
 - **Geometria em mm:** a unidade é o ponto (1 pt = 1/72 in), então `pt = mm * 72 / 25.4`. Page size: `size: [w_pt, h_pt]` incluindo sangria.
 - **TrimBox/BleedBox:** não há API pública. Defina direto no dicionário da página: `doc.page.dictionary.data.TrimBox = [x0, y0, x1, y1]`, e o mesmo para `BleedBox`. Lembre que a origem do PDF é embaixo à esquerda. Para isso o pdf-lib tem API melhor (`setTrimBox`).
-- **Marcas de corte:** desenhe linhas finas (0,25 pt, cor *registration* ou preto 100%) fora da área de sangria, por exemplo com offset de 3 mm e comprimento de 5 mm.
+- **Marcas de corte:** desenhe linhas finas (0,25 pt, cor _registration_ ou preto 100%) fora da área de sangria, por exemplo com offset de 3 mm e comprimento de 5 mm.
 
 **Texto idêntico ao preview do browser (recomendação central):**
 1. Um único motor de layout no pacote `packages/layout`, usando **fontkit** com os **mesmos arquivos de fonte** no browser e no servidor. Ele quebra linhas, calcula advance widths e kerning (`font.layout(text, features)`) e devolve, para cada linha, a posição da baseline em **mm** e a largura.
 2. **No editor (Konva):** desenhe cada linha a partir desse resultado. A opção mais fiel é renderizar os **glifos como paths** (`glyph.path.toFunction()`/`toSVG()`) num `Konva.Shape` customizado, o que dá forma idêntica em qualquer navegador. A alternativa é `Konva.Text` por linha com `FontFace` carregada, aceitando ±1 px de diferença de hinting.
 3. **No PDF (PDFKit):** desenhe cada linha com `doc.font(buffer).fontSize(pt).text(linha, x, y, { lineBreak: false, baseline: 'alphabetic', features: [...] })`. Use a **mesma lista de features OpenType** (`kern`, `liga`) que o layout usou. **Não** use a quebra automática do PDFKit. O texto continua vetorial, selecionável e com fonte em subset.
-4. Guarde no banco o *resultado do layout* (linhas, baseline em mm) junto com o input. O PDF não recalcula nada que divirja.
+4. Guarde no banco o _resultado do layout_ (linhas, baseline em mm) junto com o input. O PDF não recalcula nada que divirja.
 
 - **Por que não pdf-lib 1.17.1:** o último release é de 2021-11-06 e o projeto está sem manutenção. O fork `@cantoo/pdf-lib` existe, mas é mantido "enquanto eles precisarem". O subsetting de fontes do pdf-lib (via `@pdf-lib/fontkit` 1.1.1, de 2020) tem bugs conhecidos com algumas OTF/CFF, e output intent teria que ser montado na mão. **Uso pontual aceitável:** pós-processar o PDF do PDFKit para TrimBox/BleedBox, ou mesclar PDFs prontos.
 
@@ -235,7 +234,7 @@ Confirmado lendo o código do tarball `pdfkit@0.20.2`:
   - Faça um **pool de N Web Workers single-thread**, com `N = min(hardwareConcurrency - 1, 4)` no desktop e 2 no mobile. Isso dá paralelismo **sem** precisar de `SharedArrayBuffer`.
   - **Não** ative o multithread interno do jSquash: ele exige `COOP: same-origin` + `COEP: require-corp`, o que **quebra iframes e popups de terceiros** (Turnstile, Mercado Pago, popup do Google). Se precisar dele, use COEP só na rota do uploader.
   - Use `level: 2` (a doc desaconselha acima de 4) e `optimiseAlpha: false`, o que mantém os pixels idênticos e garante lossless real.
-  - Transfira `ArrayBuffer` com *transferables* e processe em streaming: extrair, otimizar, enviar e liberar. Assim nunca há mais de N imagens na memória.
+  - Transfira `ArrayBuffer` com _transferables_ e processe em streaming: extrair, otimizar, enviar e liberar. Assim nunca há mais de N imagens na memória.
   - Confira se `pHYs` (DPI) e `iCCP` sobrevivem à otimização **[verificar]**. Leia o DPI **antes** e mande como metadado do upload.
   - Fallback: se o aparelho for fraco (`navigator.deviceMemory <= 4`) ou o usuário não quiser esperar, envie o PNG original e otimize no worker do servidor. O binário nativo do oxipng é multithread e muito mais rápido. O ganho típico do oxipng em PNGs já exportados fica entre 10% e 40%.
 - O pacote está parado desde 2024-06, o que é aceitável: é um wrapper fino e estável do oxipng.
@@ -245,7 +244,6 @@ Confirmado lendo o código do tarball `pdfkit@0.20.2`:
 ## 9. Upload direto e retomável para o R2
 
 **Escolha: Uppy headless (`@uppy/core` 6.2.0 + `@uppy/aws-s3` 6.2.2 + `@uppy/react` 6.0.0; opcional `@uppy/golden-retriever` 6.0.0)**, com presign no servidor via `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` 3.1148.0 apontando para `https://<account>.r2.cloudflarestorage.com`, `region: 'auto'`.
-
 - No Uppy 6, o plugin `@uppy/aws-s3` usa **`signRequest(request)`**: o browser pede ao seu backend a assinatura de cada operação S3 (CreateMultipartUpload, UploadPart, ListParts, CompleteMultipartUpload, AbortMultipartUpload).
   - `shouldUseMultipart` vem ligado por padrão para arquivos acima de 100 MiB. Recomendo usar acima de ~20 MiB.
   - `getChunkSize` tem mínimo de 5 MiB e máximo de 10 mil partes.
@@ -256,7 +254,7 @@ Confirmado lendo o código do tarball `pdfkit@0.20.2`:
   - **Todas as partes, exceto a última, precisam ter o mesmo tamanho** (doc de multipart do R2). Use chunk fixo, de 8 a 16 MiB.
   - Configure CORS no bucket com `ExposeHeaders: ["ETag"]` (sem isso o Complete falha), `AllowedHeaders: ["content-type", ...]`, `AllowedMethods: PUT, POST, GET, DELETE` e origem exata, sem barra final. O wrangler e o dashboard usam formatos de JSON diferentes.
   - Se assinar com `ContentType`, o browser precisa mandar o mesmo header.
-  - Gere a *object key* no servidor, prefixada por `stores/<storeId>/...`, e valide a posse no `signRequest`. Nunca aceite a key do cliente.
+  - Gere a _object key_ no servidor, prefixada por `stores/<storeId>/...`, e valide a posse no `signRequest`. Nunca aceite a key do cliente.
   - Crie uma lifecycle rule no bucket para **abortar multipart incompletos** depois de 1 a 7 dias. Partes órfãs são cobradas.
   - URLs pré-assinadas funcionam só no endpoint S3 (`r2.cloudflarestorage.com`), não no domínio custom. Para **download** público, use domínio custom com cache do Cloudflare.
 
@@ -265,7 +263,6 @@ Confirmado lendo o código do tarball `pdfkit@0.20.2`:
 ## 10. Editor 2D da capa
 
 **Escolha: Konva 10.7.1 + react-konva 19.3.0** (peer `react ^19.3.0`, `konva ^10`). As versões 10.9.0 e 19.3.2 têm 8 dias.
-
 - Motivos:
   - Bindings oficiais para React.
   - Eventos de toque e mouse unificados, drag nativo.
@@ -276,7 +273,7 @@ Confirmado lendo o código do tarball `pdfkit@0.20.2`:
 - Modelo de dados **em mm**:
   - Cada caixa de texto guarda `{x_mm, y_mm, w_mm, fontId, size_pt, color, align, tarja: {color, radius_mm, padding_mm}}`.
   - O Stage usa `scale = px_por_mm` calculado pelo tamanho da tela, e o export é o próprio modelo em mm, consumido tal qual pelo PDF (item 7).
-- Restringir à área segura: use `dragBoundFunc` (clamp do retângulo da caixa dentro do *safe area*) e `boundBoxFunc` no Transformer.
+- Restringir à área segura: use `dragBoundFunc` (clamp do retângulo da caixa dentro do _safe area_) e `boundBoxFunc` no Transformer.
 - **Tarja** (fundo arredondado): `Konva.Rect` com `cornerRadius`, dimensionado pelo resultado do layout de texto (largura real das linhas + padding). No PDF, desenhe com `doc.roundedRect`.
 - Mobile:
   - **Edição de texto num painel/input HTML fora do canvas**, não com textarea sobreposto: o teclado virtual desloca o canvas.
@@ -328,7 +325,6 @@ Confirmado lendo o código do tarball `pdfkit@0.20.2`:
 ## 12. Web Push numa PWA instalável
 
 **Escolha: `web-push` 3.6.7 (+ `@types/web-push` 3.6.4) + service worker escrito à mão em `public/sw.js`**, seguindo o guia oficial "Progressive Web Apps" do Next.js (`app/manifest.ts`, VAPID e Server Actions de subscribe/unsubscribe).
-
 - O `web-push` está estável e parado desde 2024. O protocolo (VAPID + aes128gcm) não mudou, então isso não é problema.
 - Gere as chaves com `npx web-push generate-vapid-keys`.
 - **iOS/iPadOS 16.4+:** push **só** para PWA **adicionada à Tela de Início**, e a permissão precisa ser pedida num **gesto do usuário** (botão "Ativar notificações"). Mostre um tutorial "Compartilhar → Adicionar à Tela de Início" quando detectar iOS Safari fora do modo standalone (`navigator.standalone` / `display-mode: standalone`).
@@ -347,12 +343,11 @@ Confirmado lendo o código do tarball `pdfkit@0.20.2`:
 
 **Escolha: Resend (free tier), SDK `resend` 6.32.1**, atrás de uma interface `sendEmail()` própria para trocar de provedor sem refatorar.
 
-| Provedor | Grátis | Depois |
-|---|---|---|
-| **Resend** | 3.000/mês, **100/dia**, 1 domínio | US$ 20/mês (50 mil) |
-| **Amazon SES** | Sem free tier permanente: créditos de até US$ 200 para contas novas (plano free de 6 meses) | **US$ 0,10 por 1.000** (+ US$ 0,12/GB de anexos). Exige sair do *sandbox* (pedido ao suporte) |
-| **Brevo** | 300/dia (~9 mil/mês), sem prazo | Planos pagos |
-
+| Provedor       | Grátis                                                                                      | Depois                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Resend**     | 3.000/mês, **100/dia**, 1 domínio                                                           | US$ 20/mês (50 mil)                                                                           |
+| **Amazon SES** | Sem free tier permanente: créditos de até US$ 200 para contas novas (plano free de 6 meses) | **US$ 0,10 por 1.000** (+ US$ 0,12/GB de anexos). Exige sair do _sandbox_ (pedido ao suporte) |
+| **Brevo**      | 300/dia (~9 mil/mês), sem prazo                                                             | Planos pagos                                                                                  |
 - Para volume baixo no começo, o custo é zero em qualquer um. O Resend tem o melhor DX (API simples, React Email, DKIM/SPF guiados, webhooks).
 - **Plano de saída:** quando passar de ~100/dia, o **Amazon SES** é de longe o mais barato. Há região `sa-east-1` em São Paulo, mas a região não importa para a entrega. A interface própria torna a troca trivial (SDK `@aws-sdk/client-sesv2` 3.1148.0 ou SMTP via nodemailer).
 - Gotchas:
@@ -364,7 +359,6 @@ Confirmado lendo o código do tarball `pdfkit@0.20.2`:
 ## 14. Mercado Pago: pacotes de crédito com Pix + cartão
 
 **Escolha: SDK oficial `mercadopago` 3.6.1** (Node ≥ 18), **Checkout Pro via Orders API** (`new Order(client).create(...)` → redirecionar para `checkout_url`) e validação de webhook com o **`WebhookSignatureValidator` incluso no SDK**.
-
 - **Mudança importante:** a doc oficial agora marca **Preferences como legado/"não recomendado"**. Ele continua suportado, mas novidades só saem na **Orders API** (`POST /v1/orders`). Para Checkout Pro:
   - `type: "online"`, `processing_mode: "manual"`, mais `external_reference` (ID da sua compra) e `config.online` com `callback_url`, `success_url`, `pending_url`, `failure_url` e `auto_return`.
   - A resposta traz `checkout_url`.
@@ -377,6 +371,7 @@ Confirmado lendo o código do tarball `pdfkit@0.20.2`:
   - Pix tem expiração, e o pagamento fica `pending` até cair. Credite **só no webhook aprovado**.
 - **Conta pessoa física (CPF):** funciona. Qualquer conta MP cria aplicação e credenciais em "Suas integrações". As tarifas de Checkout Pro (cartão e Pix) e os limites dependem do perfil: confira na página de tarifas, pois não achei tabela oficial atual de 2026 **[verificar]**. Avalie abrir **MEI** quando o volume crescer (questão fiscal e de limites).
 - **Validação do webhook (`x-signature`)**, confirmada no código do SDK 3.6.1:
+
   ```ts
   import { WebhookSignatureValidator, InvalidWebhookSignatureError } from 'mercadopago';
   WebhookSignatureValidator.validate({
@@ -387,6 +382,7 @@ Confirmado lendo o código do tarball `pdfkit@0.20.2`:
     toleranceSeconds: 300,
   });
   ```
+
   - O manifesto é `id:<data.id>;request-id:<x-request-id>;ts:<ts>;`, com campos ausentes omitidos. É assinado com HMAC-SHA256 em hex e comparado em tempo constante.
   - **Gotcha:** a doc pede `data.id` **em minúsculas quando alfanumérico**, e IDs de Order costumam ser alfanuméricos maiúsculos. O SDK **não** converte. Passe `dataId?.toLowerCase()` e teste no sandbox **[verificar]**.
   - Notificações de QR Code não são assinadas.
@@ -403,10 +399,10 @@ Confirmado lendo o código do tarball `pdfkit@0.20.2`:
 ## 15. Cloudflare Turnstile em Server Action
 
 **Escolha: `@marsidev/react-turnstile` 1.6.1** no cliente + verificação manual no servidor via `fetch`.
-
 - Crie o widget no dashboard com modo **Invisible** (ou "Managed", que quase sempre passa sem interação). É grátis.
 - O componente `<Turnstile siteKey=... options={{ action: 'signup', size: 'invisible' }} />` dentro do `<form>` injeta o campo `cf-turnstile-response`.
 - Na Server Action:
+
   ```ts
   const token = formData.get('cf-turnstile-response');
   const ip = (await headers()).get('CF-Connecting-IP') ?? undefined;
@@ -450,16 +446,16 @@ Confirmado lendo o código do tarball `pdfkit@0.20.2`:
 
 ## Skills e MCP servers úteis para Claude Code (não instalados)
 
-| Ferramenta | Para quê | Comando |
-|---|---|---|
-| **Playwright MCP** (`@playwright/mcp` 0.0.83) | Dirigir o browser e testar fluxos mobile | `claude mcp add playwright -- npx -y @playwright/mcp@0.0.83` |
-| **Chrome DevTools MCP** (`chrome-devtools-mcp` 1.12.0) | Performance, console e rede | `claude mcp add chrome-devtools -- npx -y chrome-devtools-mcp@latest` |
-| **Next.js DevTools MCP** (`next-devtools-mcp` 0.4.0) | Erros e rotas do dev server do Next 16 | `claude mcp add next-devtools -- npx -y next-devtools-mcp@latest` |
-| **Context7** (`@upstash/context7-mcp` 4.4.4) | Docs atualizadas de libs (estava fora do ar nesta sessão) | `claude mcp add --transport http context7 https://mcp.context7.com/mcp` |
-| **Mercado Pago MCP** (oficial) | Docs e ferramentas de integração MP | `claude mcp add --transport http mercadopago https://mcp.mercadopago.com/mcp` (depois `/mcp` para autenticar) |
-| **Better Auth MCP** (`@better-auth/mcp` 1.7.12) | Docs do Better Auth **[verificar comando]** | `claude mcp add better-auth -- npx -y @better-auth/mcp@1.7.12` |
-| **Three.js skills** (CloudAI-X/threejs-skills) | Skills de geometry, materials e animation para three.js | `npx -y skills add cloudai-x/threejs-skills --skill threejs-geometry --agent claude-code` (repita para `threejs-materials`, `threejs-animation`, `threejs-fundamentals`) **[verificar]** |
-| **Cloudflare** (docs/bindings MCP) | R2, Turnstile, DNS | Ver `developers.cloudflare.com/agents/model-context-protocol/` **[verificar URL]** |
+| Ferramenta                                             | Para quê                                                  | Comando                                                                                                                                                                                 |
+| ------------------------------------------------------ | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Playwright MCP** (`@playwright/mcp` 0.0.83)          | Dirigir o browser e testar fluxos mobile                  | `claude mcp add playwright -- npx -y @playwright/mcp@0.0.83`                                                                                                                            |
+| **Chrome DevTools MCP** (`chrome-devtools-mcp` 1.12.0) | Performance, console e rede                               | `claude mcp add chrome-devtools -- npx -y chrome-devtools-mcp@latest`                                                                                                                   |
+| **Next.js DevTools MCP** (`next-devtools-mcp` 0.4.0)   | Erros e rotas do dev server do Next 16                    | `claude mcp add next-devtools -- npx -y next-devtools-mcp@latest`                                                                                                                       |
+| **Context7** (`@upstash/context7-mcp` 4.4.4)           | Docs atualizadas de libs (estava fora do ar nesta sessão) | `claude mcp add --transport http context7 https://mcp.context7.com/mcp`                                                                                                                 |
+| **Mercado Pago MCP** (oficial)                         | Docs e ferramentas de integração MP                       | `claude mcp add --transport http mercadopago https://mcp.mercadopago.com/mcp` (depois `/mcp` para autenticar)                                                                           |
+| **Better Auth MCP** (`@better-auth/mcp` 1.7.12)        | Docs do Better Auth **[verificar comando]**               | `claude mcp add better-auth -- npx -y @better-auth/mcp@1.7.12`                                                                                                                          |
+| **Three.js skills** (CloudAI-X/threejs-skills)         | Skills de geometry, materials e animation para three.js   | `npx -y skills add cloudai-x/threejs-skills --skill threejs-geometry --agent claude-code` (repita para `threejs-materials`, `threejs-animation`, `threejs-fundamentals`)**[verificar]** |
+| **Cloudflare** (docs/bindings MCP)                     | R2, Turnstile, DNS                                        | Ver `developers.cloudflare.com/agents/model-context-protocol/` **[verificar URL]**                                                                                                      |
 
 ---
 
