@@ -1,0 +1,9 @@
+**/node_modules
+**/.next
+**/tmp
+**/test-results
+**/playwright-report
+.git
+.claude
+.env
+**/.env.local

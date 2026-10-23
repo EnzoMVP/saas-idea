@@ -1,0 +1,68 @@
+# Produção numa VPS única (~R$ 30–40/mês). Cloudflare Tunnel publica o app sem abrir portas;
+# arquivos ficam no Cloudflare R2; backup diário do banco vai para o R2.
+# Uso (na VPS, na raiz do repositório): docker compose -f infra/docker-compose.prod.yml --env-file .env up -d --build
+name: capaki
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-app}"]
+      interval: 10s
+      retries: 10
+    shm_size: 256mb
+
+  migrate:
+    build: { context: .., dockerfile: infra/docker/migrate.Dockerfile }
+    env_file: ../.env
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/docker/web.Dockerfile
+      args:
+        NEXT_PUBLIC_BRAND_NAME: ${NEXT_PUBLIC_BRAND_NAME:-Capaki}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+        NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${NEXT_PUBLIC_VAPID_PUBLIC_KEY}
+    env_file: ../.env
+    restart: unless-stopped
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    mem_limit: 768m
+
+  worker:
+    build: { context: .., dockerfile: infra/docker/worker.Dockerfile }
+    env_file: ../.env
+    restart: unless-stopped
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    mem_limit: 1g
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?defina CLOUDFLARE_TUNNEL_TOKEN}
+    restart: unless-stopped
+    depends_on: [web]
+
+  backup:
+    build: { context: ./backup }
+    env_file: ../.env
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  pgdata:

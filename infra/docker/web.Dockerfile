@@ -1,0 +1,27 @@
+# Imagem do app web (Next.js standalone). Build a partir da raiz do repositório:
+#   docker build -f infra/docker/web.Dockerfile -t capaki-web .
+FROM node:24-bookworm-slim AS base
+ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH NEXT_TELEMETRY_DISABLED=1
+RUN corepack enable && corepack prepare pnpm@10.34.7 --activate
+WORKDIR /repo
+
+FROM base AS build
+COPY . .
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
+ARG NEXT_PUBLIC_BRAND_NAME=Capaki
+ARG NEXT_PUBLIC_APP_URL
+ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
+ARG NEXT_PUBLIC_VAPID_PUBLIC_KEY
+RUN pnpm --filter @capaki/web build
+
+FROM node:24-bookworm-slim AS runtime
+ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
+WORKDIR /app
+COPY --from=build /repo/apps/web/.next/standalone ./
+COPY --from=build /repo/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build /repo/apps/web/public ./apps/web/public
+# Fontes da interface usadas pela folha de teste (lidas via import.meta.url no print-engine)
+COPY --from=build /repo/packages/print-engine/assets ./packages/print-engine/assets
+USER node
+EXPOSE 3000
+CMD ["node", "apps/web/server.js"]

@@ -15,9 +15,7 @@
     "@capaki/print-engine": "workspace:*",
     "@capaki/queue": "workspace:*",
     "@capaki/storage": "workspace:*",
-    "drizzle-orm": "0.45.4"
-  },
-  "devDependencies": {
+    "drizzle-orm": "0.45.4",
     "tsx": "4.23.15"
   }
 }
