@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces } from "next/font/google";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
-import { APP_URL, BRAND_NAME } from "@/lib/brand";
+import { APP_URL } from "@/lib/brand";
 import "./marketing.css";
 
 const display = Fraunces({
@@ -14,12 +14,6 @@ const display = Fraunces({
 
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
-  openGraph: {
-    type: "website",
-    locale: "pt_BR",
-    siteName: BRAND_NAME,
-  },
-  twitter: { card: "summary_large_image" },
 };
 
 export default function MarketingLayout({ children }: LayoutProps<"/">) {

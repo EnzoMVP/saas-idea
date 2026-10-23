@@ -10,7 +10,11 @@ import {
   Hero,
   HowItWorks,
 } from "@/components/marketing/sections";
-import { absoluteUrl, displayHost } from "@/components/marketing/site";
+import {
+  absoluteUrl,
+  displayHost,
+  socialMetadata,
+} from "@/components/marketing/site";
 import { BRAND_NAME } from "@/lib/brand";
 
 const TITLE = `${BRAND_NAME}: sua cliente monta a capa, você só imprime`;
@@ -20,9 +24,7 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
-  alternates: { canonical: "/" },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: "/" },
-  twitter: { title: TITLE, description: DESCRIPTION },
+  ...socialMetadata(TITLE, DESCRIPTION, "/"),
 };
 
 export default function LandingPage() {
