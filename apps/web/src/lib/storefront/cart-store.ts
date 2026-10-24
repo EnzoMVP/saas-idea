@@ -34,7 +34,7 @@ function safeSet(
 
 const snapshots = new Map<string, { raw: string | null; state: CartState }>();
 
-function readCart(storeId: string): CartState {
+export function readCart(storeId: string): CartState {
   const raw = safeGet("local", cartKey(storeId));
   const cached = snapshots.get(storeId);
   if (cached && cached.raw === raw) return cached.state;

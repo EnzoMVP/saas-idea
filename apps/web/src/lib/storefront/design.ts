@@ -3,6 +3,7 @@ import {
   type BackCover,
   type BackgroundAdjust,
   type CoverDesign,
+  DEFAULT_SPEC,
   type PrintSpec,
   pieceSize,
   type TextBox,
@@ -12,6 +13,14 @@ import type { OptionGroupView, OptionView } from "./types";
 /** Fundo neutro do "faça você mesmo" enquanto a cliente não envia a imagem. */
 export const DIY_PLACEHOLDER_COLOR = "#f3eee8";
 export const DEFAULT_WIRE_COLOR = "#c0c0c0";
+
+/** Gabarito usado só se um produto chegar sem tamanhos (não deveria: o carregador exige um). */
+export const FALLBACK_SPEC: PrintSpec = {
+  ...DEFAULT_SPEC,
+  trimWidth: 155,
+  trimHeight: 215,
+  coverType: "flexible",
+};
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
