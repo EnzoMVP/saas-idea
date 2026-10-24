@@ -45,6 +45,8 @@ export function CreateStoreForm({
       setPending(false);
       return;
     }
+    // Continua na etapa 1 para a foto e o banner.
+    router.push("/painel/comecar?passo=1");
     router.refresh();
   }
 
