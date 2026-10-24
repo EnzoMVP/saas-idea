@@ -31,7 +31,9 @@ const RULES: { re: RegExp; policy: CachePolicy }[] = [
     policy: "versioned",
   },
   {
-    re: new RegExp(`^stores/${UUID}/options/${UUID}/(?:photo|spread)\\.${IMG}$`),
+    re: new RegExp(
+      `^stores/${UUID}/options/${UUID}/(?:photo|spread)\\.${IMG}$`,
+    ),
     policy: "versioned",
   },
   {

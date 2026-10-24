@@ -11,8 +11,12 @@ describe("mediaPolicy", () => {
     expect(mediaPolicy(`stores/${S}/profile/avatar.webp`)).toBe("versioned");
     expect(mediaPolicy(`stores/${S}/profile/banner.jpg`)).toBe("versioned");
     expect(mediaPolicy(`stores/${S}/products/${A}.png`)).toBe("versioned");
-    expect(mediaPolicy(`stores/${S}/options/${A}/spread.webp`)).toBe("versioned");
-    expect(mediaPolicy(`stores/${S}/customer-uploads/${A}/web.webp`)).toBe("private");
+    expect(mediaPolicy(`stores/${S}/options/${A}/spread.webp`)).toBe(
+      "versioned",
+    );
+    expect(mediaPolicy(`stores/${S}/customer-uploads/${A}/web.webp`)).toBe(
+      "private",
+    );
     expect(mediaPolicy(`stores/${S}/order-thumbs/${A}.webp`)).toBe("immutable");
   });
 
