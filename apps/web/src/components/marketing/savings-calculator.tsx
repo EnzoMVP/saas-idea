@@ -76,7 +76,8 @@ export function SavingsCalculator() {
               min={MIN_PRODUCTS}
               max={MAX_PRODUCTS}
               step={5}
-              value={products}
+              // Array: o Slider do shadcn cria um polegar por item (número solto vira 2 polegares).
+              value={[products]}
               onValueChange={(v) =>
                 setProducts(Array.isArray(v) ? (v[0] ?? MIN_PRODUCTS) : v)
               }
