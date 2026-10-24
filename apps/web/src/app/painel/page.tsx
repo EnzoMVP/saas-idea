@@ -100,7 +100,7 @@ export default async function PanelHome() {
     : ONBOARDING_STEPS[firstPendingStep(state) - 1];
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <header>
         <p className="text-sm text-muted-foreground">{greeting()},</p>
         <h1 className="text-2xl font-bold tracking-tight">Olá, {firstName}!</h1>
@@ -231,7 +231,7 @@ export default async function PanelHome() {
         </div>
       </section>
 
-      <section className="grid gap-3 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-foreground/5">
+      <section className="grid grid-cols-1 gap-3 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-foreground/5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold">Divulgue sua loja</h2>
           <a

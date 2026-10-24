@@ -36,8 +36,8 @@ export function ShareActions({
   const texts = shareTexts(storeName, url);
   const display = url.replace(/^https?:\/\//, "");
   return (
-    <div className="grid gap-3">
-      <div className="flex items-center gap-2 rounded-2xl border bg-muted/40 p-2 pl-4">
+    <div className="grid grid-cols-1 gap-3">
+      <div className="flex min-w-0 items-center gap-2 rounded-2xl border bg-muted/40 p-2 pl-4">
         <span className="min-w-0 flex-1 truncate font-mono text-sm font-medium">
           {display}
         </span>

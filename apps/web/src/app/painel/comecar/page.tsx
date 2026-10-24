@@ -83,7 +83,7 @@ function StepShell({
   skipHref?: string;
 }) {
   return (
-    <section className="rounded-3xl bg-card p-5 shadow-sm ring-1 ring-foreground/5 sm:p-7">
+    <section className="min-w-0 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-foreground/5 sm:p-7">
       <p className="text-xs font-semibold tracking-wide text-primary uppercase">
         Etapa {number} de {ONBOARDING_STEPS.length}
       </p>
@@ -331,7 +331,7 @@ export default async function OnboardingPage({
       break;
     default:
       body = (
-        <div className="grid gap-5">
+        <div className="grid grid-cols-1 gap-5">
           {done >= 5 ? (
             <div className="flex items-center gap-3 rounded-2xl bg-primary/10 p-4 text-sm">
               <PartyPopperIcon className="size-6 shrink-0 text-primary" />
@@ -347,7 +347,7 @@ export default async function OnboardingPage({
   }
 
   return (
-    <div className="mx-auto grid max-w-2xl gap-5">
+    <div className="mx-auto grid max-w-2xl grid-cols-1 gap-5">
       <div className="flex items-center justify-between gap-3">
         {step > 1 ? (
           <Link
