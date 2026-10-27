@@ -1,0 +1,239 @@
+import path from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+
+const SLUG = "ana-papelaria";
+const OUT =
+  process.env.STOREFRONT_E2E_OUT ??
+  path.join(__dirname, "../../../../test-results/storefront");
+
+async function shot(page: Page, name: string, fullPage = false) {
+  const project = test.info().project.name;
+  await page.screenshot({ path: `${OUT}/${project}-${name}.png`, fullPage });
+}
+
+// PNG 1×1 (para o "faça você mesmo": aciona o aviso de DPI baixo sem bloquear).
+const TINY_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+test.beforeEach(async ({ page }) => {
+  await page.goto(`/${SLUG}`);
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+});
+
+test("página da loja: nome, produtos e rodapé", async ({ page }) => {
+  await page.goto(`/${SLUG}`);
+  await expect(page).toHaveTitle("Ana Papelaria");
+  await expect(
+    page.getByRole("heading", { name: "Ana Papelaria" }),
+  ).toBeVisible();
+  await expect(page.getByText("Agenda 2027")).toBeVisible();
+  await expect(page.getByText("a partir de")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Feito com/ })).toHaveAttribute(
+    "href",
+    "/",
+  );
+  const og = await page
+    .locator('meta[property="og:image"]')
+    .getAttribute("content");
+  expect(og).toContain("banner");
+  await shot(page, "01-loja", true);
+});
+
+test("slug antigo redireciona, loja suspensa e slug reservado", async ({
+  page,
+}) => {
+  const r = await page.goto("/ana-papel");
+  expect(page.url()).toMatch(/\/ana-papelaria$/);
+  expect(r?.status()).toBe(200);
+  await page.goto("/loja-suspensa");
+  await expect(page.getByText("está indisponível no momento")).toBeVisible();
+  const nf = await page.goto("/termos");
+  expect(nf?.status()).toBe(404);
+});
+
+test("fluxo completo: modelo pronto → carrinho → pedido → acompanhamento → cancelar e corrigir", async ({
+  page,
+}) => {
+  await page.goto(`/${SLUG}`);
+  await page.getByRole("link", { name: /Agenda 2027/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Agenda 2027" }),
+  ).toBeVisible();
+  await expect(page.getByText("Explorar modelos prontos")).toBeVisible();
+  await expect(page.getByText("Faça você mesmo")).toBeVisible();
+  await shot(page, "02-produto");
+
+  // filtro por tema
+  await page.getByRole("link", { name: "Flores", exact: true }).click();
+  await expect(page).toHaveURL(/tema=/);
+  await expect(
+    page.getByTestId("design-grid").getByTestId("design-card"),
+  ).toHaveCount(10);
+  await page.getByRole("link", { name: "Todos", exact: true }).click();
+  await expect(page).not.toHaveURL(/tema=/);
+
+  await page.getByTestId("design-card").first().click();
+  await expect(page).toHaveURL(/personalizar\?modelo=/);
+  await expect(page.getByTestId("add-to-cart")).toBeVisible();
+  await expect(page.getByLabel("Texto 1")).toHaveValue("Seu nome");
+  await page.getByLabel("Texto 1").fill("Maria Clara");
+
+  // tamanho muda o preço; quantidade multiplica
+  await page.getByRole("button", { name: /A6/ }).click();
+  await expect(page.getByTestId("customize-total")).toHaveText("R$ 45,00");
+  await page.getByRole("button", { name: /A5/ }).click();
+  await page.getByRole("button", { name: "Rosa", exact: true }).click();
+  await page.getByRole("button", { name: "Aumentar quantidade" }).click();
+  await expect(page.getByTestId("customize-total")).toHaveText("R$ 120,00");
+  await shot(page, "03-personalizar");
+
+  // rascunho salvo ao recarregar
+  await page.waitForTimeout(700);
+  await page.reload();
+  await expect(page.getByLabel("Texto 1")).toHaveValue("Maria Clara");
+  await expect(page.getByTestId("customize-total")).toHaveText("R$ 120,00");
+
+  await page.getByTestId("add-to-cart").click();
+  await expect(page.getByText("Adicionado ao carrinho!")).toBeVisible();
+  await page.getByRole("link", { name: "Ver carrinho e finalizar" }).click();
+
+  await expect(page.getByTestId("cart-line")).toHaveCount(1);
+  await expect(page.getByTestId("cart-total")).toHaveText("R$ 120,00");
+  await expect(
+    page.getByText(
+      "O pagamento e a entrega são combinados diretamente com a vendedora.",
+    ),
+  ).toBeVisible();
+
+  // validação
+  await page.getByTestId("submit-order").click();
+  await expect(page.getByText("Informe seu nome.")).toBeVisible();
+  await page.getByLabel("Seu nome").fill("Maria Teste");
+  await page.getByLabel("Seu WhatsApp").fill("11987654321");
+  await expect(page.getByLabel("Seu WhatsApp")).toHaveValue("(11) 98765-4321");
+  await shot(page, "04-carrinho", true);
+
+  await page.getByTestId("submit-order").click();
+  await expect(page.getByTestId("order-success")).toBeVisible({
+    timeout: 40_000,
+  });
+  await expect(
+    page.getByRole("heading", { name: /Pedido #\d+ enviado/ }),
+  ).toBeVisible();
+  const wa = page.getByRole("link", {
+    name: "Falar com a vendedora no WhatsApp",
+  });
+  await expect(wa).toHaveAttribute(
+    "href",
+    /^https:\/\/wa\.me\/5511999998888\?text=/,
+  );
+  await shot(page, "05-sucesso");
+
+  // sucesso sobrevive a recarregar
+  await page.reload();
+  await expect(page.getByTestId("order-success")).toBeVisible();
+
+  await page.getByRole("link", { name: /Acompanhar pedido/ }).click();
+  await expect(page).toHaveURL(/\/pedido\//);
+  await expect(page.getByTestId("order-status")).toHaveText(
+    "Aguardando aprovação",
+  );
+  await expect(page.getByText(/cr[ée]dito/i)).toHaveCount(0);
+  await shot(page, "06-acompanhamento", true);
+
+  await page.getByTestId("cancel-order").click();
+  await page.getByTestId("confirm-cancel").click();
+  await expect(page).toHaveURL(new RegExp(`/${SLUG}/carrinho$`));
+  await expect(page.getByTestId("cart-line")).toHaveCount(1);
+  await expect(page.getByTestId("cart-total")).toHaveText("R$ 120,00");
+});
+
+test("faça você mesmo: imagem própria com aviso de DPI que não bloqueia", async ({
+  page,
+}) => {
+  await page.goto(`/${SLUG}`);
+  await page.getByRole("link", { name: /Agenda 2027/ }).click();
+  await page.getByText("Faça você mesmo").click();
+  await expect(page).toHaveURL(/modo=diy/);
+  await page.getByTestId("add-to-cart").click();
+  await expect(
+    page.getByText("Envie a imagem da sua capa para continuar."),
+  ).toBeVisible();
+
+  // sem confirmar direitos o envio é recusado
+  await page.getByTestId("background-upload").setInputFiles({
+    name: "foto.png",
+    mimeType: "image/png",
+    buffer: TINY_PNG,
+  });
+  await expect(
+    page.getByText("Confirme que você tem direito de usar esta imagem."),
+  ).toBeVisible();
+
+  await page
+    .getByRole("checkbox", { name: "Tenho direito de usar esta imagem" })
+    .click();
+  await page.getByTestId("background-upload").setInputFiles({
+    name: "foto.png",
+    mimeType: "image/png",
+    buffer: TINY_PNG,
+  });
+  await expect(page.getByTestId("low-dpi-warning")).toBeVisible();
+  await shot(page, "07-diy");
+  await page.getByTestId("add-to-cart").click();
+  await expect(page.getByText("Adicionado ao carrinho!")).toBeVisible();
+});
+
+test("loja sem aceitar pedidos mostra o WhatsApp da vendedora", async ({
+  page,
+}) => {
+  await page.goto(`/${SLUG}`);
+  await page.getByRole("link", { name: /Caderno/ }).click();
+  await page.getByTestId("design-card").first().click();
+  await page.getByTestId("add-to-cart").click();
+  await page.getByRole("link", { name: "Ver carrinho e finalizar" }).click();
+  await page.getByLabel("Seu nome").fill("Teste #nao-aceita");
+  await page.getByLabel("Seu WhatsApp").fill("(21) 99876-5432");
+  await page.getByTestId("submit-order").click();
+  const err = page.getByTestId("submit-error");
+  await expect(err).toContainText("não está aceitando pedidos", {
+    timeout: 40_000,
+  });
+  await expect(
+    err.getByRole("link", { name: "Falar com a vendedora" }),
+  ).toHaveAttribute("href", /wa\.me\/5511999998888/);
+  await expect(page.getByTestId("cart-line")).toHaveCount(1);
+  await shot(page, "08-erro-loja");
+});
+
+test.describe("navegador interno do Instagram", () => {
+  test.use({
+    userAgent:
+      "Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/UQ1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/129.0.0.0 Mobile Safari/537.36 Instagram 352.1.0.41.100 Android",
+  });
+
+  test("modal aparece e 'continuar aqui' vale para a sessão", async ({
+    page,
+  }) => {
+    await page.goto(`/${SLUG}`);
+    const modal = page.getByTestId("inapp-prompt");
+    await expect(modal).toBeVisible();
+    await expect(modal).toContainText(
+      "Para a melhor experiência, vamos abrir esta loja no seu navegador. Deseja seguir?",
+    );
+    await shot(page, "09-instagram");
+    await modal.getByRole("button", { name: "Continuar aqui" }).click();
+    await expect(modal).toBeHidden();
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Ana Papelaria" }),
+    ).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page.getByTestId("inapp-prompt")).toHaveCount(0);
+  });
+});
