@@ -278,6 +278,23 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
   - Demais grupos (calendário, tipo de página...): só informativos, vão na ficha.
 - Padrões pré-selecionados por grupo.
 
+### 6.4.1 Meus materiais
+
+- Tela **"Meus materiais"** (aba ao lado de Produtos): o que a vendedora tem, em seções separadas, cada uma com o
+  seu botão "Adicionar": **Meus tamanhos**, **Meus tipos de capa**, **Meus arames**, **Meus envelopes canguru**,
+  **Meus marca-páginas**, **Meus elásticos**, **Meus miolos** (`Material`, tabela `materials`).
+  - Tamanho: nome + largura × altura (mm); os presets de §3.1 aparecem prontos e dá para escolher vários de uma vez.
+  - Tipo de capa: capa mole (flexível), capa dura rente, capa dura com dobra (`coverType`).
+  - Arame, envelope, marca-página, elástico: nome + cores (nome + hex). As **cores mais comuns** de cada material
+    já aparecem para tocar; "Outra cor" inclui qualquer uma.
+  - Miolo: só o nome; os mais comuns aparecem prontos.
+- **Novo produto é montado em cima dos materiais** quando há ao menos um tamanho e um tipo de capa: a vendedora marca
+  as combinações tamanho × tipo de capa (cada uma vira um `ProductSize` com preço próprio; com mais de um tipo de capa
+  o nome fica "A5 · Capa dura") e escolhe as cores/miolos que a cliente verá. Cada arame vira um grupo `wire`
+  (cor no 3D); envelope, marca-página e elástico viram grupos informativos; os miolos viram um grupo "Miolo".
+  Contracapa e calendário continuam vindo das sugestões. Sem materiais, vale o fluxo com preset (§6.2).
+- O produto guarda uma **cópia**: editar ou apagar um material não muda produtos já criados.
+
 ### 6.5 Biblioteca de capas
 
 - **Biblioteca única** por loja; capa em um ou mais **temas**; marca em quais produtos aparece (padrão: todos).

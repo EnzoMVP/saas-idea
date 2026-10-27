@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ProductsTabs } from "@/components/panel/materials/products-tabs";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { requireSeller } from "@/lib/auth/session";
@@ -115,6 +116,7 @@ export default async function ProductsPage() {
 
   return (
     <div className="grid grid-cols-1 gap-5">
+      <ProductsTabs current="/painel/produtos" />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Produtos</h1>

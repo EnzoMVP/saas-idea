@@ -303,3 +303,55 @@ export const importBatches = pgTable(
   },
   (t) => [index("import_batches_store_idx").on(t.storeId), tenantPolicy()],
 ).enableRLS();
+
+export const MATERIAL_KINDS = [
+  "size", // tamanho de capa: medidas (mm)
+  "cover_type", // tipo de capa: flexível, dura rente, dura com dobra
+  "wire", // arame: cores viram opção "wire" (3D)
+  "envelope", // envelope canguru: cores viram opção informativa
+  "bookmark", // marca-página: cores viram opção informativa
+  "elastic", // elástico: cores viram opção informativa
+  "interior", // miolo: cada material vira um item do grupo "Miolo"
+] as const;
+export type MaterialKind = (typeof MATERIAL_KINDS)[number];
+
+export interface MaterialColor {
+  name: string;
+  hex: string;
+}
+
+/** Medidas de um material `size` (mm); o gabarito completo é montado ao criar o produto. */
+export interface MaterialSize {
+  presetKey: string | null;
+  trimWidth: number;
+  trimHeight: number;
+}
+
+/**
+ * Materiais da vendedora (spec §6.4.1): o "estoque" de tamanhos, tipos de capa, arames, envelopes...
+ * Produtos novos são montados a partir deles (cópia: mudar o material não altera produtos já criados).
+ */
+export const materials = pgTable(
+  "materials",
+  {
+    id: id(),
+    storeId: storeId(() => stores.id),
+    kind: text("kind", { enum: MATERIAL_KINDS }).notNull(),
+    name: text("name").notNull(),
+    /** Materiais com cor (arame, envelope, marca-página, elástico). */
+    colors: jsonb("colors").$type<MaterialColor[]>().notNull().default([]),
+    /** Só `size`. */
+    size: jsonb("size").$type<MaterialSize>(),
+    /** Só `cover_type`. */
+    coverType: text("cover_type", {
+      enum: ["flexible", "hard_flush", "hard_wrap"],
+    }),
+    position: integer("position").notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("materials_store_idx").on(t.storeId, t.kind, t.position),
+    tenantPolicy(),
+  ],
+).enableRLS();

@@ -22,6 +22,13 @@
       "when": 1793112672684,
       "tag": "0002_encerramento_conta",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793132984518,
+      "tag": "0003_materiais",
+      "breakpoints": true
     }
   ]
 }
