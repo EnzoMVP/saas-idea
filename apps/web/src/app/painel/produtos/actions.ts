@@ -3,7 +3,7 @@
 // Toda leitura/escrita passa por withStore (RLS da loja). Nada confia em ids vindos do navegador sem checar.
 import { schema, type Tx, withStore } from "@capaki/db";
 import type { BackCover } from "@capaki/print-engine";
-import { and, asc, eq, inArray, max } from "drizzle-orm";
+import { and, asc, eq, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireSeller } from "@/lib/auth/session";
 import { type ActionResult, fail } from "@/lib/panel/action-result";
@@ -750,23 +750,4 @@ async function swapPositions(
   for (const [position, rowId] of ids.entries()) {
     await tx.update(table).set({ position }).where(eq(table.id, rowId));
   }
-}
-
-/** Para a tela de opções: capas da biblioteca de contracapas prontas. */
-export async function listBackArts(): Promise<
-  { id: string; fileName: string }[]
-> {
-  const { store } = await requireSeller();
-  return withStore(store.id, (tx) =>
-    tx
-      .select({ id: coverArts.id, fileName: coverArts.fileName })
-      .from(coverArts)
-      .where(
-        and(
-          eq(coverArts.usage, "back"),
-          inArray(coverArts.status, ["ready"]),
-        ),
-      )
-      .orderBy(asc(coverArts.createdAt)),
-  );
 }
