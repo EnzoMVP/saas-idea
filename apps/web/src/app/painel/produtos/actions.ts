@@ -6,6 +6,7 @@ import type { BackCover } from "@capaki/print-engine";
 import { and, asc, eq, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireSeller } from "@/lib/auth/session";
+import { syncDesigns } from "@/lib/catalog/designs";
 import { type ActionResult, fail } from "@/lib/panel/action-result";
 import {
   type BackCoverInput,
@@ -31,12 +32,10 @@ function refresh(productId?: string) {
   if (productId) revalidatePath(`/painel/produtos/${productId}`);
 }
 
-/**
- * Após criar/ativar produto, os modelos prontos (capa × produto) precisam existir.
- * TODO(integração): `import { syncDesigns } from "@/lib/catalog/designs"` e chamar `await syncDesigns(storeId)`
- * aqui — o módulo de catálogo ainda não existe neste branch.
- */
-async function afterCatalogChange(_storeId: string): Promise<void> {}
+/** Após criar/arquivar/reativar produto, os modelos prontos (capa × produto) acompanham. */
+async function afterCatalogChange(storeId: string): Promise<void> {
+  await syncDesigns(storeId);
+}
 
 /** Valida o tamanho e força a folha certa (A4 → A3 quando não cabe). */
 function prepareSize(
@@ -238,7 +237,7 @@ export async function setProductActive(
       .returning({ id: products.id }),
   );
   if (updated.length === 0) return fail("Produto não encontrado.");
-  if (active) await afterCatalogChange(store.id);
+  await afterCatalogChange(store.id);
   refresh(productId);
   revalidatePath("/painel/produtos");
   return { ok: true };
