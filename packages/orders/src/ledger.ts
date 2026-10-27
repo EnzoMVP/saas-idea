@@ -11,7 +11,7 @@ import {
   ledgerDelta,
   shouldNotifyLowBalance,
 } from "@capaki/domain";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { OrdersError } from "./errors";
 import { dispatchJobs, job } from "./jobs";
 import { promoteHeldOrders } from "./transitions";
@@ -105,6 +105,9 @@ async function move(
       paymentId: input.paymentId ?? null,
       reason: input.reason ?? null,
       actor: input.actor,
+      // Hora real da linha (o default now() é o início da transação): movimentos da mesma
+      // transação — compra + reservas da fila — ficam em ordem no extrato.
+      createdAt: sql`clock_timestamp()`,
     })
     .returning({ id: creditLedger.id });
   if (!entry) throw new Error("falha ao gravar o extrato");
