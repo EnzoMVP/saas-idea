@@ -325,144 +325,143 @@ export function CoverEditor({
     ) : null;
 
   return (
-    <div
-      className={cn(
-        "flex w-full flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_340px] md:items-start md:gap-5",
-        className,
-      )}
-      data-testid="cover-editor"
-      data-mode={editorMode}
-    >
-      <div className="flex min-w-0 flex-col items-center gap-2">
-        <div ref={wrapRef} className="relative w-full">
-          <div
-            className="relative mx-auto"
-            style={{
-              width: scale ? print.width * scale : "100%",
-              aspectRatio: `${print.width} / ${print.height}`,
-              maxHeight: scale ? undefined : "56vh",
-            }}
-          >
-            {scale > 0 ? (
-              <CoverCanvas
-                spec={spec}
-                model={model}
-                images={loadedImages}
-                fontFor={fontFor}
-                scale={scale}
-                selectedId={selectedId}
-                onSelect={(id) => {
-                  setSelectedId(id);
-                  if (id) setMode("text");
-                }}
-                dispatch={dispatch}
-                mode={mode}
-                backgroundAdjust={adjust}
-                problemIds={problemIds}
-              />
-            ) : (
-              <Skeleton className="size-full rounded-md" />
-            )}
-            {scale > 0 ? (
-              <GuideLabels spec={spec} geometry={geometry} scale={scale} />
-            ) : null}
-            {fontsLoading ? (
-              <div className="absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-background/90 px-3 py-1 text-xs font-medium shadow-sm">
-                Carregando fontes…
+    <div className={cn("@container w-full", className)}>
+      <div
+        className="flex w-full flex-col gap-3 @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_340px] @3xl:items-start @3xl:gap-5"
+        data-testid="cover-editor"
+        data-mode={editorMode}
+      >
+        <div className="flex min-w-0 flex-col items-center gap-2">
+          <div ref={wrapRef} className="relative w-full">
+            <div
+              className="relative mx-auto"
+              style={{
+                width: scale ? print.width * scale : "100%",
+                aspectRatio: `${print.width} / ${print.height}`,
+                maxHeight: scale ? undefined : "56vh",
+              }}
+            >
+              {scale > 0 ? (
+                <CoverCanvas
+                  spec={spec}
+                  model={model}
+                  images={loadedImages}
+                  fontFor={fontFor}
+                  scale={scale}
+                  selectedId={selectedId}
+                  onSelect={(id) => {
+                    setSelectedId(id);
+                    if (id) setMode("text");
+                  }}
+                  dispatch={dispatch}
+                  mode={mode}
+                  backgroundAdjust={adjust}
+                  problemIds={problemIds}
+                />
+              ) : (
+                <Skeleton className="size-full rounded-md" />
+              )}
+              {scale > 0 ? (
+                <GuideLabels spec={spec} geometry={geometry} scale={scale} />
+              ) : null}
+              {fontsLoading ? (
+                <div className="absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-background/90 px-3 py-1 text-xs font-medium shadow-sm">
+                  Carregando fontes…
+                </div>
+              ) : null}
+              <div className="absolute top-2 right-2 flex gap-1">
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="size-9 bg-background/90 shadow-sm"
+                  aria-label="Desfazer"
+                  disabled={history.past.length === 0}
+                  onClick={doUndo}
+                >
+                  <Undo2 />
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="size-9 bg-background/90 shadow-sm"
+                  aria-label="Refazer"
+                  disabled={history.future.length === 0}
+                  onClick={doRedo}
+                >
+                  <Redo2 />
+                </Button>
               </div>
-            ) : null}
-            <div className="absolute top-2 right-2 flex gap-1">
-              <Button
-                variant="secondary"
-                size="icon"
-                className="size-9 bg-background/90 shadow-sm"
-                aria-label="Desfazer"
-                disabled={history.past.length === 0}
-                onClick={doUndo}
-              >
-                <Undo2 />
-              </Button>
-              <Button
-                variant="secondary"
-                size="icon"
-                className="size-9 bg-background/90 shadow-sm"
-                aria-label="Refazer"
-                disabled={history.future.length === 0}
-                onClick={doRedo}
-              >
-                <Redo2 />
-              </Button>
             </div>
           </div>
+          <GuideLegend spec={spec} />
+          {shownWarnings.length > 0 ? (
+            <ul
+              className="flex w-full flex-col gap-1.5"
+              data-testid="editor-warnings"
+            >
+              {shownWarnings.map((w) => (
+                <li
+                  key={`${w.kind}:${"textBoxId" in w ? w.textBoxId : ""}`}
+                  className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900"
+                >
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                  <span>{warningMessage(w, boxText)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
-        <GuideLegend spec={spec} />
-        {shownWarnings.length > 0 ? (
-          <ul
-            className="flex w-full flex-col gap-1.5"
-            data-testid="editor-warnings"
-          >
-            {shownWarnings.map((w) => (
-              <li
-                key={`${w.kind}:${"textBoxId" in w ? w.textBoxId : ""}`}
-                className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900"
-              >
-                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                <span>{warningMessage(w, boxText)}</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
 
-      <div className="rounded-2xl border bg-card p-3 shadow-xs md:sticky md:top-4 md:p-4">
-        {mode === "background" && adjust ? (
-          <BackgroundAdjustPanel
-            zoom={adjust.zoom}
-            onZoom={(zoom) =>
-              dispatch(
-                {
+        <div className="rounded-2xl border bg-card p-3 shadow-xs @3xl:sticky @3xl:top-4 @3xl:p-4">
+          {mode === "background" && adjust ? (
+            <BackgroundAdjustPanel
+              zoom={adjust.zoom}
+              onZoom={(zoom) =>
+                dispatch(
+                  {
+                    type: "background-adjust",
+                    adjust: { ...adjust, zoom: Math.min(MAX_ZOOM, zoom) },
+                  },
+                  "background",
+                )
+              }
+              onReset={() =>
+                dispatch({
                   type: "background-adjust",
-                  adjust: { ...adjust, zoom: Math.min(MAX_ZOOM, zoom) },
-                },
-                "background",
-              )
-            }
-            onReset={() =>
-              dispatch({
-                type: "background-adjust",
-                adjust: { zoom: 1, offsetX: 0, offsetY: 0 },
-              })
-            }
-            onDone={() => setMode("text")}
-            upload={uploadControl}
-          />
-        ) : selected ? (
-          <TextPanel
-            key={selected.id}
-            box={selected}
-            fonts={fonts}
-            blocked={blocked}
-            onPatch={patchSelected}
-            onDelete={() => dispatch({ type: "remove", id: selected.id })}
-            onDone={() => setSelectedId(null)}
-          />
-        ) : (
-          <Overview
-            boxes={value.textBoxes}
-            onSelect={(id) => {
-              setMode("text");
-              setSelectedId(id);
-            }}
-            onAdd={addText}
-            canAdjust={adjust !== null}
-            onAdjust={() => {
-              setSelectedId(null);
-              setMode("background");
-            }}
-            upload={adjust === null ? uploadControl : null}
-            showUploadInAdjust={uploadControl !== null && adjust !== null}
-          />
-        )}
+                  adjust: { zoom: 1, offsetX: 0, offsetY: 0 },
+                })
+              }
+              onDone={() => setMode("text")}
+              upload={uploadControl}
+            />
+          ) : selected ? (
+            <TextPanel
+              key={selected.id}
+              box={selected}
+              fonts={fonts}
+              blocked={blocked}
+              onPatch={patchSelected}
+              onDelete={() => dispatch({ type: "remove", id: selected.id })}
+              onDone={() => setSelectedId(null)}
+            />
+          ) : (
+            <Overview
+              boxes={value.textBoxes}
+              onSelect={(id) => {
+                setMode("text");
+                setSelectedId(id);
+              }}
+              onAdd={addText}
+              canAdjust={adjust !== null}
+              onAdjust={() => {
+                setSelectedId(null);
+                setMode("background");
+              }}
+              upload={adjust === null ? uploadControl : null}
+              showUploadInAdjust={uploadControl !== null && adjust !== null}
+            />
+          )}
+        </div>
       </div>
     </div>
   );
@@ -608,8 +607,10 @@ function GuideLegend({ spec }: { spec: CoverEditorProps["spec"] }) {
         <span className="size-3 rounded-sm bg-slate-600/30" /> Área do arame
       </span>
       <span className={item}>
-        <span className="size-3 rounded-sm border bg-white/60" /> {excess} (
-        {spec.coverType === "hard_wrap" ? "dobra no papelão" : "é cortada"})
+        <span className="size-3 rounded-sm border bg-white/60" /> {excess}{" "}
+        {spec.coverType === "hard_wrap"
+          ? "(vai para trás do papelão)"
+          : "(é cortada fora)"}
       </span>
     </div>
   );
