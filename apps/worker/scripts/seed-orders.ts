@@ -19,6 +19,7 @@ const [store] = await db
   .from(schema.stores)
   .where(eq(schema.stores.slug, SLUG));
 if (!store) throw new Error(`loja ${SLUG} não existe: rode pnpm db:seed`);
+const storeId = store.id;
 
 const noto = readFileSync(
   new URL(
@@ -62,7 +63,7 @@ async function art(
   const [row] = await db
     .insert(schema.coverArts)
     .values({
-      storeId: store.id,
+      storeId: storeId,
       fileName: name,
       status: "uploading",
       pixelWidth: w,
@@ -70,8 +71,8 @@ async function art(
     })
     .returning();
   if (!row) throw new Error("arte");
-  const originalKey = keys.artOriginal(store.id, row.id, "png");
-  const webKey = keys.artWeb(store.id, row.id);
+  const originalKey = keys.artOriginal(storeId, row.id, "png");
+  const webKey = keys.artWeb(storeId, row.id);
   await putObject(originalKey, png, "image/png");
   await putObject(
     webKey,
