@@ -30,7 +30,7 @@ export default async function EditItemPage(
   ]);
 
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-5 sm:py-8">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-5 sm:py-8">
       <Link
         href={`/painel/pedidos/${order.id}`}
         className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
@@ -53,6 +53,6 @@ export default async function EditItemPage(
         fonts={fonts}
         images={images}
       />
-    </main>
+    </div>
   );
 }
