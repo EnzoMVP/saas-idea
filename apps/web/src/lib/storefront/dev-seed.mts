@@ -12,10 +12,15 @@ import { getSystemDb, schema } from "@capaki/db";
 import { ensureBucket, keys, putObject } from "@capaki/storage";
 import { and, eq, inArray } from "drizzle-orm";
 
-// sharp é dependência do worker (o web não precisa dele).
+// sharp é dependência do worker (o web não precisa dele nem dos tipos dele).
+interface SharpChain {
+  resize(o: { width: number }): SharpChain;
+  toFormat(f: "png" | "webp"): SharpChain;
+  toBuffer(): Promise<Buffer>;
+}
 const sharp = createRequire(
   new URL("../../../../worker/package.json", import.meta.url),
-)("sharp") as typeof import("sharp");
+)("sharp") as (input: Buffer, o: { density: number }) => SharpChain;
 
 const raster = (svg: string, width: number, format: "png" | "webp") =>
   sharp(Buffer.from(svg), { density: 300 })
