@@ -8,7 +8,7 @@ import {
   parseCreditAdjustment,
   parseStoreStatusChange,
 } from "@/lib/admin/validation";
-import { adjustCredits } from "@/lib/credits/ledger";
+import { adjustCredits, getBalance } from "@/lib/credits/ledger";
 
 export interface AdminFormState {
   status: "idle" | "success" | "error";
@@ -54,12 +54,12 @@ export async function adjustCreditsAction(
   } catch (err) {
     // Regras do extrato (motivo, saldo abaixo do reservado...) voltam como mensagem.
     if (isOrdersError(err)) {
+      if (err.code !== "insufficient_credits")
+        return { status: "error", message: err.message };
+      const { balance, reserved } = await getBalance(storeId);
       return {
         status: "error",
-        message:
-          err.code === "insufficient_credits"
-            ? "Não dá para remover tanto: o saldo não pode ficar abaixo dos créditos reservados para pedidos aguardando aprovação."
-            : err.message,
+        message: `Só é possível remover até ${Math.max(0, balance - reserved)} crédito(s): ${reserved} estão reservados para pedidos aguardando aprovação.`,
       };
     }
     throw err;
