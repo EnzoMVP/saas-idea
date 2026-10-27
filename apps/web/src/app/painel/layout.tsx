@@ -1,4 +1,5 @@
 // Casca do painel da vendedora: barra lateral no computador; barra superior + abas inferiores no celular.
+import { accountDeletionDueAt } from "@capaki/domain";
 import { CoinsIcon, TriangleAlertIcon } from "lucide-react";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
@@ -134,7 +135,26 @@ export default async function PanelLayout({
               </p>
             </div>
           ) : null}
-          {showBanner ? (
+          {store.closedAt ? (
+            <div className="mb-4 flex gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+              <TriangleAlertIcon className="size-5 shrink-0" />
+              <p>
+                <strong>Conta encerrada: sua loja está fora do ar.</strong> Tudo
+                será apagado em{" "}
+                {new Intl.DateTimeFormat("pt-BR", {
+                  timeZone: "America/Sao_Paulo",
+                  day: "2-digit",
+                  month: "2-digit",
+                  year: "numeric",
+                }).format(accountDeletionDueAt(store.closedAt))}
+                .{" "}
+                <Link href="/painel/conta" className="font-semibold underline">
+                  Reabrir conta
+                </Link>
+              </p>
+            </div>
+          ) : null}
+          {showBanner && !store.closedAt ? (
             <div className="mb-4">
               <OnboardingBanner
                 done={onboardingDoneCount(onboarding)}

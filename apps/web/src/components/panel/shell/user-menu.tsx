@@ -4,6 +4,7 @@ import {
   ExternalLinkIcon,
   LogOutIcon,
   SettingsIcon,
+  UserCogIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -86,6 +87,12 @@ export function UserMenu({
           <DropdownMenuItem render={<Link href="/painel/loja" />}>
             <SettingsIcon />
             Configurar loja
+          </DropdownMenuItem>
+        ) : null}
+        {storeSlug ? (
+          <DropdownMenuItem render={<Link href="/painel/conta" />}>
+            <UserCogIcon />
+            Conta e dados
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuSeparator />

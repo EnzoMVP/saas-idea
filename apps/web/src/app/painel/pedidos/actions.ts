@@ -1,8 +1,10 @@
 "use server";
 
 import {
+  type CustomerDataScope,
   changeOrderStatus,
   editOrderItem,
+  eraseOrderCustomerData,
   isOrdersError,
   requestPdfRender,
   type SellerTargetStatus,
@@ -96,5 +98,30 @@ export async function saveItemEditAction(input: {
       actorUserId: session.userId,
     });
     return `Correção salva (versão ${res.version}).`;
+  });
+}
+
+/** LGPD (§7): apaga nome e WhatsApp da cliente deste pedido ou de todos os pedidos do número. */
+export async function eraseCustomerDataAction(input: {
+  orderId: string;
+  scope: CustomerDataScope;
+}): Promise<ActionResult> {
+  const session = await requireSeller();
+  const parsed = z
+    .object({ orderId: z.uuid(), scope: z.enum(["order", "same_whatsapp"]) })
+    .safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Pedido inválido." };
+  return guard(async () => {
+    const res = await eraseOrderCustomerData({
+      storeId: session.store.id,
+      orderId: parsed.data.orderId,
+      scope: parsed.data.scope,
+      actorUserId: session.userId,
+    });
+    const n = res.erasedOrderIds.length;
+    if (n === 0) return "Os dados da cliente já estavam apagados.";
+    return n === 1
+      ? "Nome e WhatsApp da cliente apagados deste pedido."
+      : `Nome e WhatsApp da cliente apagados de ${n} pedidos.`;
   });
 }
