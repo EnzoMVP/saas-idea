@@ -2,9 +2,11 @@
 // Server Actions de produtos: produto, tamanhos (gabarito + preço), grupos de opções e opções.
 // Toda leitura/escrita passa por withStore (RLS da loja). Nada confia em ids vindos do navegador sem checar.
 import { schema, type Tx, withStore } from "@capaki/db";
-import type { BackCover } from "@capaki/print-engine";
+import { textBoxSchema } from "@capaki/orders";
+import { type BackCover, MAX_TEXT_BOXES } from "@capaki/print-engine";
 import { and, asc, eq, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { requireSeller } from "@/lib/auth/session";
 import { syncDesigns } from "@/lib/catalog/designs";
 import { type ActionResult, fail } from "@/lib/panel/action-result";
@@ -215,6 +217,29 @@ export async function updateProduct(
         kind: parsed.data.kind,
         description: parsed.data.description || null,
       })
+      .where(eq(products.id, productId))
+      .returning({ id: products.id }),
+  );
+  if (updated.length === 0) return fail("Produto não encontrado.");
+  refresh(productId);
+  return { ok: true };
+}
+
+const defaultLayoutSchema = z.array(textBoxSchema).max(MAX_TEXT_BOXES);
+
+/** Layout padrão do texto: vale para todos os modelos prontos do produto. */
+export async function saveDefaultLayout(
+  productId: string,
+  textBoxes: unknown,
+): Promise<ActionResult> {
+  const { store } = await requireSeller();
+  const parsed = defaultLayoutSchema.safeParse(textBoxes);
+  if (!parsed.success)
+    return fail(`Até ${MAX_TEXT_BOXES} caixas de texto, com textos curtos.`);
+  const updated = await withStore(store.id, (tx) =>
+    tx
+      .update(products)
+      .set({ defaultTextLayout: parsed.data })
       .where(eq(products.id, productId))
       .returning({ id: products.id }),
   );

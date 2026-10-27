@@ -1,23 +1,14 @@
 // Layout padrão do texto do produto (até 5 caixas), aplicado a todos os modelos prontos do produto.
-//
-// TODO(integração): o editor de capa (`@/components/editor`, contrato em components/editor/contract.ts)
-// ainda não existe neste branch. Para ligar:
-//   1. Criar um componente cliente aqui (ex.: ./layout-editor.tsx) que renderiza
-//      <CoverEditor mode="seller" spec={defaultSize.printSpec} value={design} onChange={setDesign}
-//        fonts={fonts} images={{}} />
-//      com `design = { background: { kind: "solid", colorHex: "#f3e8ea" }, textBoxes: product.defaultTextLayout,
-//      backCover: { kind: "same_as_front" } }`.
-//   2. Salvar com uma Server Action que grava `products.default_text_layout = design.textBoxes`
-//      (validar MAX_TEXT_BOXES e clampTextBox do @capaki/print-engine) via withStore.
-//   3. `fonts` vem do módulo de fontes (FontOption[]).
 import { schema, withStore } from "@capaki/db";
 import { MAX_TEXT_BOXES } from "@capaki/print-engine";
-import { eq } from "drizzle-orm";
-import { ArrowLeftIcon, TypeIcon } from "lucide-react";
+import { and, asc, desc, eq } from "drizzle-orm";
+import { ArrowLeftIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSeller } from "@/lib/auth/session";
+import { listFontsForStore } from "@/lib/fonts/server";
+import { LayoutEditor } from "./layout-editor";
 
 export const metadata: Metadata = { title: "Layout padrão do texto" };
 
@@ -40,6 +31,29 @@ export default async function ProductLayoutPage({
       .where(eq(schema.products.id, productId)),
   );
   if (!product) notFound();
+  const [size] = await withStore(store.id, (tx) =>
+    tx
+      .select({
+        label: schema.productSizes.label,
+        printSpec: schema.productSizes.printSpec,
+      })
+      .from(schema.productSizes)
+      .where(
+        and(
+          eq(schema.productSizes.productId, product.id),
+          eq(schema.productSizes.active, true),
+        ),
+      )
+      .orderBy(
+        desc(schema.productSizes.isDefault),
+        asc(schema.productSizes.position),
+      )
+      .limit(1),
+  );
+  const fonts = await listFontsForStore(
+    store.id,
+    product.layout.map((b) => b.fontId),
+  );
 
   return (
     <div className="mx-auto grid max-w-3xl grid-cols-1 gap-5">
@@ -59,18 +73,23 @@ export default async function ProductLayoutPage({
           {product.name}. Até {MAX_TEXT_BOXES} caixas de texto.
         </p>
       </header>
-      <section
-        data-testid="layout-editor-placeholder"
-        className="grid justify-items-center gap-3 rounded-3xl border-2 border-dashed bg-card p-8 text-center"
-      >
-        <TypeIcon className="size-10 text-primary/60" />
-        <p className="font-semibold">O editor de texto chega em breve</p>
-        <p className="max-w-md text-sm text-muted-foreground">
-          {product.layout.length > 0
-            ? `Este produto já tem ${product.layout.length} ${product.layout.length === 1 ? "caixa" : "caixas"} de texto: ${product.layout.map((b) => `“${b.text}”`).join(", ")}.`
-            : "Este produto ainda não tem caixas de texto padrão."}
+      {size ? (
+        <>
+          <p className="text-sm text-muted-foreground">
+            Mostrando no tamanho {size.label}.
+          </p>
+          <LayoutEditor
+            productId={product.id}
+            spec={size.printSpec}
+            initial={product.layout}
+            fonts={fonts}
+          />
+        </>
+      ) : (
+        <p className="rounded-3xl bg-muted p-6 text-center text-sm text-muted-foreground">
+          Adicione um tamanho ao produto para montar o layout.
         </p>
-      </section>
+      )}
     </div>
   );
 }
