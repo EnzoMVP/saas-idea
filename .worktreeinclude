@@ -1,0 +1,9 @@
+# Arquivos ignorados pelo git que toda worktree nova precisa (copiados da main ao criar a worktree).
+# Sintaxe igual à do .gitignore.
+
+# Variáveis de ambiente (ver .env.example)
+.env
+apps/web/.env.local
+
+# Permissões locais do Claude Code
+.claude/settings.local.json
