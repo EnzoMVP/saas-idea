@@ -3,8 +3,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSeller } from "@/lib/auth/session";
+import { listFontsForStore } from "@/lib/fonts/server";
 import { getOrderDetail } from "@/lib/orders/panel";
-import { CoverThumb } from "../../../_components/cover-thumb";
+import { imageIdsOf } from "@/lib/storefront/cart-server";
+import { resolveImages } from "@/lib/storefront/catalog";
 import { ItemEditForm } from "../../../_components/item-edit-form";
 
 export const metadata: Metadata = { title: "Editar item" };
@@ -18,6 +20,14 @@ export default async function EditItemPage(
   const order = await getOrderDetail(store.id, store.name, id);
   const item = order?.items.find((i) => i.id === itemId);
   if (!order || !item) notFound();
+  const ids = imageIdsOf([item]);
+  const [fonts, images] = await Promise.all([
+    listFontsForStore(
+      store.id,
+      item.design.textBoxes.map((t) => t.fontId),
+    ),
+    resolveImages(store.id, ids.artIds, ids.uploadIds),
+  ]);
 
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-5 sm:py-8">
@@ -35,16 +45,14 @@ export default async function EditItemPage(
           Versão atual: {item.version}
         </p>
       </header>
-      <div className="flex gap-4">
-        <CoverThumb url={item.thumbUrl} alt="Capa atual" className="w-28" />
-        <div className="flex-1">
-          <ItemEditForm
-            orderId={order.id}
-            itemId={item.id}
-            design={item.design}
-          />
-        </div>
-      </div>
+      <ItemEditForm
+        orderId={order.id}
+        itemId={item.id}
+        spec={item.printSpec}
+        design={item.design}
+        fonts={fonts}
+        images={images}
+      />
     </main>
   );
 }

@@ -191,7 +191,7 @@ export default async function OrderDetailPage(
               key={item.id}
               className="flex gap-3 rounded-xl border bg-card p-3 sm:gap-4 sm:p-4"
             >
-              {/* TODO(editor): trocar pela prévia CoverPreview2D de "@/components/editor" quando o módulo do editor entrar. */}
+              {/* Miniatura gerada pelo worker com o mesmo motor do PDF: mostra exatamente o que vai imprimir. */}
               <CoverThumb
                 url={item.thumbUrl}
                 alt={`Capa do item ${index + 1}`}

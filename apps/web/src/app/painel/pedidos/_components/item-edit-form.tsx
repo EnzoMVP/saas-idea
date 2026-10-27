@@ -1,87 +1,84 @@
 "use client";
 
-import type { CoverDesign } from "@capaki/print-engine";
+import type { CoverDesign, PrintSpec } from "@capaki/print-engine";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import {
+  CoverEditor,
+  type EditorWarning,
+  type FontOption,
+  type ImageRef,
+  warningMessage,
+} from "@/components/editor";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { saveItemEditAction } from "../actions";
 
-/**
- * Correção rápida dos textos de um item.
- * TODO(editor): substituir por <CoverEditor mode="seller" /> de "@/components/editor" quando o
- * módulo do editor entrar (mesmas ferramentas da cliente: fonte, cor, posição, tarja, fundo).
- * O salvamento já aceita o CoverDesign completo (saveItemEditAction).
- */
+/** Correção de um item com o mesmo editor da cliente (fonte, cor, posição, tarja, enquadramento). */
 export function ItemEditForm({
   orderId,
   itemId,
+  spec,
   design,
+  fonts,
+  images,
 }: {
   orderId: string;
   itemId: string;
+  spec: PrintSpec;
   design: CoverDesign;
+  fonts: FontOption[];
+  images: Record<string, ImageRef>;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [texts, setTexts] = useState(() =>
-    Object.fromEntries(design.textBoxes.map((t) => [t.id, t.text])),
-  );
+  const [value, setValue] = useState(design);
+  const [warnings, setWarnings] = useState<EditorWarning[]>([]);
+  const dirty = JSON.stringify(value) !== JSON.stringify(design);
 
   const save = () =>
     start(async () => {
-      const next: CoverDesign = {
-        ...design,
-        textBoxes: design.textBoxes.map((t) => ({
-          ...t,
-          text: texts[t.id] ?? t.text,
-        })),
-      };
-      const res = await saveItemEditAction({ orderId, itemId, design: next });
+      const res = await saveItemEditAction({ orderId, itemId, design: value });
       if (!res.ok) return void toast.error(res.message);
       toast.success(res.message);
       router.push(`/painel/pedidos/${orderId}`);
     });
 
-  if (design.textBoxes.length === 0)
-    return (
-      <p className="text-sm text-muted-foreground">
-        Esta capa não tem textos. A edição completa (fundo, enquadramento,
-        fontes) chega com o editor de capas.
-      </p>
-    );
+  const boxText = (id: string) =>
+    value.textBoxes.find((b) => b.id === id)?.text ?? "";
 
   return (
-    <form
-      className="flex flex-col gap-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        save();
-      }}
-    >
-      {design.textBoxes.map((t, i) => (
-        <div key={t.id} className="flex flex-col gap-1.5">
-          <Label htmlFor={`text-${t.id}`}>Texto {i + 1}</Label>
-          <Input
-            id={`text-${t.id}`}
-            value={texts[t.id] ?? ""}
-            maxLength={80}
-            onChange={(e) =>
-              setTexts((s) => ({ ...s, [t.id]: e.target.value }))
-            }
-            className="h-11 text-base"
-          />
-        </div>
-      ))}
-      <Button type="submit" size="lg" className="h-11" disabled={pending}>
+    <div className="flex flex-col gap-4">
+      <CoverEditor
+        spec={spec}
+        value={value}
+        onChange={setValue}
+        fonts={fonts}
+        images={images}
+        mode="seller"
+        onWarningsChange={setWarnings}
+      />
+      {warnings.length > 0 && (
+        <ul className="grid gap-1 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          {warnings.map((w) => (
+            <li key={`${w.kind}-${"textBoxId" in w ? w.textBoxId : ""}`}>
+              {warningMessage(w, boxText)}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Button
+        size="lg"
+        className="h-11"
+        disabled={pending || !dirty}
+        onClick={save}
+      >
         Salvar correção
       </Button>
       <p className="text-xs text-muted-foreground">
         Correções são grátis e ficam no histórico. Se o pedido já foi aprovado,
         o PDF é refeito.
       </p>
-    </form>
+    </div>
   );
 }
