@@ -1,6 +1,7 @@
 // Dados de demonstração para desenvolvimento: loja "Ana Papelaria" com uma agenda e um caderno.
 // Uso: pnpm db:seed (idempotente: apaga e recria a loja demo).
 import { DEFAULT_SPEC } from "@capaki/print-engine";
+import { deletePrefix, keys } from "@capaki/storage";
 import { eq } from "drizzle-orm";
 import { getSystemDb } from "./client";
 import {
@@ -17,6 +18,15 @@ export const DEMO_OWNER_USER_ID = "demo-user";
 
 const db = getSystemDb();
 
+// Apagar loja apaga também os arquivos dela (o banco só cascateia as linhas). Sem armazenamento: segue.
+const [old] = await db
+  .select({ id: stores.id })
+  .from(stores)
+  .where(eq(stores.slug, DEMO_STORE_SLUG));
+if (old)
+  await deletePrefix(`${keys.storePrefix(old.id)}/`).catch((err) =>
+    console.warn("arquivos da loja demo antiga não apagados:", err.message),
+  );
 await db.delete(stores).where(eq(stores.slug, DEMO_STORE_SLUG));
 
 const [store] = await db
