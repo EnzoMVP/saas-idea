@@ -53,6 +53,8 @@ export const orders = pgTable(
       .defaultNow(),
     /** Prazo para aprovação (7 dias) enquanto pendente. */
     expiresAt: timestamp("expires_at", { withTimezone: true }),
+    /** Quando a vendedora foi avisada de que o pedido está perto de expirar (evita aviso repetido). */
+    expiryWarnedAt: timestamp("expiry_warned_at", { withTimezone: true }),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
     deliveredAt: timestamp("delivered_at", { withTimezone: true }),
     createdAt: createdAt(),
