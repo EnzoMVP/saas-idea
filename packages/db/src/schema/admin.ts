@@ -1,5 +1,6 @@
-import { index, pgTable, text, uuid } from "drizzle-orm/pg-core";
-import { createdAt, id } from "./_shared";
+import { index, pgTable, text } from "drizzle-orm/pg-core";
+import { createdAt, id, storeId } from "./_shared";
+import { stores } from "./stores";
 
 export const ADMIN_ACTIONS = ["suspend", "reactivate"] as const;
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
@@ -13,7 +14,7 @@ export const adminAuditLog = pgTable(
   "admin_audit_log",
   {
     id: id(),
-    storeId: uuid("store_id").notNull(),
+    storeId: storeId(() => stores.id),
     action: text("action").$type<AdminAction>().notNull(),
     reason: text("reason").notNull(),
     /** user id do admin. */
