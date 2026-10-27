@@ -1,67 +1,66 @@
 # Passagem de trabalho: integração dos módulos
 
-Estado em 2026-10-27. Seis módulos foram construídos em paralelo por agentes locais, cada um no seu branch (todos no GitHub).
-Nenhum foi integrado ao `main` ainda. Este documento é o roteiro da integração.
+Estado em 2026-10-27, depois da integração. Os seis módulos (`feat/editor`, `feat/assets`, `feat/auth-panel`,
+`feat/orders`, `feat/storefront`, `feat/landing-admin`) foram mergeados com `git merge --no-ff`, nessa ordem, no
+branch `claude/friendly-edison-p9rqic` (partindo do `main` em `ff67cdb`, que já tinha o `feat/editor`).
+**Falta levar esse branch para o `main`** (PR ou fast-forward): a sessão de integração só podia fazer push nele.
 
-## Branches
+## O que foi feito na integração
 
-| Branch | Módulo | Estado |
-|---|---|---|
-| `feat/editor` | CoverEditor (Konva), Preview3D (R3F), fontes, `/painel/loja/fontes`, `/dev/editor` | completo |
-| `feat/assets` | upload, worker de imagens, rota de mídia `/m/`, biblioteca de capas, upload da cliente, `syncDesigns` em `@capaki/db/catalog` | quase completo; último commit `wip(assets)` com a UI do upload em lote incompleta |
-| `feat/auth-panel` | Better Auth, painel, onboarding, loja, produtos | quase completo; último commit `wip(panel)` (página do produto, grupos de opções, layout padrão) não verificado |
-| `feat/orders` | submitOrder, ledger de créditos, painel de pedidos, Mercado Pago, job de PDF, notificações, crons | quase completo; último commit `wip(orders)` (scripts do worker); specs Playwright não escritas |
-| `feat/storefront` | loja `/{slug}`, personalização, carrinho, checkout, `/pedido/[token]`, modal do navegador interno | completo, com stubs (abaixo) |
-| `feat/landing-admin` | landing com calculadora, `/admin`, `/termos`, `/privacidade`, SEO | completo |
+- **Conflitos:** só `package.json` (dependências dos dois lados), `pnpm-lock.yaml` (regenerado com `pnpm install`),
+  registro de jobs do worker (todos mantidos), `schema/index.ts` (admin + auth) e `packages/domain/src/savings.ts`
+  (regra do landing mantida: "pacote de menor preço total que cobre o mês, senão o maior"; testes juntos em
+  `savings.test.ts`; a tela de créditos usa `packMonths` e as constantes `SAVINGS_*`).
+- **Commits wip terminados:**
+  - `wip(assets)`: páginas `/painel/capas` (abas capas, contracapas, temas, destaques), `/painel/capas/enviar`
+    (`components/cover-library/upload-wizard.tsx`: computador abre o .zip no navegador, confere DPI, oxipng e envio
+    paralelo; celular manda o .zip inteiro em partes com aviso de dados móveis), `/painel/capas/importacoes/[id]` e
+    `/painel/capas/[id]` (DPI por tamanho e enquadramento manual).
+  - `wip(panel)`: editor do layout padrão (`/painel/produtos/[id]/layout`) com o `CoverEditor` real; salva
+    `products.default_text_layout` validado com `textBoxSchema` de `@capaki/orders`.
+  - `wip(orders)`: `apps/worker/scripts/` entrou no typecheck e o seed de pedidos compila.
+- **Stubs trocados:** storefront (pedidos, editor, 3D, mídia, fontes, upload da cliente), créditos do admin, correção de
+  item do pedido (agora com o `CoverEditor`). O `TrackedOrder` real ganhou `storeId` e `printSpec` do item.
+- **Ligações:** `syncDesigns` ao criar/arquivar/reativar produto; `sendEmail` do Better Auth pelo módulo de
+  notificações; editor aceita HEIC e mostra o erro do envio (inclusive "tenho direito de usar esta imagem").
+- **Banco:** FK `store_id → stores(id) on delete cascade` em todas as tabelas de loja, `fonts.store_id` (nulo) e
+  `admin_audit_log`. `storeId()` em `_shared.ts` agora recebe a coluna: `storeId(() => stores.id)` (evita o ciclo de
+  import). Migração consolidada: `packages/db/drizzle/0001_integracao_modulos.sql`.
+- Specs Playwright do auth-panel renomeadas para `.e2e.ts` (o vitest pegava `*.spec.ts`).
 
-Commits `wip(...)` foram salvos ao interromper o agente: rodar lint/typecheck neles antes de confiar.
+## Verificação (2026-10-27, Node 22, Postgres 16 local, sem S3)
 
-## Ordem de integração (`git merge --no-ff` no `main`)
+| Verificação | Resultado |
+|---|---|
+| `pnpm lint`, `pnpm typecheck` | passam |
+| `pnpm test` | passam domain (68), print-engine (103), db (15), orders (23), web (166), worker 18 de 19 |
+| `packages/storage` e 2 testes do worker (`assets.integration`, `orders-render`) | **não verificados**: precisam de S3 em :8333 |
+| `pnpm --filter @capaki/web build` | passa |
+| Playwright `e2e/landing-admin` | 24/24 |
+| Playwright `e2e/auth-panel` | 2/2 (servidor com `BETTER_AUTH_URL` igual à porta do teste) |
+| Playwright `e2e/editor` | 8/10; os 2 que falham precisam das fontes da plataforma (`pnpm db:seed-fonts`, que grava no S3) |
+| Playwright `e2e/storefront` | **não rodado**: precisa das capas do dev-seed no S3 |
+| Cascata da FK | conferida à mão (apagar a loja apaga produtos, tamanhos, grupos e opções) |
 
-1. `feat/editor`
-2. `feat/assets`
-3. `feat/auth-panel`
-4. `feat/orders`
-5. `feat/storefront`: trocar os stubs pelas implementações reais
-6. `feat/landing-admin`: trocar o stub de créditos
+O Docker Hub recusou as imagens (429), então não houve `pnpm infra:up`; o Postgres usado foi o 16 local
+(o compose usa o 18). Rodar tudo de novo com `pnpm infra:up` antes de publicar.
 
-Depois de cada merge: `pnpm install` (conflito em `pnpm-lock.yaml` → aceitar qualquer lado e reinstalar), `pnpm lint`, `pnpm typecheck`, `pnpm test`.
+## Pendências
 
-## Conflitos e ligações conhecidos
-
-- **Stubs do storefront** (marcados `// STUB`):
-  - `apps/web/src/lib/storefront/orders-api.ts` re-exporta `apps/web/src/lib/orders/stubs.ts` → apontar para o `submit.ts`/`tracking.ts` reais do `feat/orders`. O storefront supõe que `getOrderByTrackingToken` devolve `{order, items, events}` e `cancelOrderByCustomer` devolve `{ok} | {ok:false, error:"not_found"|"not_cancellable"}`. Se o formato real diferir, ajustar só `apps/web/src/lib/storefront/tracking.ts`.
-  - `apps/web/src/components/editor/index.tsx` e `apps/web/src/components/preview3d/index.tsx` → versões reais do `feat/editor`.
-  - `apps/web/src/lib/media/index.ts` → versão real do `feat/assets` (o storefront sempre faz `await mediaUrl(key)`).
-  - `apps/web/src/lib/fonts/index.ts` → versão real do `feat/editor`.
-  - `apps/web/src/lib/storefront/upload.ts` supõe `POST /api/uploads/customer`; conferir com a rota real do `feat/assets`.
-  - Checkbox "tenho direito de usar esta imagem" fica na página de personalização; `onUploadBackground` rejeita até marcar. O editor real deve mostrar esse erro.
-- **Stub de créditos do admin:** `apps/web/src/lib/admin/credits-stub.ts` → trocar o import em `apps/web/src/app/admin/lojas/[id]/actions.ts` por `@/lib/credits/ledger` (mesma assinatura `adjustCredits(storeId, delta, reason, actorUserId)`) e apagar o stub.
-- **`packages/domain/src/savings.ts`** foi criado por `feat/landing-admin` e `feat/orders`. Manter a regra do landing: "o pacote de menor preço total que cobre o mês, senão o maior" (10→30, 100→100, 500→1000). Juntar os testes.
-- **Registro de jobs do worker** (`apps/worker/src/jobs/index.ts`): assets e orders adicionam jobs; manter todos.
-- **Componentes shadcn** em `apps/web/src/components/ui`: conflitos de "adicionado pelos dois" → manter um.
-- **Shadcn `Slider`** precisa de `value` em array (com número renderiza dois polegares).
-- **TODOs de ligação:** layout padrão do produto (painel) usando o editor real; chamadas de `syncDesigns` ao mudar produtos/capas; `sendEmail` do Better Auth ligado ao módulo de notificações; `hero-visual.tsx` do landing pode usar o `Preview3D` real; o storefront deve respeitar `stores.status = 'suspended'` (já trata).
-
-## Banco
-
-- Mudanças de schema nos branches (gerar **uma** migração consolidada depois de todos os merges, com `pnpm db:generate`):
-  tabelas do Better Auth (`feat/auth-panel`), `fonts.slug`/`fonts.archived_at` (`feat/editor`), `admin_audit_log` com RLS ligado e sem política (`feat/landing-admin`), e o que `feat/assets`/`feat/orders` relatarem no diff de `packages/db/src/schema/`.
-- **Pendente:** `store_id` não tem chave estrangeira para `stores` (apagar a loja deixa órfãos). Adicionar `references(() => stores.id, { onDelete: "cascade" })`.
-  Atenção: importar `stores` dentro de `_shared.ts` cria ciclo de import (`stores.ts` usa `id()`/`createdAt()` de `_shared.ts`) e quebra o `drizzle-kit`.
-  Fazer o helper receber a coluna, ou declarar a FK em cada tabela, ou mover `storeId()` para um arquivo que importe `stores`.
-  `fonts.store_id` é nulo (fonte da plataforma), também com cascata.
+- **Rodar com S3:** `pnpm test` completo, `pnpm db:seed-fonts`, Playwright do editor e do storefront, upload real de
+  capas (navegador e .zip pelo celular) e da imagem da cliente, PDF do pedido no worker.
+- **Specs Playwright do módulo de pedidos** não foram escritas (painel de pedidos, créditos, Mercado Pago simulado).
+- **Arquivos no S3 ao apagar uma loja:** a cascata limpa só o banco; capas, PDFs e fontes da loja ficam no bucket.
+- `components/marketing/hero-visual.tsx` ainda usa a ilustração própria (TODO opcional: trocar pelo `Preview3D`).
 - `tsx` não carrega `.env`: passar `DATABASE_URL` explícito nos scripts de seed.
-
-## Verificação final
-
-`pnpm lint && pnpm typecheck && pnpm test && pnpm --filter @capaki/web build`, depois os Playwright de cada módulo:
-`apps/web/e2e/storefront/playwright.config.ts`, `apps/web/e2e/landing-admin`, e os dos outros branches.
-Precisa de Postgres e S3 (`pnpm infra:up` com Docker; sem Docker, um Postgres 18 local e qualquer S3 compatível).
+- Playwright: a versão do projeto (1.64) não acha o Chromium pré-instalado em alguns ambientes; usar
+  `launchOptions.executablePath` ou `pnpm exec playwright install`.
 
 ## Decisões pendentes do dono
 
 - Créditos grátis no cadastro (quantos?).
 - Nome e domínio da marca (provisório "Capaki", `NEXT_PUBLIC_BRAND_NAME`).
 - Validar os presets de tamanho.
-- Textos de Termos e Privacidade: campos entre colchetes em `LEGAL_OPERATOR` (`components/marketing/legal-document.tsx`) e a regra de reembolso proposta ("reembolso conforme CDC em até 7 dias da compra se não utilizados; fora disso não reembolsáveis").
+- Textos de Termos e Privacidade: campos entre colchetes em `LEGAL_OPERATOR` (`components/marketing/legal-document.tsx`)
+  e a regra de reembolso proposta ("reembolso conforme CDC em até 7 dias da compra se não utilizados; fora disso não
+  reembolsáveis").
