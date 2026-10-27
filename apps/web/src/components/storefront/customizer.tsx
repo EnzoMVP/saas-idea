@@ -16,7 +16,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { EditorWarning, ImageRef } from "@/components/editor/contract";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -146,7 +145,6 @@ export function Customizer({
   const [state, setState] = useState<State | null>(null);
   const [warnings, setWarnings] = useState<EditorWarning[]>([]);
   const [view, setView] = useState<"edit" | "3d">("edit");
-  const [rights, setRights] = useState(false);
   const [added, setAdded] = useState(false);
   const restoredToast = useRef(false);
 
@@ -168,7 +166,6 @@ export function Customizer({
           quantity: it.quantity,
           uploads: found.display.images,
         });
-        if (it.design.background.kind === "upload") setRights(true);
         return;
       }
     }
@@ -186,7 +183,6 @@ export function Customizer({
         quantity: clampQuantity(draft.quantity),
         uploads: draft.images ?? {},
       });
-      if (draft.design.background.kind === "upload") setRights(true);
       if (!restoredToast.current) {
         restoredToast.current = true;
         toast("Continuamos de onde você parou", {
@@ -240,17 +236,18 @@ export function Customizer({
 
   const onUpload = useCallback(
     async (file: File) => {
-      // Erros (inclusive "marque a caixa de direitos") aparecem no próprio editor.
+      // O editor só deixa escolher a foto depois da caixa "Tenho direito de usar esta imagem"
+      // (spec §4.3); erros do envio aparecem no próprio editor.
       const r = await uploadCustomerBackground(file, {
         storeSlug: store.slug,
-        rightsConfirmed: rights,
+        rightsConfirmed: true,
       });
       setState((s) =>
         s ? { ...s, uploads: { ...s.uploads, [r.uploadId]: r.image } } : s,
       );
       return r;
     },
-    [rights, store.slug],
+    [store.slug],
   );
 
   if (!state) {
@@ -427,29 +424,6 @@ export function Customizer({
             )}
           </div>
 
-          {mode === "diy" && (
-            <label
-              htmlFor="rights-confirmed"
-              className="mb-3 flex cursor-pointer items-start gap-3 rounded-xl bg-background p-3.5 text-sm ring-1 ring-foreground/10"
-            >
-              <Checkbox
-                id="rights-confirmed"
-                checked={rights}
-                onCheckedChange={(v) => setRights(v === true)}
-                className="mt-0.5"
-                aria-label="Tenho direito de usar esta imagem"
-              />
-              <span>
-                <span className="font-medium">
-                  Tenho direito de usar esta imagem
-                </span>
-                <span className="block text-muted-foreground">
-                  Foto sua, de família ou comprada. JPG, PNG ou HEIC até 25 MB.
-                </span>
-              </span>
-            </label>
-          )}
-
           <div
             className={cn(
               "rounded-2xl bg-background p-3 ring-1 ring-foreground/5",
@@ -467,9 +441,8 @@ export function Customizer({
           <div className="mt-3 space-y-2" aria-live="polite">
             {needsUpload && (
               <p className="rounded-xl bg-accent px-3.5 py-2.5 text-sm text-accent-foreground">
-                {rights
-                  ? "Agora escolha a imagem para o fundo da capa."
-                  : "Marque a confirmação acima e escolha a imagem para o fundo da capa."}
+                Confirme que tem direito de usar a imagem e escolha a foto para
+                o fundo da capa (JPG, PNG ou HEIC até 25 MB).
               </p>
             )}
             {lowDpi && (

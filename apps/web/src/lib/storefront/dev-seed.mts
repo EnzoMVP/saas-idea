@@ -1,13 +1,32 @@
 // DEV ONLY — capas falsas para testar a loja pública localmente (o seed do banco não cria capas).
-// Gera SVGs (ursinhos, flores, escritório), sobe no bucket, cria cover_arts + designs (alguns em destaque),
+// Desenha SVGs (ursinhos, flores, escritório) e converte com o sharp do worker para os formatos que a rota /m
+// serve (original PNG 2400×3200, web/miniatura .webp; SVG nunca é servido), sobe no bucket, cria cover_arts +
+// designs (alguns em destaque),
 // avatar e banner da loja demo, um slug antigo com redirecionamento e uma loja suspensa.
 //
 // Uso (na raiz, depois de `pnpm db:seed`):
 //   DATABASE_URL=postgres://app:app@localhost:5432/w_store S3_BUCKET=capaki-store \
 //     pnpm --filter @capaki/db exec tsx ../../apps/web/src/lib/storefront/dev-seed.mts
+import { createRequire } from "node:module";
 import { getSystemDb, schema } from "@capaki/db";
-import { ensureBucket, putObject } from "@capaki/storage";
+import { ensureBucket, keys, putObject } from "@capaki/storage";
 import { and, eq, inArray } from "drizzle-orm";
+
+// sharp é dependência do worker (o web não precisa dele nem dos tipos dele).
+interface SharpChain {
+  resize(o: { width: number }): SharpChain;
+  toFormat(f: "png" | "webp"): SharpChain;
+  toBuffer(): Promise<Buffer>;
+}
+const sharp = createRequire(
+  new URL("../../../../worker/package.json", import.meta.url),
+)("sharp") as (input: Buffer, o: { density: number }) => SharpChain;
+
+const raster = (svg: string, width: number, format: "png" | "webp") =>
+  sharp(Buffer.from(svg), { density: 300 })
+    .resize({ width })
+    .toFormat(format)
+    .toBuffer();
 
 const SLUG = "ana-papelaria";
 const PER_THEME = 10;
@@ -122,10 +141,12 @@ for (const [ti, theme] of themes.entries()) {
   for (let i = 0; i < PER_THEME; i++) {
     const artId = crypto.randomUUID();
     const svg = art(kind, i + ti);
-    const webKey = `stores/${storeId}/arts/${artId}/web.svg`;
-    const thumbKey = `stores/${storeId}/arts/${artId}/thumb.svg`;
-    await putObject(webKey, svg, "image/svg+xml");
-    await putObject(thumbKey, svg, "image/svg+xml");
+    const originalKey = keys.artOriginal(storeId, artId, "png");
+    const webKey = keys.artWeb(storeId, artId);
+    const thumbKey = keys.artThumb(storeId, artId);
+    await putObject(originalKey, await raster(svg, 2400, "png"), "image/png");
+    await putObject(webKey, await raster(svg, 1200, "webp"), "image/webp");
+    await putObject(thumbKey, await raster(svg, 400, "webp"), "image/webp");
     await db.insert(schema.coverArts).values({
       id: artId,
       storeId,
@@ -135,7 +156,7 @@ for (const [ti, theme] of themes.entries()) {
       pixelHeight: 3200,
       webKey,
       thumbKey,
-      originalKey: webKey,
+      originalKey,
     });
     await db
       .insert(schema.coverArtThemes)
@@ -153,12 +174,16 @@ for (const [ti, theme] of themes.entries()) {
   }
 }
 
-const avatarKey = `stores/${storeId}/profile/avatar.svg`;
-const bannerKey = `stores/${storeId}/profile/banner.svg`;
+const avatarKey = keys.avatar(storeId, "webp");
+const bannerKey = keys.banner(storeId, "webp");
 await putObject(
   avatarKey,
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#f4c7c3"/>${flower(100, 100, 38, "#fff", "#e07a8a")}</svg>`,
-  "image/svg+xml",
+  await raster(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><rect width="200" height="200" fill="#f4c7c3"/>${flower(100, 100, 38, "#fff", "#e07a8a")}</svg>`,
+    400,
+    "webp",
+  ),
+  "image/webp",
 );
 let bannerBody = "";
 for (let k = 0; k < 26; k++)
@@ -171,8 +196,12 @@ for (let k = 0; k < 26; k++)
   );
 await putObject(
   bannerKey,
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 500"><defs><linearGradient id="b" x1="0" x2="1"><stop offset="0" stop-color="#f7a8b8"/><stop offset="1" stop-color="#f6d6ad"/></linearGradient></defs><rect width="1500" height="500" fill="url(#b)"/>${bannerBody}</svg>`,
-  "image/svg+xml",
+  await raster(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 500" width="1500" height="500"><defs><linearGradient id="b" x1="0" x2="1"><stop offset="0" stop-color="#f7a8b8"/><stop offset="1" stop-color="#f6d6ad"/></linearGradient></defs><rect width="1500" height="500" fill="url(#b)"/>${bannerBody}</svg>`,
+    1500,
+    "webp",
+  ),
+  "image/webp",
 );
 await db
   .update(schema.stores)

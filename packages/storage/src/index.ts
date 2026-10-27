@@ -3,6 +3,7 @@
 
 import {
   AbortMultipartUploadCommand,
+  type CORSRule,
   CompleteMultipartUploadCommand,
   CreateBucketCommand,
   CreateMultipartUploadCommand,
@@ -12,6 +13,7 @@ import {
   HeadBucketCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
+  PutBucketCorsCommand,
   PutObjectCommand,
   S3Client,
   UploadPartCommand,
@@ -61,13 +63,50 @@ export function s3Presigner(): S3Client {
   return presigner;
 }
 
-/** Cria o bucket de desenvolvimento se não existir (no R2 o bucket é criado no painel). */
+/**
+ * CORS do bucket para o navegador enviar direto (PUT assinado e multipart do Uppy).
+ * Sem `ETag` exposto o Uppy não consegue completar o multipart (envio do .zip pelo celular).
+ * No R2 a mesma regra é aplicada no painel (docs/deploy-r2-cors.md).
+ */
+export function devCorsRules(origins: readonly string[]): CORSRule[] {
+  return [
+    {
+      AllowedOrigins: [...new Set(origins.map((o) => o.replace(/\/+$/, "")))],
+      AllowedMethods: ["GET", "PUT", "POST", "DELETE", "HEAD"],
+      AllowedHeaders: ["*"],
+      ExposeHeaders: ["ETag"],
+      MaxAgeSeconds: 3600,
+    },
+  ];
+}
+
+/**
+ * Cria o bucket de desenvolvimento se não existir (no R2 o bucket é criado no painel) e, fora de
+ * produção, aplica o CORS de `devCorsRules` para a origem do app.
+ */
 export async function ensureBucket(): Promise<void> {
   try {
     await s3().send(new HeadBucketCommand({ Bucket: bucket() }));
   } catch {
     await s3().send(new CreateBucketCommand({ Bucket: bucket() }));
   }
+  if (process.env.NODE_ENV === "production") return;
+  const origins = [
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.BETTER_AUTH_URL,
+    "http://localhost:3000",
+  ].filter((o): o is string => Boolean(o));
+  await s3()
+    .send(
+      new PutBucketCorsCommand({
+        Bucket: bucket(),
+        CORSConfiguration: { CORSRules: devCorsRules(origins) },
+      }),
+    )
+    .catch((err: unknown) => {
+      // Emulador sem suporte a CORS por bucket: segue (o envio do .zip pelo celular pode falhar).
+      console.warn("[storage] não foi possível aplicar o CORS do bucket", err);
+    });
 }
 
 export async function putObject(

@@ -1,19 +1,45 @@
+import { GetBucketCorsCommand } from "@aws-sdk/client-s3";
 import { describe, expect, it } from "vitest";
 import {
+  bucket,
   completeMultipartUpload,
   createMultipartUpload,
   deletePrefix,
+  devCorsRules,
   ensureBucket,
   getObjectBytes,
   putObject,
+  s3,
   signedGetUrl,
   signedUploadPartUrl,
 } from "./index";
+
+describe("CORS do bucket", () => {
+  it("expõe ETag (multipart do Uppy) e normaliza as origens", () => {
+    const [rule] = devCorsRules([
+      "http://localhost:3000/",
+      "http://localhost:3000",
+      "http://localhost:3101",
+    ]);
+    expect(rule?.ExposeHeaders).toContain("ETag");
+    expect(rule?.AllowedMethods).toEqual(
+      expect.arrayContaining(["PUT", "POST", "GET", "DELETE"]),
+    );
+    expect(rule?.AllowedOrigins).toEqual([
+      "http://localhost:3000",
+      "http://localhost:3101",
+    ]);
+  });
+});
 
 // Requer o S3 local (pnpm infra:up).
 describe("armazenamento S3", () => {
   it("grava, lê, assina URLs e apaga por prefixo", async () => {
     await ensureBucket();
+    const cors = await s3().send(
+      new GetBucketCorsCommand({ Bucket: bucket() }),
+    );
+    expect(cors.CORSRules?.[0]?.ExposeHeaders).toContain("ETag");
     const prefix = `test/${Date.now()}/`;
     await putObject(`${prefix}a.txt`, "olá", "text/plain");
     expect(
