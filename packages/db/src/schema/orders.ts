@@ -12,6 +12,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { createdAt, id, storeId, tenantPolicy, updatedAt } from "./_shared";
+import { stores } from "./stores";
 
 /** Opção escolhida, copiada no momento do pedido (o catálogo pode mudar depois). */
 export interface ChosenOption {
@@ -27,7 +28,7 @@ export const orders = pgTable(
   "orders",
   {
     id: id(),
-    storeId: storeId(),
+    storeId: storeId(() => stores.id),
     /** Número sequencial por loja (#1234). */
     number: integer("number").notNull(),
     status: text("status").$type<OrderStatus>().notNull(),
@@ -53,6 +54,8 @@ export const orders = pgTable(
       .defaultNow(),
     /** Prazo para aprovação (7 dias) enquanto pendente. */
     expiresAt: timestamp("expires_at", { withTimezone: true }),
+    /** Quando a vendedora foi avisada de que o pedido está perto de expirar (evita aviso repetido). */
+    expiryWarnedAt: timestamp("expiry_warned_at", { withTimezone: true }),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
     deliveredAt: timestamp("delivered_at", { withTimezone: true }),
     createdAt: createdAt(),
@@ -71,7 +74,7 @@ export const orderItems = pgTable(
   "order_items",
   {
     id: id(),
-    storeId: storeId(),
+    storeId: storeId(() => stores.id),
     orderId: uuid("order_id")
       .notNull()
       .references(() => orders.id, { onDelete: "cascade" }),
@@ -106,7 +109,7 @@ export const orderItemVersions = pgTable(
   "order_item_versions",
   {
     id: id(),
-    storeId: storeId(),
+    storeId: storeId(() => stores.id),
     orderItemId: uuid("order_item_id")
       .notNull()
       .references(() => orderItems.id, { onDelete: "cascade" }),
@@ -127,7 +130,7 @@ export const orderEvents = pgTable(
   "order_events",
   {
     id: id(),
-    storeId: storeId(),
+    storeId: storeId(() => stores.id),
     orderId: uuid("order_id")
       .notNull()
       .references(() => orders.id, { onDelete: "cascade" }),
@@ -145,7 +148,7 @@ export const customerUploads = pgTable(
   "customer_uploads",
   {
     id: id(),
-    storeId: storeId(),
+    storeId: storeId(() => stores.id),
     originalKey: text("original_key").notNull(),
     webKey: text("web_key"),
     pixelWidth: integer("pixel_width"),

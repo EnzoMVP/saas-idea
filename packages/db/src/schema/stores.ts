@@ -74,7 +74,7 @@ export const storeSlugRedirects = pgTable(
   "store_slug_redirects",
   {
     oldSlug: text("old_slug").primaryKey(),
-    storeId: storeId(),
+    storeId: storeId(() => stores.id),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     createdAt: createdAt(),
   },
@@ -86,7 +86,7 @@ export const creditLedger = pgTable(
   "credit_ledger",
   {
     id: id(),
-    storeId: storeId(),
+    storeId: storeId(() => stores.id),
     kind: text("kind").$type<CreditEntryKind>().notNull(),
     /** Variação do saldo total (purchase/adjustment/consume). */
     balanceDelta: integer("balance_delta").notNull().default(0),
@@ -104,6 +104,14 @@ export const creditLedger = pgTable(
   },
   (t) => [
     index("credit_ledger_store_idx").on(t.storeId, t.createdAt),
+    // Rede de segurança contra movimento duplicado: cada pedido reserva/libera/consome no máximo uma vez,
+    // e cada pagamento credita no máximo uma vez.
+    uniqueIndex("credit_ledger_order_kind_key")
+      .on(t.orderId, t.kind)
+      .where(sql`${t.orderId} IS NOT NULL`),
+    uniqueIndex("credit_ledger_payment_key")
+      .on(t.paymentId)
+      .where(sql`${t.paymentId} IS NOT NULL`),
     tenantPolicy(),
   ],
 ).enableRLS();
@@ -113,7 +121,7 @@ export const payments = pgTable(
   "payments",
   {
     id: id(),
-    storeId: storeId(),
+    storeId: storeId(() => stores.id),
     packKey: text("pack_key").notNull(),
     credits: integer("credits").notNull(),
     amountCents: integer("amount_cents").notNull(),
@@ -141,7 +149,7 @@ export const pushSubscriptions = pgTable(
   "push_subscriptions",
   {
     id: id(),
-    storeId: storeId(),
+    storeId: storeId(() => stores.id),
     userId: text("user_id").notNull(),
     endpoint: text("endpoint").notNull(),
     p256dh: text("p256dh").notNull(),

@@ -1,0 +1,163 @@
+"use server";
+// Server Actions da loja: criar (primeiro uso), perfil (nome, WhatsApp, imagens) e troca de link.
+import { schema, withStore } from "@capaki/db";
+import type { OnboardingState } from "@capaki/db/schema";
+import { deleteObject } from "@capaki/storage";
+import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { getSellerSession, requireSeller } from "@/lib/auth/session";
+import { type ActionResult, fail } from "@/lib/panel/action-result";
+import { EMPTY_ONBOARDING } from "@/lib/panel/onboarding";
+import { firstIssue } from "@/lib/panel/product-input";
+import { nextSlugChangeAt, oldSlugRedirectExpiry } from "@/lib/panel/slug";
+import { checkSlug, type SlugCheck } from "@/lib/panel/slug-availability";
+import { isStoreImageKey } from "@/lib/panel/storage-keys";
+import { markOnboarding } from "@/lib/panel/store-data";
+import { normalizeWhatsapp } from "@/lib/panel/whatsapp";
+
+const { stores, storeSlugRedirects } = schema;
+
+const nameSchema = z
+  .string()
+  .trim()
+  .min(2, "Dê um nome à loja.")
+  .max(60, "Nome longo demais (máximo 60 letras).");
+
+/** Checagem ao vivo enquanto a vendedora digita o link. */
+export async function checkSlugAvailability(slug: string): Promise<SlugCheck> {
+  const session = await getSellerSession();
+  if (!session) return { available: false, message: "Entre de novo." };
+  return checkSlug(slug, session.store?.id ?? null);
+}
+
+export async function createStore(input: {
+  name: string;
+  slug: string;
+  whatsapp: string;
+}): Promise<ActionResult> {
+  const session = await getSellerSession();
+  if (!session) return fail("Sua sessão expirou. Entre de novo.");
+  if (session.store) return { ok: true };
+  const name = nameSchema.safeParse(input.name);
+  if (!name.success) return fail(firstIssue(name.error));
+  const whatsapp = normalizeWhatsapp(input.whatsapp);
+  if (!whatsapp) return fail("Confira o WhatsApp com DDD.");
+  const slug = input.slug.trim();
+  const check = await checkSlug(slug, null);
+  if (!check.available) return fail(check.message);
+
+  const id = crypto.randomUUID();
+  const onboarding: OnboardingState = { ...EMPTY_ONBOARDING, storeDone: true };
+  try {
+    // RLS de `stores` usa a própria id: com o contexto da nova loja o insert passa.
+    await withStore(id, (tx) =>
+      tx.insert(stores).values({
+        id,
+        ownerUserId: session.userId,
+        name: name.data,
+        slug,
+        whatsapp,
+        onboarding,
+      }),
+    );
+  } catch (err) {
+    // Corrida: outra pessoa pegou o link, ou a loja já foi criada em outra aba.
+    console.error("[loja] criar", err);
+    return fail("Este link acabou de ser usado. Tente outro.");
+  }
+  revalidatePath("/painel", "layout");
+  return { ok: true };
+}
+
+export async function updateStoreProfile(input: {
+  name: string;
+  whatsapp: string;
+}): Promise<ActionResult> {
+  const { store } = await requireSeller();
+  const name = nameSchema.safeParse(input.name);
+  if (!name.success) return fail(firstIssue(name.error));
+  const whatsapp = normalizeWhatsapp(input.whatsapp);
+  if (!whatsapp) return fail("Confira o WhatsApp com DDD.");
+  await withStore(store.id, (tx) =>
+    tx
+      .update(stores)
+      .set({ name: name.data, whatsapp })
+      .where(eq(stores.id, store.id)),
+  );
+  revalidatePath("/painel", "layout");
+  return { ok: true };
+}
+
+/** Troca o link: 1 vez a cada 30 dias; o antigo redireciona por 90 dias (spec §6.3). */
+export async function changeSlug(newSlug: string): Promise<ActionResult> {
+  const { store } = await requireSeller();
+  const slug = newSlug.trim();
+  if (slug === store.slug) return { ok: true };
+  const wait = nextSlugChangeAt(store.slugChangedAt);
+  if (wait)
+    return fail(
+      `Você trocou o link há pouco. Poderá trocar de novo em ${wait.toLocaleDateString("pt-BR")}.`,
+    );
+  const check = await checkSlug(slug, store.id);
+  if (!check.available) return fail(check.message);
+  try {
+    await withStore(store.id, async (tx) => {
+      // Se o novo link é um antigo da própria loja, ele deixa de redirecionar.
+      await tx
+        .delete(storeSlugRedirects)
+        .where(eq(storeSlugRedirects.oldSlug, slug));
+      await tx
+        .insert(storeSlugRedirects)
+        .values({
+          oldSlug: store.slug,
+          storeId: store.id,
+          expiresAt: oldSlugRedirectExpiry(),
+        })
+        .onConflictDoUpdate({
+          target: storeSlugRedirects.oldSlug,
+          set: { expiresAt: oldSlugRedirectExpiry() },
+        });
+      await tx
+        .update(stores)
+        .set({ slug, slugChangedAt: new Date() })
+        .where(eq(stores.id, store.id));
+    });
+  } catch (err) {
+    console.error("[loja] trocar link", err);
+    return fail("Este link acabou de ser usado. Tente outro.");
+  }
+  revalidatePath("/painel", "layout");
+  return { ok: true };
+}
+
+export async function setStoreImage(
+  kind: "avatar" | "banner",
+  key: string | null,
+): Promise<ActionResult> {
+  const { store } = await requireSeller();
+  if (key && !isStoreImageKey(store.id, key, kind))
+    return fail("Imagem inválida.");
+  const previous = kind === "avatar" ? store.avatarKey : store.bannerKey;
+  await withStore(store.id, (tx) =>
+    tx
+      .update(stores)
+      .set(kind === "avatar" ? { avatarKey: key } : { bannerKey: key })
+      .where(eq(stores.id, store.id)),
+  );
+  // Extensão diferente (ou remoção) deixa o arquivo antigo órfão: apaga.
+  if (previous && previous !== key)
+    await deleteObject(previous).catch(() => undefined);
+  revalidatePath("/painel", "layout");
+  return { ok: true };
+}
+
+/** Marca uma etapa do primeiro uso (capas, folha de teste, loja no ar). */
+export async function markOnboardingStep(
+  key: "coversDone" | "testSheetDone" | "publishedDone",
+): Promise<ActionResult> {
+  const { store } = await requireSeller();
+  await markOnboarding(store.id, { [key]: true });
+  revalidatePath("/painel", "layout");
+  return { ok: true };
+}

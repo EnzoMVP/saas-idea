@@ -6,16 +6,21 @@
   "scripts": {
     "dev": "tsx watch --env-file=../../.env src/index.ts",
     "start": "tsx src/index.ts",
+    "seed:orders": "tsx --env-file=../../.env scripts/seed-orders.ts",
     "typecheck": "tsc -p .",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@capaki/db": "workspace:*",
     "@capaki/domain": "workspace:*",
+    "@capaki/orders": "workspace:*",
     "@capaki/print-engine": "workspace:*",
     "@capaki/queue": "workspace:*",
     "@capaki/storage": "workspace:*",
+    "@zip.js/zip.js": "2.23.0",
     "drizzle-orm": "0.45.4",
+    "heic-decode": "2.1.0",
+    "sharp": "0.35.5",
     "tsx": "4.23.15"
   }
 }

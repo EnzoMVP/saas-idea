@@ -1,0 +1,208 @@
+// DEV ONLY — capas falsas para testar a loja pública localmente (o seed do banco não cria capas).
+// Gera SVGs (ursinhos, flores, escritório), sobe no bucket, cria cover_arts + designs (alguns em destaque),
+// avatar e banner da loja demo, um slug antigo com redirecionamento e uma loja suspensa.
+//
+// Uso (na raiz, depois de `pnpm db:seed`):
+//   DATABASE_URL=postgres://app:app@localhost:5432/w_store S3_BUCKET=capaki-store \
+//     pnpm --filter @capaki/db exec tsx ../../apps/web/src/lib/storefront/dev-seed.mts
+import { getSystemDb, schema } from "@capaki/db";
+import { ensureBucket, putObject } from "@capaki/storage";
+import { and, eq, inArray } from "drizzle-orm";
+
+const SLUG = "ana-papelaria";
+const PER_THEME = 10;
+const W = 600;
+const H = 800;
+
+if (process.env.NODE_ENV === "production")
+  throw new Error("dev-seed só em desenvolvimento");
+
+let seed = 7;
+const rnd = () => {
+  seed = (seed * 16807) % 2147483647;
+  return (seed - 1) / 2147483646;
+};
+const pick = <T,>(xs: readonly T[]): T =>
+  xs[Math.floor(rnd() * xs.length)] as T;
+
+const PALETTES = [
+  ["#fde2e4", "#fad2e1", "#e2ece9", "#bee1e6", "#cddafd"],
+  ["#fff1e6", "#fde2e4", "#f0efeb", "#dfe7fd", "#e2ece9"],
+  ["#f8edeb", "#fcd5ce", "#fec5bb", "#e8e8e4", "#d8e2dc"],
+  ["#edf6f9", "#83c5be", "#ffddd2", "#e29578", "#006d77"],
+  ["#f6fff8", "#eaf4f4", "#cce3de", "#a4c3b2", "#6b9080"],
+] as const;
+
+function frame(bg1: string, bg2: string, body: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${bg1}"/><stop offset="1" stop-color="${bg2}"/></linearGradient></defs>
+<rect width="${W}" height="${H}" fill="url(#g)"/>${body}</svg>`;
+}
+
+function bear(x: number, y: number, r: number, c: string): string {
+  const e = r * 0.42;
+  return `<g opacity=".9"><circle cx="${x - r * 0.75}" cy="${y - r * 0.75}" r="${e}" fill="${c}"/><circle cx="${x + r * 0.75}" cy="${y - r * 0.75}" r="${e}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><ellipse cx="${x}" cy="${y + r * 0.3}" rx="${r * 0.42}" ry="${r * 0.3}" fill="#fff8f0"/><circle cx="${x - r * 0.35}" cy="${y - r * 0.15}" r="${r * 0.09}" fill="#3b2f2f"/><circle cx="${x + r * 0.35}" cy="${y - r * 0.15}" r="${r * 0.09}" fill="#3b2f2f"/><circle cx="${x}" cy="${y + r * 0.2}" r="${r * 0.1}" fill="#3b2f2f"/></g>`;
+}
+
+function flower(
+  x: number,
+  y: number,
+  r: number,
+  c: string,
+  center: string,
+): string {
+  const petals = Array.from({ length: 6 }, (_, i) => {
+    const a = (i / 6) * Math.PI * 2;
+    return `<circle cx="${x + Math.cos(a) * r}" cy="${y + Math.sin(a) * r}" r="${r * 0.75}" fill="${c}"/>`;
+  }).join("");
+  return `<g opacity=".88">${petals}<circle cx="${x}" cy="${y}" r="${r * 0.6}" fill="${center}"/></g>`;
+}
+
+function art(theme: "bear" | "flower" | "office", i: number): string {
+  const p = PALETTES[i % PALETTES.length] ?? PALETTES[0];
+  const [a, b, c, d, e] = p;
+  let body = "";
+  if (theme === "bear") {
+    for (let k = 0; k < 9; k++)
+      body += bear(
+        60 + rnd() * 480,
+        60 + rnd() * 500,
+        30 + rnd() * 40,
+        pick(["#c8a27a", "#b08968", "#ddb892", "#e6ccb2"]),
+      );
+  } else if (theme === "flower") {
+    for (let k = 0; k < 14; k++)
+      body += flower(
+        rnd() * W,
+        rnd() * (H - 200),
+        18 + rnd() * 30,
+        pick([c, d, e, "#ffafcc", "#cdb4db"]),
+        "#ffd166",
+      );
+  } else {
+    const step = 40 + (i % 3) * 20;
+    for (let x = 0; x <= W; x += step)
+      body += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="${d}" stroke-width="2" opacity=".5"/>`;
+    for (let y = 0; y <= H; y += step)
+      body += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="${d}" stroke-width="2" opacity=".5"/>`;
+    for (let k = 0; k < 6; k++)
+      body += `<rect x="${rnd() * 480}" y="${rnd() * 520}" width="${60 + rnd() * 90}" height="${40 + rnd() * 60}" rx="10" fill="${pick([c, e, "#ffffff"])}" opacity=".85"/>`;
+  }
+  // faixa clara embaixo, onde ficam os textos do layout padrão
+  body += `<rect x="40" y="560" width="520" height="150" rx="24" fill="#ffffff" opacity=".55"/>`;
+  return frame(a, b, body);
+}
+
+const db = getSystemDb();
+await ensureBucket();
+const [store] = await db
+  .select()
+  .from(schema.stores)
+  .where(eq(schema.stores.slug, SLUG));
+if (!store) throw new Error(`loja ${SLUG} não existe: rode pnpm db:seed antes`);
+const storeId = store.id;
+
+await db.delete(schema.coverArts).where(eq(schema.coverArts.storeId, storeId));
+const themes = await db
+  .select()
+  .from(schema.themes)
+  .where(eq(schema.themes.storeId, storeId))
+  .orderBy(schema.themes.position);
+const prods = await db
+  .select()
+  .from(schema.products)
+  .where(eq(schema.products.storeId, storeId))
+  .orderBy(schema.products.position);
+const kinds = ["bear", "flower", "office"] as const;
+const names = ["ursinhos", "flores", "escritorio"] as const;
+
+let created = 0;
+for (const [ti, theme] of themes.entries()) {
+  const kind = kinds[ti % kinds.length] ?? "flower";
+  for (let i = 0; i < PER_THEME; i++) {
+    const artId = crypto.randomUUID();
+    const svg = art(kind, i + ti);
+    const webKey = `stores/${storeId}/arts/${artId}/web.svg`;
+    const thumbKey = `stores/${storeId}/arts/${artId}/thumb.svg`;
+    await putObject(webKey, svg, "image/svg+xml");
+    await putObject(thumbKey, svg, "image/svg+xml");
+    await db.insert(schema.coverArts).values({
+      id: artId,
+      storeId,
+      fileName: `${names[ti % names.length]}-${String(i + 1).padStart(2, "0")}.png`,
+      status: "ready",
+      pixelWidth: 2400,
+      pixelHeight: 3200,
+      webKey,
+      thumbKey,
+      originalKey: webKey,
+    });
+    await db
+      .insert(schema.coverArtThemes)
+      .values({ storeId, coverArtId: artId, themeId: theme.id });
+    for (const [pi, product] of prods.entries()) {
+      const featured = i < (pi === 0 ? 2 : 1) ? ti * 2 + i : null;
+      await db.insert(schema.designs).values({
+        storeId,
+        productId: product.id,
+        coverArtId: artId,
+        featuredPosition: featured,
+      });
+    }
+    created++;
+  }
+}
+
+const avatarKey = `stores/${storeId}/profile/avatar.svg`;
+const bannerKey = `stores/${storeId}/profile/banner.svg`;
+await putObject(
+  avatarKey,
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#f4c7c3"/>${flower(100, 100, 38, "#fff", "#e07a8a")}</svg>`,
+  "image/svg+xml",
+);
+let bannerBody = "";
+for (let k = 0; k < 26; k++)
+  bannerBody += flower(
+    rnd() * 1500,
+    rnd() * 500,
+    20 + rnd() * 34,
+    pick(["#ffd6e0", "#fff", "#ffc8dd", "#cdb4db"]),
+    "#ffd166",
+  );
+await putObject(
+  bannerKey,
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 500"><defs><linearGradient id="b" x1="0" x2="1"><stop offset="0" stop-color="#f7a8b8"/><stop offset="1" stop-color="#f6d6ad"/></linearGradient></defs><rect width="1500" height="500" fill="url(#b)"/>${bannerBody}</svg>`,
+  "image/svg+xml",
+);
+await db
+  .update(schema.stores)
+  .set({ avatarKey, bannerKey })
+  .where(eq(schema.stores.id, storeId));
+
+// slug antigo → redireciona (90 dias)
+await db
+  .delete(schema.storeSlugRedirects)
+  .where(eq(schema.storeSlugRedirects.oldSlug, "ana-papel"));
+await db.insert(schema.storeSlugRedirects).values({
+  oldSlug: "ana-papel",
+  storeId,
+  expiresAt: new Date(Date.now() + 90 * 864e5),
+});
+
+// loja suspensa
+await db
+  .delete(schema.stores)
+  .where(and(inArray(schema.stores.slug, ["loja-suspensa"])));
+await db.insert(schema.stores).values({
+  ownerUserId: "demo-suspended",
+  slug: "loja-suspensa",
+  name: "Loja Suspensa",
+  whatsapp: "5511988887777",
+  status: "suspended",
+  suspendedReason: "teste",
+});
+
+console.log(
+  `${created} capas criadas em /${SLUG}; /ana-papel redireciona; /loja-suspensa suspensa`,
+);
+process.exit(0);

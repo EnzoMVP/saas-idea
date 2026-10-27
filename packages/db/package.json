@@ -6,7 +6,10 @@
   "exports": {
     ".": "./src/index.ts",
     "./schema": "./src/schema/index.ts",
-    "./platform-fonts": "./src/platform-fonts.ts"
+    "./platform-fonts": "./src/platform-fonts.ts",
+    "./catalog": "./src/catalog.ts",
+    "./art-dpi": "./src/art-dpi.ts",
+    "./upload-rules": "./src/upload-rules.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

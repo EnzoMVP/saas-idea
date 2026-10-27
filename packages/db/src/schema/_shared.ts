@@ -1,5 +1,10 @@
 import { sql } from "drizzle-orm";
-import { pgPolicy, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  type AnyPgColumn,
+  pgPolicy,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 /** Papel usado pela aplicação em tempo de execução (não é dono das tabelas, então RLS se aplica). */
 export const RUNTIME_ROLE = "app_rt";
@@ -15,8 +20,13 @@ export const updatedAt = () =>
     .defaultNow()
     .$onUpdate(() => new Date());
 
-/** Coluna de loja + política de isolamento. Toda tabela de dados de loja usa as duas. */
-export const storeId = () => uuid("store_id").notNull();
+/**
+ * Coluna de loja + política de isolamento. Toda tabela de dados de loja usa as duas.
+ * FK para stores com cascata (apagar a loja apaga os dados dela). Recebe a coluna em vez de importar
+ * `stores` aqui: stores.ts importa este arquivo, e o ciclo quebraria o drizzle-kit.
+ */
+export const storeId = (storesId: () => AnyPgColumn) =>
+  uuid("store_id").notNull().references(storesId, { onDelete: "cascade" });
 
 export const tenantPolicy = (column = "store_id") =>
   pgPolicy("tenant_isolation", {

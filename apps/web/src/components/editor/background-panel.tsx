@@ -44,7 +44,7 @@ export function BackgroundUpload({
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png"
+        accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif"
         className="hidden"
         data-testid="background-file"
         onChange={(e) => {
@@ -64,7 +64,8 @@ export function BackgroundUpload({
         {uploading ? "Enviando sua foto…" : "Usar minha foto como fundo"}
       </Button>
       <p className="text-xs text-muted-foreground">
-        JPG ou PNG, até 25 MB. Use a maior foto que tiver para sair nítida.
+        JPG, PNG ou HEIC, até 25 MB. Use a maior foto que tiver para sair
+        nítida.
       </p>
       {error ? (
         <p className="text-xs text-destructive" role="alert">

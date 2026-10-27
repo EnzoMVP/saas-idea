@@ -27,6 +27,7 @@ import {
   tenantPolicy,
   updatedAt,
 } from "./_shared";
+import { stores } from "./stores";
 
 export const PRODUCT_KINDS = ["agenda", "caderno", "planner", "outro"] as const;
 
@@ -35,7 +36,7 @@ export const products = pgTable(
   "products",
   {
     id: id(),
-    storeId: storeId(),
+    storeId: storeId(() => stores.id),
     name: text("name").notNull(),
     kind: text("kind", { enum: PRODUCT_KINDS }).notNull(),
     description: text("description"),
@@ -61,7 +62,7 @@ export const productSizes = pgTable(
   "product_sizes",
   {
     id: id(),
-    storeId: storeId(),
+    storeId: storeId(() => stores.id),
     productId: uuid("product_id")
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),
@@ -90,7 +91,7 @@ export const optionGroups = pgTable(
   "option_groups",
   {
     id: id(),
-    storeId: storeId(),
+    storeId: storeId(() => stores.id),
     productId: uuid("product_id")
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),
@@ -107,7 +108,7 @@ export const options = pgTable(
   "options",
   {
     id: id(),
-    storeId: storeId(),
+    storeId: storeId(() => stores.id),
     groupId: uuid("group_id")
       .notNull()
       .references(() => optionGroups.id, { onDelete: "cascade" }),
@@ -131,7 +132,7 @@ export const themes = pgTable(
   "themes",
   {
     id: id(),
-    storeId: storeId(),
+    storeId: storeId(() => stores.id),
     name: text("name").notNull(),
     position: integer("position").notNull().default(0),
     createdAt: createdAt(),
@@ -144,7 +145,7 @@ export const coverArts = pgTable(
   "cover_arts",
   {
     id: id(),
-    storeId: storeId(),
+    storeId: storeId(() => stores.id),
     /** `cover` = capa (frente); `back` = biblioteca de contracapas. */
     usage: text("usage", { enum: ["cover", "back"] })
       .notNull()
@@ -180,7 +181,7 @@ export const coverArts = pgTable(
 export const coverArtThemes = pgTable(
   "cover_art_themes",
   {
-    storeId: storeId(),
+    storeId: storeId(() => stores.id),
     coverArtId: uuid("cover_art_id")
       .notNull()
       .references(() => coverArts.id, { onDelete: "cascade" }),
@@ -199,7 +200,7 @@ export const designs = pgTable(
   "designs",
   {
     id: id(),
-    storeId: storeId(),
+    storeId: storeId(() => stores.id),
     productId: uuid("product_id")
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),
@@ -242,7 +243,9 @@ export const fonts = pgTable(
   "fonts",
   {
     id: id(),
-    storeId: uuid("store_id"),
+    storeId: uuid("store_id").references(() => stores.id, {
+      onDelete: "cascade",
+    }),
     /** Só fontes da plataforma: id público `platform:<slug>` (gravado em TextBox.fontId). */
     slug: text("slug"),
     family: text("family").notNull(),
@@ -277,8 +280,12 @@ export const importBatches = pgTable(
   "import_batches",
   {
     id: id(),
-    storeId: storeId(),
+    storeId: storeId(() => stores.id),
     source: text("source", { enum: ["browser", "server_zip"] }).notNull(),
+    /** Biblioteca de destino das capas do lote (frente ou contracapa). */
+    usage: text("usage", { enum: ["cover", "back"] })
+      .notNull()
+      .default("cover"),
     zipKey: text("zip_key"),
     status: text("status", {
       enum: ["uploading", "processing", "done", "failed"],
