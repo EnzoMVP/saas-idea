@@ -13,9 +13,16 @@ import {
   type EditorWarning,
   type FontOption,
   type ImageRef,
+  type InsideLayer,
 } from "@/components/editor";
 import { Preview3D } from "@/components/preview3d";
 import { fakeUpload, generateSamples, SAMPLES } from "./samples";
+
+const PLAYGROUND_LAYERS: InsideLayer[] = [
+  { kind: "envelope" },
+  { kind: "back_cover" },
+  { kind: "calendar" },
+];
 
 export interface PlaygroundProduct {
   id: string;
@@ -217,6 +224,7 @@ export function Playground({
             images={samples}
             backCover={backCover}
             wireColorHex={wire}
+            insideLayers={PLAYGROUND_LAYERS}
             forceFallback={force2d}
           />
           <div className="flex items-end gap-3" data-testid="thumbnails">

@@ -8,6 +8,7 @@ import {
   pieceSize,
   type TextBox,
 } from "@capaki/print-engine";
+import type { InsideLayer } from "../../components/editor/contract";
 import type { OptionGroupView, OptionView } from "./types";
 
 /** Fundo neutro do "faça você mesmo" enquanto a cliente não envia a imagem. */
@@ -119,6 +120,36 @@ export function spreadImageFor(
   optionIds: Record<string, string>,
 ): string | null {
   return selectedOption(groups, optionIds, "interior")?.spreadImageUrl ?? null;
+}
+
+/** Opção que diz "não quero" (ex.: "Sem envelope", "Não", "Nenhum"). */
+const NEGATIVE_OPTION = /^\s*(sem|n[ãa]o|nenhuma?)\b/i;
+
+function chosenInfo(
+  groups: readonly OptionGroupView[],
+  optionIds: Record<string, string>,
+  name: RegExp,
+): OptionView | null {
+  const g = groups.find((x) => x.kind === "info" && name.test(x.name));
+  const o = g?.options.find((x) => x.id === optionIds[g.id]);
+  return o && !NEGATIVE_OPTION.test(o.name) ? o : null;
+}
+
+/**
+ * Folhas que a cliente vira no 3D antes do miolo: envelope canguru (se escolhido), contracapa (se o
+ * produto tem o grupo) e calendário (se escolhido).
+ */
+export function insideLayersFor(
+  groups: readonly OptionGroupView[],
+  optionIds: Record<string, string>,
+): InsideLayer[] {
+  const out: InsideLayer[] = [];
+  if (chosenInfo(groups, optionIds, /canguru|envelope/i))
+    out.push({ kind: "envelope" });
+  if (groups.some((g) => g.kind === "back_cover" && g.options.length > 0))
+    out.push({ kind: "back_cover" });
+  if (chosenInfo(groups, optionIds, /calend/i)) out.push({ kind: "calendar" });
+  return out;
 }
 
 /** Resumo legível das opções escolhidas (carrinho, WhatsApp). */

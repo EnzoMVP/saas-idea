@@ -76,3 +76,60 @@ export function bookDims(spec: PrintSpec): BookDims {
 
 /** Ângulo da capa da frente (giro em y em volta do eixo dos anéis): 0 fechada, -π aberta. */
 export const OPEN_ANGLE = -Math.PI * 0.985;
+
+/** Distância (mm) entre as folhas especiais empilhadas no topo do miolo. */
+export const SHEET_GAP_MM = 0.35;
+
+/** Suavização das viradas (entra e sai devagar). */
+export function easeInOut(t: number): number {
+  const x = Math.min(1, Math.max(0, t));
+  return x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
+}
+
+/**
+ * Passos do 3D: 0 fechado, 1 capa aberta, 1 + k com k folhas especiais viradas (até todas). Depois do
+ * último, volta a 0 (fecha tudo).
+ */
+export function nextStep(step: number, layers: number): number {
+  return step >= layers + 1 ? 0 : step + 1;
+}
+
+/** A folha especial `index` já foi virada (está deitada à esquerda) neste passo. */
+export function sheetFlipped(index: number, step: number): boolean {
+  return index < step - 1;
+}
+
+/**
+ * Perfil (x, z) de uma folha virando em volta do eixo dos anéis, no referencial local do livro, com
+ * `segments + 1` pontos da lombada até a ponta.
+ * - `restZ`: altura da folha deitada sobre o miolo.
+ * - `angle`: giro da base da folha (0 deitada à direita, OPEN_ANGLE deitada à esquerda).
+ * - `curl`: quanto a ponta vai à frente da base (folha curvada no meio da virada); 0 = folha reta.
+ * A ponta nunca passa do ângulo aberto nem volta para dentro do miolo.
+ */
+export function sheetProfile(
+  dims: BookDims,
+  restZ: number,
+  angle: number,
+  curl: number,
+  segments: number,
+): [number, number][] {
+  const startX = -dims.P / 2 + 2.25;
+  const width = dims.blockP;
+  const bx = startX - dims.ringCenterX;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  // Giro em y: x' = x cos + z sin; z' = -x sin + z cos.
+  let x = dims.ringCenterX + bx * cos + restZ * sin;
+  let z = -bx * sin + restZ * cos;
+  const out: [number, number][] = [[x, z]];
+  const ds = width / segments;
+  for (let i = 0; i < segments; i++) {
+    const s = (i + 0.5) / segments;
+    const a = Math.min(0, Math.max(OPEN_ANGLE, angle - curl * s ** 1.6));
+    x += Math.cos(a) * ds;
+    z += -Math.sin(a) * ds;
+    out.push([x, z]);
+  }
+  return out;
+}

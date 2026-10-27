@@ -174,11 +174,18 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 
 - 3D básico de site: modelo **paramétrico** gerado das medidas do gabarito (capa, contracapa, espessura do
   miolo, espiral wire-o na cor do arame escolhido).
-- A cliente gira com o dedo/mouse. **Toque abre** a agenda numa página dupla com a imagem
-  "página aberta" do miolo escolhido (genérica pautada se a vendedora não subiu).
+- A cliente gira com o dedo/mouse. **Cada toque avança uma camada**, com animação de folha virando:
+  1. abre a capa; 2. **envelope canguru** (se escolhido); 3. **contracapa** (se o produto tem o grupo
+  contracapa; mostra a arte escolhida); 4. **calendário** (se escolhido); 5. página dupla com a imagem
+  "página aberta" do miolo escolhido (genérica pautada se a vendedora não subiu). O toque seguinte
+  **fecha** o livro (as folhas voltam junto com a capa) e a câmera volta para a capa. Botão "x" fecha a
+  qualquer momento.
+- Envelope e calendário são grupos **informativos** reconhecidos pelo nome do grupo ("canguru"/"envelope",
+  "calend..."); opção cujo nome começa com "Sem", "Não" ou "Nenhum" conta como não escolhida. O envelope
+  e o calendário do 3D são ilustrativos (genéricos), não o conteúdo impresso.
 - Texturas atualizadas ao vivo a partir da prévia 2D.
 - Sem WebGL ou aparelho fraco: mostra só o 2D.
-- Fora do MVP: folhear várias páginas.
+- Fora do MVP: folhear as páginas do miolo uma a uma.
 
 ### 4.5 Preço
 
@@ -386,6 +393,6 @@ produtos gerados, receita do mês). Fora do MVP: entrar como a vendedora.
 ## 12. Fora do MVP
 
 WhatsApp automático (API da Meta) · marketplace/vitrine de lojas · subdomínio e domínio próprio · frete e cupom ·
-imprimir vários pedidos juntos (próximo passo) · modelos da plataforma · folhear páginas no 3D · imagem solta
+imprimir vários pedidos juntos (próximo passo) · modelos da plataforma · folhear as páginas do miolo no 3D · imagem solta
 (não fundo) da cliente · texto na contracapa · geração do miolo · classificação automática por IA ·
 admin entrar como vendedora · temas visuais por loja.
