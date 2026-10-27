@@ -1,6 +1,8 @@
+import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 
-const shots = "apps/web/e2e/editor/.results/shots";
+// Relativo a este arquivo: rodar de qualquer pasta não espalha capturas pelo repositório.
+const shots = resolve(__dirname, ".results/shots");
 
 async function openPlayground(page: Page) {
   await page.goto("/dev/editor");
