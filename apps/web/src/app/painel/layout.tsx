@@ -1,0 +1,152 @@
+// Casca do painel da vendedora: barra lateral no computador; barra superior + abas inferiores no celular.
+import { CoinsIcon, TriangleAlertIcon } from "lucide-react";
+import type { Metadata, Viewport } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import type { ReactNode } from "react";
+import { BrandMark } from "@/components/panel/brand-mark";
+import { OnboardingBanner } from "@/components/panel/onboarding-banner";
+import { BottomTabs, SidebarNav } from "@/components/panel/shell/nav";
+import { UserMenu } from "@/components/panel/shell/user-menu";
+import { getSellerSession } from "@/lib/auth/session";
+import { BRAND_NAME } from "@/lib/brand";
+import {
+  firstPendingStep,
+  isOnboardingComplete,
+  onboardingDoneCount,
+} from "@/lib/panel/onboarding";
+import {
+  availableCredits,
+  getOnboardingState,
+  imageUrl,
+  orderCounts,
+} from "@/lib/panel/store-data";
+
+export const metadata: Metadata = {
+  title: { default: "Painel", template: `%s · Painel · ${BRAND_NAME}` },
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#ffffff",
+  viewportFit: "cover",
+};
+
+function CreditsChip({ available }: { available: number }) {
+  return (
+    <Link
+      href="/painel/creditos"
+      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 text-sm font-semibold text-amber-900 transition hover:bg-amber-100"
+      aria-label={`${available} créditos disponíveis`}
+    >
+      <CoinsIcon className="size-4 text-amber-600" />
+      {available}
+      <span className="font-normal text-amber-800/80">
+        {available === 1 ? "crédito" : "créditos"}
+      </span>
+    </Link>
+  );
+}
+
+export default async function PanelLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const session = await getSellerSession();
+  if (!session) redirect("/entrar");
+
+  // Ainda sem loja: só o primeiro uso (/painel/comecar), sem navegação.
+  if (!session.store) {
+    return (
+      <div className="flex min-h-dvh flex-1 flex-col bg-muted/40">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background/95 px-4 backdrop-blur">
+          <BrandMark />
+          <UserMenu
+            storeName={session.name}
+            storeSlug={null}
+            email={session.email}
+            avatarUrl={null}
+            compact
+          />
+        </header>
+        <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">
+          {children}
+        </main>
+      </div>
+    );
+  }
+
+  const store = session.store;
+  const [onboarding, avatarUrl, counts] = await Promise.all([
+    getOnboardingState(store),
+    imageUrl(store.avatarKey),
+    orderCounts(store.id, ["awaiting_approval"]),
+  ]);
+  const credits = availableCredits(store);
+  const badges = { "/painel/pedidos": counts.awaiting_approval ?? 0 };
+  const showBanner = !isOnboardingComplete(onboarding);
+
+  return (
+    <div className="flex min-h-dvh flex-1 bg-muted/40">
+      {/* Computador: barra lateral */}
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r bg-background px-3 py-4 md:flex">
+        <Link href="/painel" className="mb-6 px-2">
+          <BrandMark />
+        </Link>
+        <SidebarNav badges={badges} />
+        <div className="mt-auto grid gap-3">
+          <CreditsChip available={credits} />
+          <UserMenu
+            storeName={store.name}
+            storeSlug={store.slug}
+            email={session.email}
+            avatarUrl={avatarUrl}
+          />
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Celular: barra superior */}
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur supports-backdrop-filter:bg-background/85 md:hidden">
+          <UserMenu
+            storeName={store.name}
+            storeSlug={store.slug}
+            email={session.email}
+            avatarUrl={avatarUrl}
+            compact
+          />
+          <p className="min-w-0 flex-1 truncate text-base font-semibold">
+            {store.name}
+          </p>
+          <CreditsChip available={credits} />
+        </header>
+
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-28 md:px-8 md:pt-8 md:pb-12">
+          {store.status === "suspended" ? (
+            <div className="mb-4 flex gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+              <TriangleAlertIcon className="size-5 shrink-0" />
+              <p>
+                <strong>Sua loja está fora do ar.</strong>{" "}
+                {store.suspendedReason ??
+                  "Fale com o suporte para entender o motivo."}{" "}
+                Nada foi apagado.
+              </p>
+            </div>
+          ) : null}
+          {showBanner ? (
+            <div className="mb-4">
+              <OnboardingBanner
+                done={onboardingDoneCount(onboarding)}
+                nextStep={firstPendingStep(onboarding)}
+              />
+            </div>
+          ) : null}
+          {children}
+        </main>
+      </div>
+
+      <BottomTabs badges={badges} />
+    </div>
+  );
+}
