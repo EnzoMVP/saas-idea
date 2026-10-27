@@ -21,8 +21,10 @@ export function formatDateTime(date: Date | null | undefined): string {
   return date ? dateTime.format(date).replace(",", "") : "—";
 }
 
+/** "Outubro de 2026" (só a primeira letra maiúscula). */
 export function formatMonth(date: Date): string {
-  return monthYear.format(date);
+  const s = monthYear.format(date);
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 export function formatInt(n: number): string {

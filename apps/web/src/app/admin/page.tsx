@@ -23,11 +23,7 @@ export default async function AdminMetricsPage() {
     <>
       <PageHeader
         title="Números do mês"
-        description={
-          <span className="capitalize">
-            {formatMonth(m.month)} (horário de Brasília)
-          </span>
-        }
+        description={<span>{formatMonth(m.month)} (horário de Brasília)</span>}
       />
       <section
         aria-label="Receita e produção"

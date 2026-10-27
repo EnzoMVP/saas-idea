@@ -111,7 +111,11 @@ export default async function AdminStorePage({
         <StatCard label="Reservado" value={formatInt(store.reserved)} />
         <StatCard
           label="Pedidos no mês"
-          value={formatInt(store.ordersThisMonth)}
+          value={
+            <span data-testid="store-orders-month">
+              {formatInt(store.ordersThisMonth)}
+            </span>
+          }
           hint={`${formatInt(store.productsThisMonth)} produto(s) aprovado(s)`}
         />
         <StatCard

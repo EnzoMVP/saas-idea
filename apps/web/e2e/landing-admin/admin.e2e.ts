@@ -53,6 +53,8 @@ test.describe("admin", () => {
   test("ajuste manual de créditos com motivo", async ({ page }, testInfo) => {
     await openSeedStore(page, SEED_STORES.ana);
     const before = await available(page);
+    // Semente: 3 pedidos enviados neste mês (regressão da subconsulta com coluna sem tabela).
+    await expect(page.getByTestId("store-orders-month")).toHaveText("3");
 
     const form = page.getByRole("form", { name: "Ajuste manual de créditos" });
     await form.getByText("Adicionar").click();

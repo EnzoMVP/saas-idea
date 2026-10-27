@@ -46,8 +46,11 @@ export interface StoreRow {
   createdAt: Date;
 }
 
-const ordersThisMonthSql = sql<number>`(select count(*)::int from ${orders} o where o.store_id = ${stores.id} and o.submitted_at >= ${monthStart})`;
-const lastActivitySql = sql`greatest(${stores.updatedAt}, (select max(o.submitted_at) from ${orders} o where o.store_id = ${stores.id}), (select max(l.created_at) from ${creditLedger} l where l.store_id = ${stores.id}))`;
+// Coluna da loja escrita com a tabela explícita: dentro do `select` o drizzle renderiza `${stores.id}`
+// sem qualificar ("id"), e na subconsulta isso viraria o id do pedido.
+const storeIdRef = sql.raw(`"stores"."id"`);
+const ordersThisMonthSql = sql<number>`(select count(*)::int from ${orders} o where o.store_id = ${storeIdRef} and o.submitted_at >= ${monthStart})`;
+const lastActivitySql = sql`greatest("stores"."updated_at", (select max(o.submitted_at) from ${orders} o where o.store_id = ${storeIdRef}), (select max(l.created_at) from ${creditLedger} l where l.store_id = ${storeIdRef}))`;
 
 export async function listStores(search: string): Promise<StoreRow[]> {
   const db = getSystemDb();
