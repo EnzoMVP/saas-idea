@@ -3,7 +3,12 @@
 // quando muda o que aparece em cada produto.
 import { schema, withStore } from "@capaki/db";
 import { syncDesigns } from "@capaki/db/catalog";
-import { clampBackgroundAdjust, pieceGeometry } from "@capaki/print-engine";
+import { textBoxSchema } from "@capaki/orders";
+import {
+  clampBackgroundAdjust,
+  MAX_TEXT_BOXES,
+  pieceGeometry,
+} from "@capaki/print-engine";
 import { enqueue } from "@capaki/queue";
 import { deletePrefix, keys } from "@capaki/storage";
 import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
@@ -306,6 +311,32 @@ export async function saveAdjust(
           .update(designs)
           .set({ adjustBySize: next })
           .where(eq(designs.id, d.designId));
+      }),
+  );
+}
+
+// ── Layout de texto de um modelo (§6.6) ─────────────────────────────────────
+
+const designLayoutInput = z.object({
+  designId: z.uuid(),
+  /** Só as caixas de texto: o fundo do modelo é sempre a capa. null = volta ao layout padrão do produto. */
+  textBoxes: z.array(textBoxSchema).max(MAX_TEXT_BOXES).nullable(),
+});
+
+export async function saveDesignLayout(
+  input: z.input<typeof designLayoutInput>,
+): Promise<ActionResult> {
+  return run(
+    input,
+    designLayoutInput,
+    async (storeId, d: z.output<typeof designLayoutInput>) =>
+      withStore(storeId, async (tx) => {
+        const updated = await tx
+          .update(designs)
+          .set({ textLayout: d.textBoxes })
+          .where(eq(designs.id, d.designId))
+          .returning({ id: designs.id });
+        if (updated.length === 0) throw new Error("modelo não encontrado");
       }),
   );
 }

@@ -3,7 +3,11 @@ import "server-only";
 import { schema, withStore } from "@capaki/db";
 import { artDpiBySize, type DpiSize, type SizeDpi } from "@capaki/db/art-dpi";
 import { listDpiSizes } from "@capaki/db/catalog";
-import type { BackgroundAdjust, PrintSpec } from "@capaki/print-engine";
+import type {
+  BackgroundAdjust,
+  PrintSpec,
+  TextBox,
+} from "@capaki/print-engine";
 import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { mediaUrl } from "@/lib/media";
 
@@ -174,6 +178,8 @@ export interface ArtDesign {
   productName: string;
   active: boolean;
   adjustBySize: Record<string, BackgroundAdjust>;
+  /** O modelo tem layout de texto próprio (senão usa o padrão do produto). */
+  customLayout: boolean;
   sizes: (SizeDpi & { printSpec: PrintSpec })[];
 }
 
@@ -198,6 +204,7 @@ export async function getArtDetail(
         productId: designs.productId,
         active: designs.active,
         adjustBySize: designs.adjustBySize,
+        textLayout: designs.textLayout,
       })
       .from(designs)
       .where(eq(designs.coverArtId, artId)),
@@ -222,6 +229,7 @@ export async function getArtDetail(
           productName: product?.name ?? "Produto",
           active: d.active,
           adjustBySize: d.adjustBySize,
+          customLayout: d.textLayout !== null,
           sizes: pixel
             ? artDpiBySize(pixel, productSizesForDpi, null, d.adjustBySize).map(
                 (s) => ({
@@ -234,6 +242,89 @@ export async function getArtDetail(
       })
       .sort((a, b) => Number(b.active) - Number(a.active)),
   };
+}
+
+// ── Layout de texto de um modelo ────────────────────────────────────────────
+
+export interface DesignLayoutData {
+  designId: string;
+  artId: string;
+  fileName: string;
+  productId: string;
+  productName: string;
+  /** Tamanho padrão do produto: o layout de texto é desenhado nele (como na loja). */
+  size: { id: string; label: string; printSpec: PrintSpec } | null;
+  /** Versão web da capa (nunca o original). null = capa ainda não está pronta. */
+  image: { url: string; pixelSize: { width: number; height: number } } | null;
+  adjust: BackgroundAdjust | undefined;
+  productLayout: TextBox[];
+  /** null = usa o layout padrão do produto. */
+  ownLayout: TextBox[] | null;
+}
+
+export async function getDesignLayout(
+  storeId: string,
+  artId: string,
+  designId: string,
+): Promise<DesignLayoutData | null> {
+  return withStore(storeId, async (tx) => {
+    const [row] = await tx
+      .select({
+        designId: designs.id,
+        artId: coverArts.id,
+        fileName: coverArts.fileName,
+        usage: coverArts.usage,
+        status: coverArts.status,
+        webKey: coverArts.webKey,
+        pixelWidth: coverArts.pixelWidth,
+        pixelHeight: coverArts.pixelHeight,
+        productId: products.id,
+        productName: products.name,
+        productLayout: products.defaultTextLayout,
+        ownLayout: designs.textLayout,
+        adjustBySize: designs.adjustBySize,
+      })
+      .from(designs)
+      .innerJoin(coverArts, eq(coverArts.id, designs.coverArtId))
+      .innerJoin(products, eq(products.id, designs.productId))
+      .where(and(eq(designs.id, designId), eq(designs.coverArtId, artId)));
+    if (row?.usage !== "cover") return null;
+    // Mesmo critério da loja: o tamanho marcado como padrão; senão o primeiro ativo.
+    const [size] = await tx
+      .select({
+        id: productSizes.id,
+        label: productSizes.label,
+        printSpec: productSizes.printSpec,
+      })
+      .from(productSizes)
+      .where(
+        and(
+          eq(productSizes.productId, row.productId),
+          eq(productSizes.active, true),
+        ),
+      )
+      .orderBy(desc(productSizes.isDefault), asc(productSizes.position))
+      .limit(1);
+    const url = row.status === "ready" ? mediaUrl(row.webKey) : null;
+    return {
+      designId: row.designId,
+      artId: row.artId,
+      fileName: row.fileName,
+      productId: row.productId,
+      productName: row.productName,
+      size: size ?? null,
+      image:
+        url && row.pixelWidth && row.pixelHeight
+          ? {
+              url,
+              pixelSize: { width: row.pixelWidth, height: row.pixelHeight },
+            }
+          : null,
+      adjust: size ? row.adjustBySize[size.id] : undefined,
+      productLayout: row.productLayout,
+      ownLayout: row.ownLayout,
+    };
+  });
 }
 
 // ── Destaques por produto ───────────────────────────────────────────────────

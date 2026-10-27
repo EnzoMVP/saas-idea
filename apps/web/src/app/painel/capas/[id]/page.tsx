@@ -1,8 +1,10 @@
-import { AlertTriangleIcon } from "lucide-react";
+import { AlertTriangleIcon, TypeIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CropAdjuster } from "@/components/cover-library/crop-adjuster";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { requireSeller } from "@/lib/auth/session";
 import { getArtDetail } from "@/lib/catalog/library";
 
@@ -98,10 +100,12 @@ export default async function ArtPage(props: PageProps<"/painel/capas/[id]">) {
       {!back && pixelSize && art.webUrl && designs.length > 0 && (
         <section className="space-y-4">
           <div>
-            <h2 className="font-semibold">Enquadramento</h2>
+            <h2 className="font-semibold">Modelos</h2>
             <p className="text-sm text-muted-foreground">
-              Arraste e aproxime onde o corte automático não ficou bom. Vale só
-              para este modelo, neste tamanho.
+              Esta capa vira um modelo em cada produto. Ajuste os textos de um
+              modelo quando precisar e, no enquadramento, arraste e aproxime
+              onde o corte automático não ficou bom (vale só para aquele
+              tamanho).
             </p>
           </div>
           {designs.map((d) => (
@@ -109,14 +113,38 @@ export default async function ArtPage(props: PageProps<"/painel/capas/[id]">) {
               key={d.designId}
               className="space-y-3 rounded-2xl border bg-card p-4"
             >
-              <h3 className="font-medium">
-                {d.productName}
-                {!d.active && (
-                  <span className="ml-2 text-xs font-normal text-muted-foreground">
-                    fora deste produto
-                  </span>
-                )}
-              </h3>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <h3 className="font-medium">
+                    {d.productName}
+                    {!d.active && (
+                      <span className="ml-2 text-xs font-normal text-muted-foreground">
+                        fora deste produto
+                      </span>
+                    )}
+                  </h3>
+                  <p
+                    className="flex items-center gap-1.5 text-sm text-muted-foreground"
+                    data-testid="design-layout-kind"
+                  >
+                    {d.customLayout ? (
+                      <Badge variant="secondary">Textos próprios</Badge>
+                    ) : (
+                      "Textos do layout padrão do produto"
+                    )}
+                  </p>
+                </div>
+                <Link
+                  href={`/painel/capas/${art.id}/modelos/${d.designId}`}
+                  className={buttonVariants({
+                    variant: "outline",
+                    className: "h-11 w-full sm:w-auto",
+                  })}
+                >
+                  <TypeIcon className="size-4" />
+                  Ajustar textos deste modelo
+                </Link>
+              </div>
               <div className="grid gap-6 sm:grid-cols-2">
                 {d.sizes.map((s) => (
                   <div key={s.sizeId} className="space-y-2">
