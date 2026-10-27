@@ -7,8 +7,8 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins/admin";
 import { APP_URL, BRAND_NAME } from "@/lib/brand";
+import { sendEmail } from "@/lib/notifications";
 import { normalizeWhatsapp } from "@/lib/panel/whatsapp";
-import { sendEmail } from "./email";
 
 /** Login com Google só aparece quando as credenciais existem no ambiente. */
 export function isGoogleEnabled(): boolean {
