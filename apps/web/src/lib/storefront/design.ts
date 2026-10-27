@@ -1,0 +1,190 @@
+// Montagem da capa inicial e efeitos das opções sobre a capa (puro; usado pela tela de personalização).
+import {
+  type BackCover,
+  type BackgroundAdjust,
+  type CoverDesign,
+  DEFAULT_SPEC,
+  type PrintSpec,
+  pieceSize,
+  type TextBox,
+} from "@capaki/print-engine";
+import type { OptionGroupView, OptionView } from "./types";
+
+/** Fundo neutro do "faça você mesmo" enquanto a cliente não envia a imagem. */
+export const DIY_PLACEHOLDER_COLOR = "#f3eee8";
+export const DEFAULT_WIRE_COLOR = "#c0c0c0";
+
+/** Gabarito usado só se um produto chegar sem tamanhos (não deveria: o carregador exige um). */
+export const FALLBACK_SPEC: PrintSpec = {
+  ...DEFAULT_SPEC,
+  trimWidth: 155,
+  trimHeight: 215,
+  coverType: "flexible",
+};
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * O layout de texto é desenhado no tamanho padrão do produto (mm). Em outro tamanho,
+ * posições e larguras escalam com a peça e a fonte com a menor das escalas (nunca estica).
+ */
+export function adaptTextBoxes(
+  boxes: readonly TextBox[],
+  from: PrintSpec,
+  to: PrintSpec,
+): TextBox[] {
+  const a = pieceSize(from);
+  const b = pieceSize(to);
+  const sx = b.width / a.width;
+  const sy = b.height / a.height;
+  if (sx === 1 && sy === 1) return boxes.map((t) => ({ ...t }));
+  const sf = Math.min(sx, sy);
+  return boxes.map((t) => ({
+    ...t,
+    x: round2(t.x * sx),
+    y: round2(t.y * sy),
+    width: round2(t.width * sx),
+    fontSize: round2(t.fontSize * sf),
+    plate: t.plate
+      ? {
+          ...t.plate,
+          radius: round2(t.plate.radius * sf),
+          padding: round2(t.plate.padding * sf),
+        }
+      : undefined,
+  }));
+}
+
+/** groupId → optionId padrão (o da vendedora; senão a primeira opção ativa). */
+export function defaultOptionIds(
+  groups: readonly OptionGroupView[],
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const g of groups) {
+    const def =
+      g.options.find((o) => o.id === g.defaultOptionId) ?? g.options[0];
+    if (def) out[g.id] = def.id;
+  }
+  return out;
+}
+
+/** Mantém escolhas válidas e completa as que faltam com o padrão. */
+export function reconcileOptionIds(
+  groups: readonly OptionGroupView[],
+  chosen: Record<string, string>,
+): Record<string, string> {
+  const defaults = defaultOptionIds(groups);
+  const out: Record<string, string> = {};
+  for (const g of groups) {
+    const c = chosen[g.id];
+    const valid = c && g.options.some((o) => o.id === c);
+    const v = valid ? c : defaults[g.id];
+    if (v) out[g.id] = v;
+  }
+  return out;
+}
+
+export function selectedOption(
+  groups: readonly OptionGroupView[],
+  optionIds: Record<string, string>,
+  kind: OptionGroupView["kind"],
+): OptionView | null {
+  const g = groups.find((x) => x.kind === kind);
+  if (!g) return null;
+  return g.options.find((o) => o.id === optionIds[g.id]) ?? null;
+}
+
+export function backCoverFor(
+  groups: readonly OptionGroupView[],
+  optionIds: Record<string, string>,
+): BackCover {
+  return (
+    selectedOption(groups, optionIds, "back_cover")?.backCover ?? {
+      kind: "same_as_front",
+    }
+  );
+}
+
+export function wireColorFor(
+  groups: readonly OptionGroupView[],
+  optionIds: Record<string, string>,
+): string {
+  return (
+    selectedOption(groups, optionIds, "wire")?.colorHex ?? DEFAULT_WIRE_COLOR
+  );
+}
+
+export function spreadImageFor(
+  groups: readonly OptionGroupView[],
+  optionIds: Record<string, string>,
+): string | null {
+  return selectedOption(groups, optionIds, "interior")?.spreadImageUrl ?? null;
+}
+
+/** Resumo legível das opções escolhidas (carrinho, WhatsApp). */
+export function optionSummary(
+  groups: readonly OptionGroupView[],
+  optionIds: Record<string, string>,
+): { groupName: string; optionName: string; colorHex?: string | null }[] {
+  return groups.flatMap((g) => {
+    const o = g.options.find((x) => x.id === optionIds[g.id]);
+    return o
+      ? [{ groupName: g.name, optionName: o.name, colorHex: o.colorHex }]
+      : [];
+  });
+}
+
+export interface InitialDesignInput {
+  /** Modelo pronto: arte de fundo. null = "faça você mesmo". */
+  art: { artId: string; pixelSize: { width: number; height: number } } | null;
+  textLayout: readonly TextBox[];
+  layoutSpec: PrintSpec;
+  spec: PrintSpec;
+  adjust?: BackgroundAdjust;
+  backCover: BackCover;
+}
+
+export function buildInitialDesign(i: InitialDesignInput): CoverDesign {
+  return {
+    background: i.art
+      ? {
+          kind: "art",
+          artId: i.art.artId,
+          pixelSize: i.art.pixelSize,
+          ...(i.adjust ? { adjust: i.adjust } : {}),
+        }
+      : { kind: "solid", colorHex: DIY_PLACEHOLDER_COLOR },
+    textBoxes: adaptTextBoxes(i.textLayout, i.layoutSpec, i.spec),
+    backCover: i.backCover,
+  };
+}
+
+/**
+ * Troca de tamanho: textos escalam do tamanho anterior para o novo; o enquadramento manual da
+ * vendedora para o novo tamanho (modelo pronto) substitui o anterior.
+ */
+export function changeDesignSize(
+  design: CoverDesign,
+  from: PrintSpec,
+  to: PrintSpec,
+  adjustForNewSize?: BackgroundAdjust,
+): CoverDesign {
+  const bg = design.background;
+  const background =
+    bg.kind === "art"
+      ? adjustForNewSize
+        ? { ...bg, adjust: adjustForNewSize }
+        : { kind: bg.kind, artId: bg.artId, pixelSize: bg.pixelSize }
+      : bg;
+  return {
+    ...design,
+    background,
+    textBoxes: adaptTextBoxes(design.textBoxes, from, to),
+  };
+}
+
+/** Peça largura / altura (proporção da miniatura). */
+export function pieceAspect(spec: PrintSpec): number {
+  const s = pieceSize(spec);
+  return s.width / s.height;
+}

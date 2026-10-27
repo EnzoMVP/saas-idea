@@ -276,8 +276,11 @@ export function CoverEditor({
   async function handleUpload(file: File) {
     if (!onUploadBackground) return;
     setUploadError(null);
-    if (!/^image\/(jpeg|png)$/.test(file.type)) {
-      setUploadError("Envie uma foto JPG ou PNG.");
+    if (
+      !/^image\/(jpeg|png|heic|heif)$/.test(file.type) &&
+      !/\.(jpe?g|png|hei[cf])$/i.test(file.name)
+    ) {
+      setUploadError("Envie uma foto JPG, PNG ou HEIC.");
       return;
     }
     if (file.size > MAX_UPLOAD_BYTES) {
@@ -294,8 +297,13 @@ export function CoverEditor({
       });
       setSelectedId(null);
       setMode("background");
-    } catch {
-      setUploadError("Não conseguimos enviar a foto. Tente de novo.");
+    } catch (err) {
+      // Quem envia (loja/painel) lança Error com a mensagem para a pessoa (ex.: falta marcar a caixa de direitos).
+      setUploadError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Não conseguimos enviar a foto. Tente de novo.",
+      );
     } finally {
       setUploading(false);
     }

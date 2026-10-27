@@ -1,0 +1,259 @@
+"use client";
+// Controles da tela de personalização: tamanho, grupos de opções e quantidade.
+import { Check, Minus, Plus } from "lucide-react";
+import Image from "next/image";
+import { MAX_QUANTITY } from "@/lib/storefront/cart";
+import { formatBRL } from "@/lib/storefront/format";
+import type {
+  OptionGroupView,
+  OptionView,
+  SizeView,
+} from "@/lib/storefront/types";
+import { cn } from "@/lib/utils";
+
+export function Section({
+  title,
+  aside,
+  children,
+}: {
+  title: string;
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="py-4">
+      <div className="mb-2.5 flex items-baseline justify-between gap-2">
+        <h2 className="text-[15px] font-semibold">{title}</h2>
+        {aside && (
+          <span className="text-sm text-muted-foreground">{aside}</span>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function SizePicker({
+  sizes,
+  value,
+  onChange,
+}: {
+  sizes: SizeView[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <fieldset
+      aria-label="Tamanho"
+      className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+    >
+      {sizes.map((s) => {
+        const active = s.id === value;
+        return (
+          <button
+            key={s.id}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(s.id)}
+            className={cn(
+              "relative flex min-h-16 flex-col items-start justify-center rounded-xl bg-background px-3.5 py-2.5 text-left ring-1 transition active:scale-[0.98]",
+              active
+                ? "ring-2 ring-primary"
+                : "ring-foreground/10 hover:ring-foreground/25",
+            )}
+          >
+            <span className="text-[15px] font-semibold">{s.label}</span>
+            <span className="text-sm text-muted-foreground">
+              {formatBRL(s.priceCents)} · {Math.round(s.spec.trimWidth / 10)}×
+              {Math.round(s.spec.trimHeight / 10)} cm
+            </span>
+            {active && (
+              <Check
+                className="absolute top-2 right-2 size-4 text-primary"
+                strokeWidth={3}
+              />
+            )}
+          </button>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+function BackCoverSwatch({ o }: { o: OptionView }) {
+  const b = o.backCover;
+  if (o.photoUrl)
+    return (
+      <Image
+        src={o.photoUrl}
+        alt=""
+        fill
+        unoptimized
+        sizes="80px"
+        className="object-cover"
+      />
+    );
+  if (b?.kind === "solid")
+    return (
+      <span className="absolute inset-0" style={{ background: b.colorHex }} />
+    );
+  return (
+    <span className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-accent to-muted text-[10px] font-medium text-muted-foreground">
+      {b?.kind === "same_as_front" ? "= capa" : ""}
+    </span>
+  );
+}
+
+export function OptionGroupPicker({
+  group,
+  value,
+  onChange,
+}: {
+  group: OptionGroupView;
+  value: string | undefined;
+  onChange: (optionId: string) => void;
+}) {
+  const selected = group.options.find((o) => o.id === value);
+  return (
+    <Section title={group.name} aside={selected?.name}>
+      <fieldset aria-label={group.name} className="flex flex-wrap gap-2">
+        {group.options.map((o) => {
+          const active = o.id === value;
+          if (group.kind === "wire")
+            return (
+              <button
+                key={o.id}
+                type="button"
+                aria-pressed={active}
+                aria-label={o.name}
+                title={o.name}
+                onClick={() => onChange(o.id)}
+                className={cn(
+                  "flex size-12 items-center justify-center rounded-full transition active:scale-95",
+                  active
+                    ? "ring-2 ring-primary ring-offset-2"
+                    : "ring-1 ring-foreground/10",
+                )}
+              >
+                <span
+                  className="size-9 rounded-full shadow-[inset_0_-3px_6px_rgba(0,0,0,.2),inset_0_2px_4px_rgba(255,255,255,.5)]"
+                  style={{ background: o.colorHex ?? "#c0c0c0" }}
+                />
+              </button>
+            );
+          if (
+            group.kind === "back_cover" ||
+            (group.kind === "interior" && o.photoUrl)
+          )
+            return (
+              <button
+                key={o.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onChange(o.id)}
+                className="flex w-20 flex-col items-center gap-1.5 text-center active:scale-95"
+              >
+                <span
+                  className={cn(
+                    "relative block h-24 w-18 overflow-hidden rounded-lg transition",
+                    active
+                      ? "ring-2 ring-primary ring-offset-2"
+                      : "ring-1 ring-foreground/10",
+                  )}
+                >
+                  {group.kind === "back_cover" ? (
+                    <BackCoverSwatch o={o} />
+                  ) : (
+                    o.photoUrl && (
+                      <Image
+                        src={o.photoUrl}
+                        alt=""
+                        fill
+                        unoptimized
+                        sizes="80px"
+                        className="object-cover"
+                      />
+                    )
+                  )}
+                </span>
+                <span
+                  className={cn(
+                    "text-xs leading-tight",
+                    active && "font-semibold",
+                  )}
+                >
+                  {o.name}
+                </span>
+              </button>
+            );
+          return (
+            <button
+              key={o.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(o.id)}
+              className={cn(
+                "min-h-11 rounded-full px-4 text-sm font-medium transition active:scale-95",
+                active
+                  ? "bg-foreground text-background"
+                  : "bg-background ring-1 ring-foreground/10 hover:bg-muted",
+              )}
+            >
+              {o.name}
+            </button>
+          );
+        })}
+      </fieldset>
+    </Section>
+  );
+}
+
+export function QuantityStepper({
+  value,
+  onChange,
+  size = "md",
+}: {
+  value: number;
+  onChange: (n: number) => void;
+  size?: "md" | "sm";
+}) {
+  const btn = size === "md" ? "size-11" : "size-9";
+  return (
+    <div className="inline-flex items-center rounded-full bg-background ring-1 ring-foreground/10">
+      <button
+        type="button"
+        aria-label="Diminuir quantidade"
+        disabled={value <= 1}
+        onClick={() => onChange(value - 1)}
+        className={cn(
+          btn,
+          "flex items-center justify-center rounded-full transition hover:bg-muted active:scale-90 disabled:opacity-30",
+        )}
+      >
+        <Minus className="size-4" />
+      </button>
+      <input
+        aria-label="Quantidade"
+        inputMode="numeric"
+        value={value}
+        onChange={(e) => {
+          const n = Number.parseInt(e.target.value.replace(/\D/g, ""), 10);
+          onChange(Number.isNaN(n) ? 1 : n);
+        }}
+        className="w-10 bg-transparent text-center text-[15px] font-semibold tabular-nums outline-none"
+      />
+      <button
+        type="button"
+        aria-label="Aumentar quantidade"
+        disabled={value >= MAX_QUANTITY}
+        onClick={() => onChange(value + 1)}
+        className={cn(
+          btn,
+          "flex items-center justify-center rounded-full transition hover:bg-muted active:scale-90 disabled:opacity-30",
+        )}
+      >
+        <Plus className="size-4" />
+      </button>
+    </div>
+  );
+}

@@ -16,7 +16,7 @@ import {
   isOrdersError,
   trackingUrl,
 } from "@capaki/orders";
-import type { CoverDesign } from "@capaki/print-engine";
+import type { CoverDesign, PrintSpec } from "@capaki/print-engine";
 import { signedGetUrl } from "@capaki/storage";
 import { asc, eq } from "drizzle-orm";
 import { APP_URL } from "@/lib/brand";
@@ -36,11 +36,14 @@ export interface TrackedOrderItem {
   unitPriceCents: number;
   options: ChosenOption[];
   design: CoverDesign;
+  /** Gabarito gravado no pedido (para a prévia). */
+  printSpec: PrintSpec;
   /** Miniatura leve (URL assinada, 1 h) ou null enquanto é gerada. */
   thumbUrl: string | null;
 }
 
 export interface TrackedOrder {
+  storeId: string;
   number: number;
   status: OrderStatus;
   statusLabel: string;
@@ -82,6 +85,7 @@ export async function getOrderByTrackingToken(
       .orderBy(asc(orderEvents.createdAt));
     const url = trackingUrl(APP_URL, order.trackingToken);
     return {
+      storeId: order.storeId,
       number: order.number,
       status: order.status,
       statusLabel: CUSTOMER_STATUS_LABELS[order.status],
@@ -113,6 +117,7 @@ export async function getOrderByTrackingToken(
           unitPriceCents: i.unitPriceCents,
           options: i.options,
           design: i.design,
+          printSpec: i.printSpec,
           thumbUrl: i.thumbKey ? await signedGetUrl(i.thumbKey) : null,
         })),
       ),
