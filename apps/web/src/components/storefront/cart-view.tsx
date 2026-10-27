@@ -397,7 +397,10 @@ export function CartView({
             autoComplete="name"
             value={name}
             maxLength={80}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              setFieldErrors((f) => ({ ...f, customerName: undefined }));
+            }}
             aria-invalid={!!fieldErrors.customerName}
             className="h-12 rounded-xl text-base"
             placeholder="Como a vendedora vai te chamar"
@@ -416,7 +419,10 @@ export function CartView({
             inputMode="tel"
             autoComplete="tel-national"
             value={whatsapp}
-            onChange={(e) => setWhatsapp(maskBrazilPhoneInput(e.target.value))}
+            onChange={(e) => {
+              setWhatsapp(maskBrazilPhoneInput(e.target.value));
+              setFieldErrors((f) => ({ ...f, customerWhatsapp: undefined }));
+            }}
             aria-invalid={!!fieldErrors.customerWhatsapp}
             className="h-12 rounded-xl text-base"
             placeholder="(11) 99999-8888"

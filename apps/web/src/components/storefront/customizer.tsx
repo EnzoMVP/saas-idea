@@ -79,6 +79,8 @@ const Preview3D = dynamic(
   },
 );
 
+const DRAFT_TOAST_ID = "draft-restored";
+
 function useIsDesktop(): boolean {
   const [desktop, setDesktop] = useState(false);
   useEffect(() => {
@@ -188,6 +190,8 @@ export function Customizer({
       if (!restoredToast.current) {
         restoredToast.current = true;
         toast("Continuamos de onde você parou", {
+          id: DRAFT_TOAST_ID,
+          duration: 6000,
           action: {
             label: "Recomeçar",
             onClick: () => {
@@ -350,6 +354,7 @@ export function Customizer({
       editItemId ? replaceEntry(s, editItemId, entry) : addEntry(s, entry),
     );
     clearDraft(key);
+    toast.dismiss(DRAFT_TOAST_ID);
     if (editItemId) {
       toast.success("Item atualizado");
       router.push(`/${store.slug}/carrinho`);
