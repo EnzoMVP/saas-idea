@@ -10,6 +10,7 @@ import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireSeller } from "@/lib/auth/session";
+import { type FeaturedDesign, getProductDesigns } from "@/lib/catalog/library";
 
 const { coverArts, coverArtThemes, designs, productSizes, themes } = schema;
 
@@ -236,6 +237,15 @@ export async function setFeatured(
             .where(and(eq(designs.id, id), eq(designs.productId, d.productId)));
       }),
   );
+}
+
+/** Modelos ativos de um produto, destaques primeiro (para o editor de destaques). */
+export async function listProductDesigns(input: {
+  productId: string;
+}): Promise<FeaturedDesign[]> {
+  const { store } = await requireSeller();
+  const productId = z.uuid().parse(input.productId);
+  return getProductDesigns(store.id, productId);
 }
 
 // ── Enquadramento manual por tamanho ────────────────────────────────────────
