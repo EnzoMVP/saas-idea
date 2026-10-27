@@ -40,7 +40,7 @@ export default async function OrdersPage(props: PageProps<"/painel/pedidos">) {
   const now = new Date();
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-5 sm:py-8">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-5 sm:py-8">
       <header className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Pedidos</h1>
         <Link
@@ -185,6 +185,6 @@ export default async function OrdersPage(props: PageProps<"/painel/pedidos">) {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }
