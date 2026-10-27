@@ -89,7 +89,11 @@ test("editar texto, trocar fonte, adicionar caixa e desfazer", async ({
   await page.getByRole("button", { name: /Seu nome/ }).click();
   const input = page.getByRole("textbox", { name: "Texto", exact: true });
   await input.fill("Ana Clara");
-  await page.getByRole("option").nth(3).click();
+  await page
+    .getByRole("listbox", { name: "Fontes" })
+    .getByRole("option")
+    .nth(3)
+    .click();
   await page.waitForTimeout(400);
   await page.screenshot({
     path: `${shots}/${info.project.name}-fontes.png`,
