@@ -332,8 +332,23 @@ Tela de vendas: o que é um crédito, pacotes, destaque no de 100, calculadora d
 | Imagem da cliente           | **Apagada ao marcar "entregue"** (aviso antes: não será possível reimprimir) e quando o pedido termina cancelado/recusado/expirado; rascunhos abandonados: 7 dias |
 | Registro do pedido          | Mantido (itens, opções, textos, total, datas, miniatura ~20 KB)                                                                                                   |
 | Capas e fontes da vendedora | Até ela apagar; nunca por falta de crédito                                                                                                                        |
-| Nome e WhatsApp da cliente  | Enquanto a conta da vendedora existir; a vendedora pode apagar; a cliente pode pedir exclusão                                                                     |
-| Conta encerrada             | Tudo apagado após 30 dias; exportação de pedidos em planilha antes                                                                                                |
+| Nome e WhatsApp da cliente  | Enquanto a conta da vendedora existir; a vendedora pode apagar; a cliente pode pedir exclusão (ver abaixo) |
+| Conta encerrada             | Loja sai do ar na hora; reabre em até 30 dias; depois tudo é apagado (ver abaixo); exportação de pedidos em planilha antes |
+
+**Dados da cliente.** No detalhe do pedido, a vendedora apaga nome, WhatsApp (e o hash do IP) daquele pedido ou de
+todos os pedidos da loja com o mesmo WhatsApp; em "Conta e dados" (`/painel/conta`) também pelo número digitado.
+O registro do pedido fica (itens, opções, textos, total, datas, miniatura); a linha do tempo ganha a anotação
+"Nome e WhatsApp da cliente apagados" (evento sem mudança de status, não aparece para a cliente). Se o PDF já existe,
+é refeito sem os dados.
+
+**Encerramento da conta** (`/painel/conta`, confirmação digitando ENCERRAR): `stores.closed_at` = agora; a loja
+pública fica indisponível como a suspensa e recusa pedidos; o painel continua acessível (pedidos pendentes seguem
+as regras normais). A vendedora pode **reabrir em até 30 dias**. A planilha (CSV UTF-8 com BOM, `;`, uma linha por
+pedido) pode ser baixada a qualquer momento, inclusive nesses 30 dias. Depois de 30 dias, a tarefa diária
+`cron.delete-closed-stores` apaga todos os arquivos da loja (`stores/{id}/`), a loja no banco (cascata em tudo) e a
+usuária do login (se não tiver outra loja e não for admin). As **compras de créditos** são copiadas antes para
+`archived_payments` (obrigação fiscal, **5 anos**; depois disso a mesma tarefa as apaga). Créditos que sobrarem
+não são reembolsados.
 
 Papéis LGPD: vendedora = controladora; plataforma = operadora. Termos de Uso e Política de Privacidade
 prontos no lançamento (licenças de capas e fontes são responsabilidade da vendedora).

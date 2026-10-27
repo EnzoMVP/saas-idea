@@ -8,7 +8,7 @@ import {
 } from "@capaki/db/upload-rules";
 import { enqueue } from "@capaki/queue";
 import { keys, signedPutUrl } from "@capaki/storage";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { z } from "zod";
 import { mediaUrl } from "@/lib/media";
 import { objectSize } from "./arts.server";
@@ -52,7 +52,13 @@ export async function createCustomerUpload(
   const [store] = await getSystemDb()
     .select({ id: stores.id })
     .from(stores)
-    .where(and(eq(stores.slug, body.storeSlug), eq(stores.status, "active")));
+    .where(
+      and(
+        eq(stores.slug, body.storeSlug),
+        eq(stores.status, "active"),
+        isNull(stores.closedAt),
+      ),
+    );
   if (!store)
     throw new HttpError(404, "store_unavailable", "Loja não encontrada.");
 

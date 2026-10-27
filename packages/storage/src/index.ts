@@ -3,6 +3,7 @@
 
 import {
   AbortMultipartUploadCommand,
+  type CORSRule,
   CompleteMultipartUploadCommand,
   CreateBucketCommand,
   CreateMultipartUploadCommand,
@@ -12,6 +13,7 @@ import {
   HeadBucketCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
+  PutBucketCorsCommand,
   PutObjectCommand,
   S3Client,
   UploadPartCommand,
@@ -21,15 +23,16 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 export * from "./keys";
 
 let client: S3Client | undefined;
+let presigner: S3Client | undefined;
 
 export function bucket(): string {
   return process.env.S3_BUCKET ?? "capaki-dev";
 }
 
-export function s3(): S3Client {
-  client ??= new S3Client({
+function createClient(endpoint: string): S3Client {
+  return new S3Client({
     region: process.env.S3_REGION ?? "auto",
-    endpoint: process.env.S3_ENDPOINT ?? "http://localhost:8333",
+    endpoint,
     forcePathStyle: true,
     // URLs assinadas não podem carregar checksum do corpo (o navegador envia outro corpo). Exigência do R2 também.
     requestChecksumCalculation: "WHEN_REQUIRED",
@@ -39,16 +42,71 @@ export function s3(): S3Client {
       secretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? "devsecret123",
     },
   });
+}
+
+const serverEndpoint = () => process.env.S3_ENDPOINT ?? "http://localhost:8333";
+
+export function s3(): S3Client {
+  client ??= createClient(serverEndpoint());
   return client;
 }
 
-/** Cria o bucket de desenvolvimento se não existir (no R2 o bucket é criado no painel). */
+/**
+ * Cliente usado só para assinar URLs que o NAVEGADOR acessa. Igual ao `s3()`, a menos que
+ * S3_PUBLIC_ENDPOINT esteja definido: útil quando o servidor fala com o armazenamento por um endereço
+ * interno que o navegador não alcança (demo por túnel, compose com nome de serviço). Vazio no R2.
+ */
+export function s3Presigner(): S3Client {
+  const publicEndpoint = process.env.S3_PUBLIC_ENDPOINT;
+  if (!publicEndpoint) return s3();
+  presigner ??= createClient(publicEndpoint);
+  return presigner;
+}
+
+/**
+ * CORS do bucket para o navegador enviar direto (PUT assinado e multipart do Uppy).
+ * Sem `ETag` exposto o Uppy não consegue completar o multipart (envio do .zip pelo celular).
+ * No R2 a mesma regra é aplicada no painel (docs/deploy-r2-cors.md).
+ */
+export function devCorsRules(origins: readonly string[]): CORSRule[] {
+  return [
+    {
+      AllowedOrigins: [...new Set(origins.map((o) => o.replace(/\/+$/, "")))],
+      AllowedMethods: ["GET", "PUT", "POST", "DELETE", "HEAD"],
+      AllowedHeaders: ["*"],
+      ExposeHeaders: ["ETag"],
+      MaxAgeSeconds: 3600,
+    },
+  ];
+}
+
+/**
+ * Cria o bucket de desenvolvimento se não existir (no R2 o bucket é criado no painel) e, fora de
+ * produção, aplica o CORS de `devCorsRules` para a origem do app.
+ */
 export async function ensureBucket(): Promise<void> {
   try {
     await s3().send(new HeadBucketCommand({ Bucket: bucket() }));
   } catch {
     await s3().send(new CreateBucketCommand({ Bucket: bucket() }));
   }
+  if (process.env.NODE_ENV === "production") return;
+  const origins = [
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.BETTER_AUTH_URL,
+    "http://localhost:3000",
+  ].filter((o): o is string => Boolean(o));
+  await s3()
+    .send(
+      new PutBucketCorsCommand({
+        Bucket: bucket(),
+        CORSConfiguration: { CORSRules: devCorsRules(origins) },
+      }),
+    )
+    .catch((err: unknown) => {
+      // Emulador sem suporte a CORS por bucket: segue (o envio do .zip pelo celular pode falhar).
+      console.warn("[storage] não foi possível aplicar o CORS do bucket", err);
+    });
 }
 
 export async function putObject(
@@ -131,7 +189,7 @@ export function signedGetUrl(
   downloadName?: string,
 ): Promise<string> {
   return getSignedUrl(
-    s3(),
+    s3Presigner(),
     new GetObjectCommand({
       Bucket: bucket(),
       Key: key,
@@ -150,7 +208,7 @@ export function signedPutUrl(
   expiresInSeconds = 900,
 ): Promise<string> {
   return getSignedUrl(
-    s3(),
+    s3Presigner(),
     new PutObjectCommand({
       Bucket: bucket(),
       Key: key,
@@ -184,7 +242,7 @@ export function signedUploadPartUrl(
   expiresInSeconds = 3600,
 ): Promise<string> {
   return getSignedUrl(
-    s3(),
+    s3Presigner(),
     new UploadPartCommand({
       Bucket: bucket(),
       Key: key,

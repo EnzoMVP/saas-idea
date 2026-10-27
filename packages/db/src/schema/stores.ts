@@ -54,12 +54,20 @@ export const stores = pgTable(
     lowBalanceNotifiedAt: timestamp("low_balance_notified_at", {
       withTimezone: true,
     }),
+    /**
+     * Conta encerrada pela vendedora (§7): a loja sai do ar na hora; dá para reabrir por 30 dias;
+     * depois a tarefa `cron.delete-closed-stores` apaga a loja, os arquivos e a usuária.
+     */
+    closedAt: timestamp("closed_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     uniqueIndex("stores_slug_key").on(t.slug),
     uniqueIndex("stores_owner_key").on(t.ownerUserId),
+    index("stores_closed_idx")
+      .on(t.closedAt)
+      .where(sql`${t.closedAt} IS NOT NULL`),
     check("stores_credit_nonneg", sql`${t.creditBalance} >= 0`),
     check(
       "stores_reserved_range",
@@ -162,4 +170,37 @@ export const pushSubscriptions = pgTable(
     uniqueIndex("push_subscriptions_endpoint_key").on(t.endpoint),
     tenantPolicy(),
   ],
+).enableRLS();
+
+/**
+ * Compras de créditos de lojas já apagadas, guardadas por obrigação fiscal (5 anos, §7).
+ * Sem FK para stores (a loja não existe mais). RLS ligado sem política: só a conexão de sistema lê.
+ */
+export const archivedPayments = pgTable(
+  "archived_payments",
+  {
+    /** Mesmo id do pagamento original. */
+    id: uuid("id").primaryKey(),
+    storeId: uuid("store_id").notNull(),
+    storeName: text("store_name").notNull(),
+    storeSlug: text("store_slug").notNull(),
+    ownerUserId: text("owner_user_id").notNull(),
+    ownerName: text("owner_name"),
+    ownerEmail: text("owner_email"),
+    packKey: text("pack_key").notNull(),
+    credits: integer("credits").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    provider: text("provider").notNull(),
+    providerPaymentId: text("provider_payment_id"),
+    status: text("status").notNull(),
+    raw: jsonb("raw"),
+    paymentCreatedAt: timestamp("payment_created_at", {
+      withTimezone: true,
+    }).notNull(),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    archivedAt: timestamp("archived_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("archived_payments_created_idx").on(t.paymentCreatedAt)],
 ).enableRLS();

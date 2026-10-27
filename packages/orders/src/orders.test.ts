@@ -1,7 +1,7 @@
 // Integração contra o Postgres do worktree (pnpm infra:up && pnpm db:migrate).
 import { getSystemDb, schema, withStore } from "@capaki/db";
 import { addDays } from "@capaki/domain";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TestStore } from "./test/fixtures";
 
@@ -476,7 +476,8 @@ describe("mudanças de status", () => {
     const events = await db
       .select()
       .from(schema.orderEvents)
-      .where(eq(schema.orderEvents.orderId, r.orderId));
+      .where(eq(schema.orderEvents.orderId, r.orderId))
+      .orderBy(schema.orderEvents.createdAt);
     expect(events.map((e) => e.toStatus)).toEqual([
       "awaiting_approval",
       "approved",
@@ -642,6 +643,31 @@ describe("compra de créditos", () => {
     expect(
       (await f.ledgerOf(s.storeId)).filter((e) => e.kind === "purchase"),
     ).toHaveLength(1);
+  });
+
+  it("extrato em ordem: a compra vem antes das reservas que ela libera (mesma transação)", async () => {
+    const s = await f.createTestStore({ credits: 0 });
+    const held = await okOrder(s, [f.cartItem(s), f.cartItem(s)]);
+    const payment = await createPendingPayment(s.storeId, "p30");
+    await applyPaymentUpdate({
+      paymentId: payment.id,
+      status: "approved",
+      providerPaymentId: `mp-${payment.id}`,
+      paidAmountCents: 6000,
+    });
+    const ledger = await f.ledgerOf(s.storeId);
+    const purchase = ledger.find((e) => e.kind === "purchase");
+    const reserve = ledger.find(
+      (e) => e.kind === "reserve" && e.orderId === held.orderId,
+    );
+    // now() é o início da transação: sem clock_timestamp() as duas linhas teriam a mesma hora e
+    // o extrato (ordenado por created_at) mostraria a ordem que o banco quisesse.
+    // Compara no banco (microssegundos; o Date do JS só tem milissegundos).
+    const [cmp] = await db.execute<{ after: boolean }>(sql`
+      select r.created_at > p.created_at as after
+      from credit_ledger r, credit_ledger p
+      where r.id = ${reserve?.id ?? null}::uuid and p.id = ${purchase?.id ?? null}::uuid`);
+    expect(cmp?.after).toBe(true);
   });
 
   it("recusa valor menor que o pacote", async () => {

@@ -73,7 +73,7 @@ export function LayoutEditor({
           ))}
         </ul>
       )}
-      <div className="sticky bottom-0 flex justify-end gap-2 bg-background/95 py-3 backdrop-blur">
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex justify-end gap-2 bg-background/95 py-3 backdrop-blur md:bottom-0">
         <Button
           variant="outline"
           className="h-11"

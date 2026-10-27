@@ -121,11 +121,14 @@ export async function getOrderByTrackingToken(
           thumbUrl: i.thumbKey ? await signedGetUrl(i.thumbKey) : null,
         })),
       ),
-      timeline: events.map((e) => ({
-        status: e.toStatus,
-        label: CUSTOMER_STATUS_LABELS[e.toStatus],
-        at: e.createdAt,
-      })),
+      // Só mudanças de status: anotações (de = para, ex.: dados apagados) são da vendedora.
+      timeline: events
+        .filter((e) => e.fromStatus !== e.toStatus)
+        .map((e) => ({
+          status: e.toStatus,
+          label: CUSTOMER_STATUS_LABELS[e.toStatus],
+          at: e.createdAt,
+        })),
     };
   });
 }

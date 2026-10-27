@@ -4,6 +4,7 @@ import type { JobDefinition } from "../define";
 import { cleanupJob } from "./cleanup";
 import { coverArtJob } from "./cover-art";
 import { customerUploadJob } from "./customer-upload";
+import { deleteClosedStoresJob } from "./delete-closed-stores";
 import { expireOrdersJob } from "./expire-orders";
 import { importZipJob } from "./import-zip";
 import { notifySellerJob } from "./notify-seller";
@@ -23,4 +24,6 @@ export const jobs: JobDefinition<JobName>[] = [
   notifySellerJob,
   expireOrdersJob,
   cleanupJob,
+  // conta encerrada (§7)
+  deleteClosedStoresJob,
 ];

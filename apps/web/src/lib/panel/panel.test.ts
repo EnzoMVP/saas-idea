@@ -72,6 +72,14 @@ describe("slug", () => {
   it("bloqueia reservados e palavrões", () => {
     expect(validateSlug("painel")).toBe("reserved");
     expect(validateSlug("admin")).toBe("reserved");
+    // Rotas reais do app que uma loja esconderia.
+    for (const route of [
+      "pwa-icon",
+      "recuperar-senha",
+      "opengraph-image",
+      "dev",
+    ])
+      expect(validateSlug(route)).toBe("reserved");
     expect(validateSlug("loja-porra")).toBe("profanity");
     expect(validateSlug("p-u-t-a-ria")).toBe("profanity");
     expect(validateSlug("cu-de-loja")).toBe("profanity");

@@ -182,7 +182,7 @@ export async function getMetrics(): Promise<PlatformMetrics> {
         .select({
           total: count,
           active:
-            sql<number>`count(*) filter (where ${stores.status} = 'active')::int`.mapWith(
+            sql<number>`count(*) filter (where ${stores.status} = 'active' and ${stores.closedAt} is null)::int`.mapWith(
               Number,
             ),
           suspended:

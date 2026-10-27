@@ -1,5 +1,6 @@
 // Playwright da loja pública. Pré-requisitos: banco com `pnpm db:seed` + capas do dev-seed
 // (apps/web/src/lib/storefront/dev-seed.mts) e o servidor em :3004 (ou STOREFRONT_URL).
+// DATABASE_URL no ambiente (o mesmo banco do servidor): o teste "loja sem aceitar pedidos" prepara o saldo.
 // Rodar: pnpm exec playwright test -c apps/web/e2e/storefront/playwright.config.ts
 import { defineConfig, devices } from "@playwright/test";
 

@@ -4,6 +4,7 @@ import {
   isPendingStatus,
   LOW_BALANCE_THRESHOLD,
 } from "@capaki/domain";
+import { countOrdersByWhatsapp } from "@capaki/orders";
 import { COVER_TYPE_LABELS } from "@capaki/print-engine";
 import {
   AlertTriangle,
@@ -22,6 +23,7 @@ import { requireSeller } from "@/lib/auth/session";
 import { getOrderDetail } from "@/lib/orders/panel";
 import { AutoRefresh } from "../_components/auto-refresh";
 import { CoverThumb } from "../_components/cover-thumb";
+import { EraseCustomerData } from "../_components/erase-customer-data";
 import { actorLabel, formatDateTime, formatUntil } from "../_components/format";
 import { OrderActions } from "../_components/order-actions";
 import { StatusBadge } from "../_components/status-badge";
@@ -48,9 +50,13 @@ export default async function OrderDetailPage(
     !order.pdfReady;
   const waitingThumbs = order.items.some((i) => !i.thumbUrl);
   const available = store.creditBalance - store.creditReserved;
+  const customerErased = !order.customerName && !order.customerWhatsapp;
+  const sameWhatsappOrders = order.customerWhatsapp
+    ? await countOrdersByWhatsapp(store.id, order.customerWhatsapp)
+    : 1;
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-5 sm:py-8">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-5 sm:py-8">
       <AutoRefresh active={waitingPdf || waitingThumbs} />
       <Link
         href="/painel/pedidos"
@@ -130,7 +136,13 @@ export default async function OrderDetailPage(
         <h2 className="text-sm font-medium text-muted-foreground">Cliente</h2>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="font-medium">{order.customerName ?? "—"}</p>
+            {customerErased ? (
+              <p className="text-sm text-muted-foreground">
+                Nome e WhatsApp apagados (LGPD)
+              </p>
+            ) : (
+              <p className="font-medium">{order.customerName ?? "—"}</p>
+            )}
             {order.customerWhatsapp && (
               <p className="text-sm text-muted-foreground tabular-nums">
                 {formatWhatsapp(order.customerWhatsapp)}
@@ -168,10 +180,18 @@ export default async function OrderDetailPage(
             )}
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">
-          “Avisar cliente” abre o seu WhatsApp com uma mensagem pronta sobre o
-          status atual e o link de acompanhamento.
-        </p>
+        {order.notifyCustomerLink && (
+          <p className="text-xs text-muted-foreground">
+            “Avisar cliente” abre o seu WhatsApp com uma mensagem pronta sobre o
+            status atual e o link de acompanhamento.
+          </p>
+        )}
+        {!customerErased && (
+          <EraseCustomerData
+            orderId={order.id}
+            sameWhatsappOrders={sameWhatsappOrders}
+          />
+        )}
       </section>
 
       <section className="flex flex-col gap-3">
@@ -313,6 +333,6 @@ export default async function OrderDetailPage(
           ))}
         </ol>
       </section>
-    </main>
+    </div>
   );
 }

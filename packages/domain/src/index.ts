@@ -91,12 +91,17 @@ export const RESERVED_SLUGS = [
   "robots.txt",
   "sitemap.xml",
   "manifest.webmanifest",
+  "pwa-icon",
+  "opengraph-image",
+  "recuperar-senha",
+  "dev",
   "sw.js",
   "webhooks",
   "contato",
   "sobre",
 ];
 
+export * from "./account";
 export * from "./credits";
 export * from "./expiry";
 export * from "./order-status";

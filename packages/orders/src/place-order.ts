@@ -7,6 +7,7 @@ import {
   availableCredits,
   creditsForOrder,
   decideSubmission,
+  isStoreOnline,
   MAX_PENDING_PER_CUSTOMER,
   MAX_PENDING_PER_STORE,
   normalizeWhatsapp,
@@ -119,11 +120,12 @@ export async function placeOrder(
       id: stores.id,
       name: stores.name,
       status: stores.status,
+      closedAt: stores.closedAt,
       whatsapp: stores.whatsapp,
     })
     .from(stores)
     .where(eq(stores.slug, input.storeSlug));
-  if (store?.status !== "active")
+  if (!store || !isStoreOnline(store))
     return {
       result: fail(
         "store_unavailable",

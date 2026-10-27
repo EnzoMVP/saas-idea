@@ -88,6 +88,8 @@ export default async function TrackingPage({
               {v.timeline.map((s, i) => (
                 <li
                   key={s.key}
+                  data-state={s.state}
+                  aria-current={s.state === "current" ? "step" : undefined}
                   className="relative flex gap-3.5 pb-5 last:pb-0"
                 >
                   {i < v.timeline.length - 1 && (
