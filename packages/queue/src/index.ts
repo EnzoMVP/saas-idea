@@ -26,6 +26,8 @@ export interface JobPayloads {
   "cron.expire-orders": Record<string, never>;
   /** Varredura periódica: apaga uploads de rascunho vencidos, redirecionamentos de slug vencidos etc. */
   "cron.cleanup": Record<string, never>;
+  /** Varredura diária: apaga as lojas encerradas há mais de 30 dias (banco, arquivos e usuária). */
+  "cron.delete-closed-stores": Record<string, never>;
 }
 
 export type JobName = keyof JobPayloads;
@@ -40,6 +42,7 @@ export const JOB_NAMES = [
   "notify.seller",
   "cron.expire-orders",
   "cron.cleanup",
+  "cron.delete-closed-stores",
 ] as const satisfies readonly JobName[];
 
 let boss: PgBoss | undefined;

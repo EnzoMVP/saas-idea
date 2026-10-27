@@ -2,7 +2,7 @@
 // (antes de saber o store_id); todo o resto dos dados vem por `withStore` (catalog.ts).
 import "server-only";
 import { getSystemDb, schema } from "@capaki/db";
-import { RESERVED_SLUGS } from "@capaki/domain";
+import { isStoreOnline, RESERVED_SLUGS } from "@capaki/domain";
 import { and, eq, gt } from "drizzle-orm";
 import { cache } from "react";
 import { mediaUrl } from "@/lib/media";
@@ -12,6 +12,7 @@ export type StoreRow = typeof schema.stores.$inferSelect;
 
 export type StoreResolution =
   | { kind: "active"; store: StoreRow }
+  /** Fora do ar: suspensa pelo admin ou conta encerrada pela vendedora (§7, §9). */
   | { kind: "suspended"; store: StoreRow }
   /** Slug antigo (até 90 dias) ou com maiúsculas: redirecionar permanentemente. */
   | { kind: "redirect"; slug: string }
@@ -36,7 +37,8 @@ export const resolveStore = cache(
       .where(eq(schema.stores.slug, slug));
     if (store) {
       if (slug !== rawSlug) return { kind: "redirect", slug };
-      return store.status === "active"
+      // Suspensa pelo admin ou conta encerrada pela vendedora: fora do ar (mesma página).
+      return isStoreOnline(store)
         ? { kind: "active", store }
         : { kind: "suspended", store };
     }

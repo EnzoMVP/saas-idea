@@ -1,8 +1,11 @@
 // Pedidos, créditos e pagamentos no servidor (web e worker). Sem Next.js aqui.
 // O web expõe isto pelos contratos em apps/web/src/lib/{orders,credits}.
 
+export * from "./account";
 export * from "./catalog";
+export * from "./customer-data";
 export * from "./errors";
+export * from "./export-csv";
 export * from "./fonts";
 export * from "./housekeeping";
 export * from "./jobs";

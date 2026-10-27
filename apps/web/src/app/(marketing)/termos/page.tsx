@@ -405,7 +405,8 @@ const sections: LegalSection[] = [
             a Vendedora é responsável por ter base legal para o tratamento,
             informar suas Clientes e atender aos pedidos delas (acesso,
             correção, exclusão), podendo usar as ferramentas da Plataforma para
-            isso;
+            isso — por exemplo, apagar o nome e o WhatsApp de uma Cliente de um
+            pedido ou de todos os pedidos daquele número;
           </li>
           <li>
             a Plataforma adota medidas de segurança, comunica à Vendedora
@@ -450,12 +451,16 @@ const sections: LegalSection[] = [
           impedir.
         </p>
         <p>
-          A Vendedora pode encerrar a conta a qualquer momento. Antes do
-          encerramento, ela pode exportar os pedidos em planilha. Após o
-          encerramento, todos os dados da loja são apagados em até 30 dias,
-          exceto o que precisarmos guardar por obrigação legal. Créditos não
-          utilizados não são reembolsados no encerramento, ressalvado o direito
-          de arrependimento descrito na seção de créditos.
+          A Vendedora pode encerrar a conta a qualquer momento pelo painel, com
+          confirmação. A loja sai do ar na hora e a Vendedora pode reabrir a
+          conta em até 30 dias. Passado esse prazo, todos os dados da loja
+          (pedidos, capas, fontes, dados das Clientes e o acesso da Vendedora)
+          são apagados, exceto os registros de compra de créditos, que guardamos
+          pelo prazo exigido pela legislação fiscal. Antes do encerramento, e
+          também durante esses 30 dias, ela pode exportar os pedidos em
+          planilha. Créditos não utilizados não são reembolsados no
+          encerramento, ressalvado o direito de arrependimento descrito na seção
+          de créditos.
         </p>
       </>
     ),

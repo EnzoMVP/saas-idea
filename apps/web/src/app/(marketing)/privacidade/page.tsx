@@ -35,7 +35,7 @@ const RETENTION: Array<[string, string]> = [
   ],
   [
     "Nome e WhatsApp da Cliente",
-    "Enquanto a conta da Vendedora existir. A Vendedora pode apagar a qualquer momento e a Cliente pode pedir a exclusão.",
+    "Enquanto a conta da Vendedora existir. A Vendedora pode apagar a qualquer momento pelo painel (de um pedido ou de todos os pedidos de um número) e a Cliente pode pedir a exclusão. O pedido continua no histórico, sem esses dados.",
   ],
   [
     "Capas e fontes da Vendedora",
@@ -43,7 +43,7 @@ const RETENTION: Array<[string, string]> = [
   ],
   [
     "Conta encerrada",
-    "Todos os dados da loja são apagados em até 30 dias após o encerramento. Antes disso, a Vendedora pode exportar os pedidos em planilha.",
+    "A loja sai do ar na hora e a Vendedora pode reabrir a conta em até 30 dias. Depois disso, todos os dados da loja (arquivos, pedidos, dados das Clientes) e o cadastro da Vendedora são apagados; ficam só os registros de compra de créditos, pelo prazo fiscal. Até lá, a Vendedora pode exportar os pedidos em planilha.",
   ],
   [
     "Registros de compra de créditos",

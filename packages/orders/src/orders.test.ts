@@ -476,7 +476,8 @@ describe("mudanças de status", () => {
     const events = await db
       .select()
       .from(schema.orderEvents)
-      .where(eq(schema.orderEvents.orderId, r.orderId));
+      .where(eq(schema.orderEvents.orderId, r.orderId))
+      .orderBy(schema.orderEvents.createdAt);
     expect(events.map((e) => e.toStatus)).toEqual([
       "awaiting_approval",
       "approved",

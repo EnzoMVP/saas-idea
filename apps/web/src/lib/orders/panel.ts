@@ -261,14 +261,18 @@ export async function getOrderDetail(
           usesCustomerImage: i.design.background.kind === "upload",
         })),
       ),
-      timeline: events.map((e) => ({
-        id: e.id,
-        status: e.toStatus,
-        label: ORDER_STATUS_LABELS[e.toStatus],
-        actor: e.actor,
-        note: e.note,
-        at: e.createdAt,
-      })),
+      timeline: events.map((e) => {
+        // Anotação sem mudança de status (ex.: dados da cliente apagados): a nota é o título.
+        const annotation = e.fromStatus === e.toStatus && Boolean(e.note);
+        return {
+          id: e.id,
+          status: e.toStatus,
+          label: annotation ? (e.note ?? "") : ORDER_STATUS_LABELS[e.toStatus],
+          actor: e.actor,
+          note: annotation ? null : e.note,
+          at: e.createdAt,
+        };
+      }),
     };
   });
 }

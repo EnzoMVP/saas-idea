@@ -1,6 +1,7 @@
 // Minha loja: nome, foto, banner, WhatsApp e link (troca 1x a cada 30 dias). Mostra como a loja aparece.
-import { ExternalLinkIcon } from "lucide-react";
+import { ExternalLinkIcon, UserCogIcon } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { ShareActions } from "@/components/panel/share-actions";
 import { requireSeller } from "@/lib/auth/session";
@@ -117,6 +118,18 @@ export default async function StoreSettingsPage() {
           </Card>
           <Card title="Divulgar">
             <ShareActions storeName={store.name} url={publicUrl} />
+          </Card>
+          <Card
+            title="Conta e dados"
+            description="Exportar pedidos em planilha, apagar dados de clientes e encerrar a conta."
+          >
+            <Link
+              href="/painel/conta"
+              className="inline-flex h-10 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              <UserCogIcon className="size-4" />
+              Abrir conta e dados
+            </Link>
           </Card>
         </aside>
       </div>

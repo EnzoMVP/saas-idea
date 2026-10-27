@@ -15,6 +15,13 @@
       "when": 1793110901411,
       "tag": "0001_integracao_modulos",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793112672684,
+      "tag": "0002_encerramento_conta",
+      "breakpoints": true
     }
   ]
 }
