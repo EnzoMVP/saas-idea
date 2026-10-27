@@ -1,60 +1,80 @@
-// Calculadora de horas economizadas (§8; usada na landing e na tela de créditos).
-
+// Calculadora de horas economizadas da landing e da tela de compra de créditos (spec §8, §6.10).
 import { CREDIT_PACKS, type CreditPack } from "./index";
 
+/** Faixa e valor inicial dos controles da calculadora (landing e tela de créditos). */
 export const SAVINGS_MIN_PRODUCTS = 10;
 export const SAVINGS_MAX_PRODUCTS = 500;
 export const SAVINGS_DEFAULT_MINUTES = 20;
 
 export interface SavingsInput {
-  /** Produtos personalizados por mês (10–500). */
+  /** Produtos personalizados feitos por mês (configurações únicas = créditos). */
   productsPerMonth: number;
-  /** Minutos que a vendedora leva hoje para fazer cada capa (padrão 20). */
+  /** Minutos que a vendedora gasta hoje montando a arte de cada produto. */
   minutesPerProduct: number;
 }
 
 export interface SavingsEstimate {
-  /** Horas economizadas por mês. */
+  /** Horas economizadas por mês, arredondadas a 1 casa decimal. */
   hoursSaved: number;
-  /** Menor pacote que cobre um mês inteiro (ou o maior, se nenhum cobrir). */
+  /** Pacote que cobre um mês de produção (ver `recommendPack`). */
   recommendedPack: CreditPack;
-  /** Quantos meses o pacote recomendado dura nesse ritmo. */
+  /** Quantos meses o pacote recomendado dura nesse ritmo (0 sem produtos). */
   packMonths: number;
-  /** Custo mensal em créditos (produtos × preço por crédito do pacote), em centavos. */
+  /** Custo mensal = produtos × preço por produto do pacote recomendado (centavos). */
   monthlyCostCents: number;
-  /** Custo por hora economizada, em centavos (0 se não há horas economizadas). */
+  /** Custo por hora economizada (centavos); 0 quando não há horas economizadas. */
   costPerHourCents: number;
 }
 
-function clampInt(v: number, min: number, max: number): number {
-  if (!Number.isFinite(v)) return min;
-  return Math.min(max, Math.max(min, Math.round(v)));
+/** Preço por produto de um pacote, em centavos (pode ter fração; arredonde só na exibição). */
+export function packUnitPriceCents(pack: CreditPack): number {
+  return pack.priceCents / pack.credits;
 }
 
-export function estimateSavings(input: SavingsInput): SavingsEstimate {
-  const products = clampInt(
-    input.productsPerMonth,
-    SAVINGS_MIN_PRODUCTS,
-    SAVINGS_MAX_PRODUCTS,
-  );
-  const minutes = Number.isFinite(input.minutesPerProduct)
-    ? Math.max(0, input.minutesPerProduct)
-    : SAVINGS_DEFAULT_MINUTES;
-  const sorted = [...CREDIT_PACKS].sort((a, b) => a.credits - b.credits);
-  const largest = sorted[sorted.length - 1];
-  if (!largest) throw new Error("nenhum pacote de créditos configurado");
-  const pack = sorted.find((p) => p.credits >= products) ?? largest;
+function sanitize(value: number): number {
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
 
-  const hoursSaved = (products * minutes) / 60;
+/**
+ * Pacote recomendado para um mês de produção: o mais barato (menor preço total) entre os
+ * pacotes que cobrem o mês inteiro (créditos ≥ produtos/mês). Se nenhum cobre, o maior pacote.
+ *
+ * Por que não "o menor preço por produto entre os que cobrem": como o preço unitário cai com o
+ * tamanho do pacote, essa regra recomendaria sempre o pacote de 1.000 — R$ 690 para quem faz 10
+ * produtos por mês. Ver relatório da área landing/admin.
+ */
+export function recommendPack(
+  productsPerMonth: number,
+  packs: readonly CreditPack[] = CREDIT_PACKS,
+): CreditPack {
+  const needed = Math.ceil(sanitize(productsPerMonth));
+  const sorted = [...packs].sort((a, b) => a.credits - b.credits);
+  const largest = sorted[sorted.length - 1];
+  if (!largest) throw new Error("savings: nenhum pacote de créditos definido");
+  const covering = sorted
+    .filter((p) => p.credits >= needed)
+    .sort((a, b) => a.priceCents - b.priceCents);
+  return covering[0] ?? largest;
+}
+
+export function estimateSavings(
+  input: SavingsInput,
+  packs: readonly CreditPack[] = CREDIT_PACKS,
+): SavingsEstimate {
+  const products = Math.round(sanitize(input.productsPerMonth));
+  const minutes = sanitize(input.minutesPerProduct);
+  const hoursSaved = Math.round(((products * minutes) / 60) * 10) / 10;
+  const recommendedPack = recommendPack(products, packs);
   const monthlyCostCents = Math.round(
-    (products * pack.priceCents) / pack.credits,
+    products * packUnitPriceCents(recommendedPack),
   );
+  const costPerHourCents =
+    hoursSaved > 0 ? Math.round(monthlyCostCents / hoursSaved) : 0;
   return {
     hoursSaved,
-    recommendedPack: pack,
-    packMonths: pack.credits / products,
+    recommendedPack,
+    packMonths: products > 0 ? recommendedPack.credits / products : 0,
     monthlyCostCents,
-    costPerHourCents:
-      hoursSaved > 0 ? Math.round(monthlyCostCents / hoursSaved) : 0,
+    costPerHourCents,
   };
 }

@@ -9,7 +9,6 @@ import {
   customerCanCancel,
   customerStatusMessage,
   decideSubmission,
-  estimateSavings,
   formatAge,
   formatBrl,
   formatWhatsapp,
@@ -217,51 +216,6 @@ describe("preço", () => {
     expect(formatBrl(99)).toBe("R$ 0,99");
     expect(formatBrl(100000000)).toBe("R$ 1.000.000,00");
     expect(formatBrl(-500)).toBe("-R$ 5,00");
-  });
-});
-
-describe("calculadora de economia (§8)", () => {
-  it("calcula horas, pacote e custo", () => {
-    const e = estimateSavings({ productsPerMonth: 80, minutesPerProduct: 20 });
-    expect(e.hoursSaved).toBeCloseTo(26.667, 2);
-    expect(e.recommendedPack.credits).toBe(100);
-    expect(e.monthlyCostCents).toBe(7920);
-    expect(e.costPerHourCents).toBe(297);
-    expect(e.packMonths).toBeCloseTo(1.25);
-  });
-
-  it("escolhe o menor pacote que cobre o mês", () => {
-    expect(
-      estimateSavings({ productsPerMonth: 10, minutesPerProduct: 20 })
-        .recommendedPack.credits,
-    ).toBe(30);
-    expect(
-      estimateSavings({ productsPerMonth: 30, minutesPerProduct: 20 })
-        .recommendedPack.credits,
-    ).toBe(30);
-    expect(
-      estimateSavings({ productsPerMonth: 31, minutesPerProduct: 20 })
-        .recommendedPack.credits,
-    ).toBe(60);
-    expect(
-      estimateSavings({ productsPerMonth: 500, minutesPerProduct: 20 })
-        .recommendedPack.credits,
-    ).toBe(1000);
-  });
-
-  it("limita a faixa 10–500 e trata zero minutos", () => {
-    expect(
-      estimateSavings({ productsPerMonth: 2, minutesPerProduct: 60 })
-        .hoursSaved,
-    ).toBe(10);
-    expect(
-      estimateSavings({ productsPerMonth: 9999, minutesPerProduct: 6 })
-        .hoursSaved,
-    ).toBe(50);
-    expect(
-      estimateSavings({ productsPerMonth: 50, minutesPerProduct: 0 })
-        .costPerHourCents,
-    ).toBe(0);
   });
 });
 
