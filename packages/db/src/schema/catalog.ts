@@ -279,6 +279,10 @@ export const importBatches = pgTable(
     id: id(),
     storeId: storeId(),
     source: text("source", { enum: ["browser", "server_zip"] }).notNull(),
+    /** Biblioteca de destino das capas do lote (frente ou contracapa). */
+    usage: text("usage", { enum: ["cover", "back"] })
+      .notNull()
+      .default("cover"),
     zipKey: text("zip_key"),
     status: text("status", {
       enum: ["uploading", "processing", "done", "failed"],
