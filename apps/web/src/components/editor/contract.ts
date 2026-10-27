@@ -19,6 +19,11 @@ export interface FontOption {
   category: string | null;
   /** URL do arquivo da fonte (.ttf/.otf/.woff2) servido pelo app. */
   url: string;
+  /**
+   * Fonte oculta/removida pela vendedora mas usada pelo design (pedido antigo, modelo):
+   * o editor desenha com ela, porém não a oferece no seletor.
+   */
+  hidden?: boolean;
 }
 
 /** Como mostrar a imagem de fundo no navegador (sempre a versão web, nunca o original). */

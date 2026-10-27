@@ -1,0 +1,353 @@
+"use client";
+// Palco Konva da frente. Modelo em mm: a camada é escalada por `scale` (px por mm), então toda posição
+// de nó é mm. Camadas: fundo → guias → textos (contornos do layoutTextBox) → seleção/alças.
+// Carregado só no navegador (next/dynamic, ssr: false).
+
+import {
+  type BackgroundAdjust,
+  clampTextBox,
+  type PrintFont,
+  type PrintSpec,
+  textBoxHeight,
+} from "@capaki/print-engine";
+import Konva from "konva";
+import type { KonvaEventObject } from "konva/lib/Node";
+import { type PointerEvent, useRef, type WheelEvent } from "react";
+import {
+  Circle,
+  Group,
+  Image as KonvaImage,
+  Layer,
+  Path,
+  Rect,
+  Stage,
+} from "react-konva";
+import { GUIDE_COLORS, guideShapes } from "./guides";
+import type { CoverModel, ModelText } from "./model";
+import type { EditAction } from "./state";
+
+if (typeof window !== "undefined")
+  Konva.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+
+export interface CoverCanvasProps {
+  spec: PrintSpec;
+  model: CoverModel;
+  images: Record<string, HTMLImageElement>;
+  fontFor: (fontId: string) => PrintFont | undefined;
+  /** px por mm. */
+  scale: number;
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  dispatch: (action: EditAction, historyKey?: string | null) => void;
+  mode: "text" | "background";
+  /** Ajuste atual do fundo (modo "background"). */
+  backgroundAdjust: BackgroundAdjust | null;
+  problemIds: Set<string>;
+}
+
+const SELECT_COLOR = "#e11d48";
+
+export default function CoverCanvas(props: CoverCanvasProps) {
+  const { model, scale, spec, mode } = props;
+  const { printBox } = model.geometry;
+  const guides = guideShapes(spec, model.geometry);
+  const px = 1 / scale; // 1 px de tela em mm
+  const width = Math.round(printBox.width * scale);
+  const height = Math.round(printBox.height * scale);
+  const gesture = useBackgroundGesture(props);
+  const bg = model.background;
+  const bgImage = bg.kind === "image" ? props.images[bg.imageKey] : undefined;
+
+  function deselectOnEmpty(e: KonvaEventObject<Event>) {
+    if (mode !== "text") return;
+    const target = e.target;
+    if (target === target.getStage() || target.getLayer()?.name() === "bg")
+      props.onSelect(null);
+  }
+
+  return (
+    <div
+      className="relative touch-none select-none"
+      style={{ width, height }}
+      onPointerDown={gesture.onPointerDown}
+      onPointerMove={gesture.onPointerMove}
+      onPointerUp={gesture.onPointerUp}
+      onPointerCancel={gesture.onPointerUp}
+      onWheel={gesture.onWheel}
+      data-testid="cover-canvas"
+      data-scale={scale}
+    >
+      <Stage
+        width={width}
+        height={height}
+        onMouseDown={deselectOnEmpty}
+        onTouchStart={deselectOnEmpty}
+      >
+        <Layer
+          name="bg"
+          scaleX={scale}
+          scaleY={scale}
+          listening={mode === "text"}
+        >
+          {bg.kind === "solid" ? (
+            <Rect {...printBox} fill={bg.colorHex} />
+          ) : bgImage ? (
+            <KonvaImage image={bgImage} {...bg.drawRect} />
+          ) : (
+            <Rect {...printBox} fill="#efe9e1" />
+          )}
+        </Layer>
+        <Layer scaleX={scale} scaleY={scale} listening={false}>
+          {guides.excessBands.map((b, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 4 faixas fixas.
+            <Rect key={i} {...b} fill={GUIDE_COLORS.excess} />
+          ))}
+          <Rect {...guides.binding} fill={GUIDE_COLORS.binding} />
+          <Rect {...guides.trim} stroke={GUIDE_COLORS.trim} strokeWidth={px} />
+          <Rect
+            {...guides.safe}
+            stroke={GUIDE_COLORS.safe}
+            strokeWidth={px}
+            dash={[5 * px, 4 * px]}
+          />
+        </Layer>
+        <Layer scaleX={scale} scaleY={scale} listening={mode === "text"}>
+          {model.texts.map((t) => (
+            <TextNode
+              key={t.box.id}
+              text={t}
+              {...props}
+              px={px}
+              selected={props.selectedId === t.box.id && mode === "text"}
+              problem={props.problemIds.has(t.box.id)}
+            />
+          ))}
+        </Layer>
+      </Stage>
+    </div>
+  );
+}
+
+function TextNode({
+  text: t,
+  selected,
+  problem,
+  px,
+  scale,
+  model,
+  fontFor,
+  onSelect,
+  dispatch,
+}: CoverCanvasProps & {
+  text: ModelText;
+  selected: boolean;
+  problem: boolean;
+  px: number;
+}) {
+  const { box, layout } = t;
+  const groupRef = useRef<Konva.Group>(null);
+  const font = fontFor(box.fontId);
+  const height =
+    layout?.box.height ??
+    (font ? textBoxHeight(box, font) : box.fontSize * 1.3);
+
+  // Posição absoluta (px) → mm, presa na área segura.
+  const bound = (pos: Konva.Vector2d): Konva.Vector2d => {
+    const c = clampTextBox(
+      { ...box, x: pos.x / scale, y: pos.y / scale },
+      height,
+      model.geometry,
+    );
+    return { x: c.x * scale, y: c.y * scale };
+  };
+
+  const handleR = 9 * px;
+  const select = () => onSelect(box.id);
+
+  return (
+    <Group
+      ref={groupRef}
+      name="text-box"
+      id={`text-${box.id}`}
+      x={box.x}
+      y={box.y}
+      draggable
+      dragBoundFunc={bound}
+      onMouseDown={select}
+      onTouchStart={select}
+      onDragEnd={(e) => {
+        const g = groupRef.current;
+        if (!g || e.target.name() !== "text-box") return;
+        dispatch({ type: "move", id: box.id, x: g.x(), y: g.y() });
+      }}
+    >
+      {/* Área de toque da caixa inteira */}
+      <Rect
+        x={0}
+        y={0}
+        width={box.width}
+        height={height}
+        fill="rgba(0,0,0,0)"
+      />
+      {layout ? (
+        // Mesmo recorte do PDF: tarja e texto só dentro da área segura.
+        <Group
+          x={-box.x}
+          y={-box.y}
+          listening={false}
+          clipX={model.geometry.safeBox.x}
+          clipY={model.geometry.safeBox.y}
+          clipWidth={model.geometry.safeBox.width}
+          clipHeight={model.geometry.safeBox.height}
+        >
+          {t.platePath && box.plate ? (
+            <Path
+              data={t.platePath}
+              fill={box.plate.colorHex}
+              opacity={Math.min(1, Math.max(0, box.plate.opacity))}
+              perfectDrawEnabled={false}
+            />
+          ) : null}
+          <Path
+            data={layout.path}
+            fill={box.colorHex}
+            perfectDrawEnabled={false}
+          />
+        </Group>
+      ) : (
+        <Rect
+          x={0}
+          y={height * 0.2}
+          width={box.width}
+          height={height * 0.6}
+          cornerRadius={height * 0.3}
+          fill="rgba(255,255,255,0.6)"
+          listening={false}
+        />
+      )}
+      {selected || problem ? (
+        <Rect
+          x={0}
+          y={0}
+          width={box.width}
+          height={height}
+          stroke={problem ? "#f59e0b" : SELECT_COLOR}
+          strokeWidth={(selected ? 1.5 : 1) * px}
+          dash={selected ? [6 * px, 4 * px] : undefined}
+          listening={false}
+          cornerRadius={2 * px}
+        />
+      ) : null}
+      {selected
+        ? (["left", "right"] as const).map((edge) => (
+            <Circle
+              key={edge}
+              name={`handle-${edge}`}
+              x={edge === "left" ? 0 : box.width}
+              y={height / 2}
+              radius={handleR}
+              fill="#ffffff"
+              stroke={SELECT_COLOR}
+              strokeWidth={2 * px}
+              hitStrokeWidth={22 * px}
+              shadowColor="rgba(0,0,0,0.25)"
+              shadowBlur={4 * px}
+              draggable
+              // A alça não se move sozinha: a largura da caixa (estado) a reposiciona.
+              dragBoundFunc={function (this: Konva.Node) {
+                return this.absolutePosition();
+              }}
+              onDragMove={(e) => {
+                const pointer = e.target.getStage()?.getPointerPosition();
+                if (!pointer) return;
+                dispatch(
+                  { type: "resize", id: box.id, edge, at: pointer.x / scale },
+                  `resize:${box.id}`,
+                );
+              }}
+              onMouseDown={(e) => {
+                e.cancelBubble = true;
+              }}
+              onTouchStart={(e) => {
+                e.cancelBubble = true;
+              }}
+            />
+          ))
+        : null}
+    </Group>
+  );
+}
+
+/** Arrastar (1 dedo/mouse) move o fundo; pinça (2 dedos) ou roda do mouse dá zoom. */
+function useBackgroundGesture(props: CoverCanvasProps) {
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const start = useRef<{
+    adjust: BackgroundAdjust;
+    cx: number;
+    cy: number;
+    dist: number;
+  } | null>(null);
+  const active = props.mode === "background" && props.backgroundAdjust;
+
+  const snapshot = () => {
+    const pts = [...pointers.current.values()];
+    const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+    const cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+    const [a, b] = pts;
+    const dist = a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    return { cx, cy, dist };
+  };
+  const restart = () => {
+    if (!props.backgroundAdjust || pointers.current.size === 0) {
+      start.current = null;
+      return;
+    }
+    start.current = { adjust: props.backgroundAdjust, ...snapshot() };
+  };
+
+  return {
+    onPointerDown(e: PointerEvent<HTMLDivElement>) {
+      if (!active) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      restart();
+    },
+    onPointerMove(e: PointerEvent<HTMLDivElement>) {
+      if (!active || !pointers.current.has(e.pointerId) || !start.current)
+        return;
+      pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const now = snapshot();
+      const s = start.current;
+      const zoom =
+        s.dist > 0 && now.dist > 0
+          ? s.adjust.zoom * (now.dist / s.dist)
+          : s.adjust.zoom;
+      props.dispatch(
+        {
+          type: "background-adjust",
+          adjust: {
+            zoom,
+            offsetX: s.adjust.offsetX + (now.cx - s.cx) / props.scale,
+            offsetY: s.adjust.offsetY + (now.cy - s.cy) / props.scale,
+          },
+        },
+        "background",
+      );
+    },
+    onPointerUp(e: PointerEvent<HTMLDivElement>) {
+      pointers.current.delete(e.pointerId);
+      restart();
+    },
+    onWheel(e: WheelEvent<HTMLDivElement>) {
+      if (!active || !props.backgroundAdjust) return;
+      const a = props.backgroundAdjust;
+      props.dispatch(
+        {
+          type: "background-adjust",
+          adjust: { ...a, zoom: a.zoom * Math.exp(-e.deltaY * 0.0015) },
+        },
+        "background",
+      );
+    },
+  };
+}

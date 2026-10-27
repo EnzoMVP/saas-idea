@@ -15,6 +15,7 @@
     "db:generate": "pnpm --filter @capaki/db generate",
     "db:migrate": "pnpm --filter @capaki/db migrate",
     "db:seed": "pnpm --filter @capaki/db seed",
+    "db:seed-fonts": "pnpm --filter @capaki/db seed-fonts",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down"
   },
