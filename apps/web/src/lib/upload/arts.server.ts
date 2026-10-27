@@ -18,7 +18,7 @@ import {
   MAX_ZIP_BYTES,
 } from "@capaki/db/upload-rules";
 import { enqueue } from "@capaki/queue";
-import { bucket, keys, s3, signedPutUrl } from "@capaki/storage";
+import { bucket, keys, s3, s3Presigner, signedPutUrl } from "@capaki/storage";
 import { and, eq, inArray } from "drizzle-orm";
 import type { z } from "zod";
 import { HttpError } from "./http";
@@ -360,11 +360,15 @@ export async function signZipRequest(
       );
     const url = isCreate
       ? await getSignedUrl(
-          s3(),
+          s3Presigner(),
           new CreateMultipartUploadCommand({ Bucket, Key }),
           opts,
         )
-      : await getSignedUrl(s3(), new PutObjectCommand({ Bucket, Key }), opts);
+      : await getSignedUrl(
+          s3Presigner(),
+          new PutObjectCommand({ Bucket, Key }),
+          opts,
+        );
     return { url, key: zipKey };
   }
   if (!uploadId) throw new HttpError(400, "invalid_input", "uploadId ausente.");
@@ -374,7 +378,7 @@ export async function signZipRequest(
         throw new HttpError(400, "invalid_input", "partNumber ausente.");
       return {
         url: await getSignedUrl(
-          s3(),
+          s3Presigner(),
           new UploadPartCommand({
             Bucket,
             Key,
@@ -387,7 +391,7 @@ export async function signZipRequest(
     case "GET":
       return {
         url: await getSignedUrl(
-          s3(),
+          s3Presigner(),
           new ListPartsCommand({ Bucket, Key, UploadId: uploadId }),
           opts,
         ),
@@ -395,7 +399,7 @@ export async function signZipRequest(
     case "POST":
       return {
         url: await getSignedUrl(
-          s3(),
+          s3Presigner(),
           new CompleteMultipartUploadCommand({
             Bucket,
             Key,
@@ -407,7 +411,7 @@ export async function signZipRequest(
     case "DELETE":
       return {
         url: await getSignedUrl(
-          s3(),
+          s3Presigner(),
           new AbortMultipartUploadCommand({ Bucket, Key, UploadId: uploadId }),
           opts,
         ),

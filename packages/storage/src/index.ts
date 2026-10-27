@@ -21,15 +21,16 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 export * from "./keys";
 
 let client: S3Client | undefined;
+let presigner: S3Client | undefined;
 
 export function bucket(): string {
   return process.env.S3_BUCKET ?? "capaki-dev";
 }
 
-export function s3(): S3Client {
-  client ??= new S3Client({
+function createClient(endpoint: string): S3Client {
+  return new S3Client({
     region: process.env.S3_REGION ?? "auto",
-    endpoint: process.env.S3_ENDPOINT ?? "http://localhost:8333",
+    endpoint,
     forcePathStyle: true,
     // URLs assinadas não podem carregar checksum do corpo (o navegador envia outro corpo). Exigência do R2 também.
     requestChecksumCalculation: "WHEN_REQUIRED",
@@ -39,7 +40,25 @@ export function s3(): S3Client {
       secretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? "devsecret123",
     },
   });
+}
+
+const serverEndpoint = () => process.env.S3_ENDPOINT ?? "http://localhost:8333";
+
+export function s3(): S3Client {
+  client ??= createClient(serverEndpoint());
   return client;
+}
+
+/**
+ * Cliente usado só para assinar URLs que o NAVEGADOR acessa. Igual ao `s3()`, a menos que
+ * S3_PUBLIC_ENDPOINT esteja definido: útil quando o servidor fala com o armazenamento por um endereço
+ * interno que o navegador não alcança (demo por túnel, compose com nome de serviço). Vazio no R2.
+ */
+export function s3Presigner(): S3Client {
+  const publicEndpoint = process.env.S3_PUBLIC_ENDPOINT;
+  if (!publicEndpoint) return s3();
+  presigner ??= createClient(publicEndpoint);
+  return presigner;
 }
 
 /** Cria o bucket de desenvolvimento se não existir (no R2 o bucket é criado no painel). */
@@ -131,7 +150,7 @@ export function signedGetUrl(
   downloadName?: string,
 ): Promise<string> {
   return getSignedUrl(
-    s3(),
+    s3Presigner(),
     new GetObjectCommand({
       Bucket: bucket(),
       Key: key,
@@ -150,7 +169,7 @@ export function signedPutUrl(
   expiresInSeconds = 900,
 ): Promise<string> {
   return getSignedUrl(
-    s3(),
+    s3Presigner(),
     new PutObjectCommand({
       Bucket: bucket(),
       Key: key,
@@ -184,7 +203,7 @@ export function signedUploadPartUrl(
   expiresInSeconds = 3600,
 ): Promise<string> {
   return getSignedUrl(
-    s3(),
+    s3Presigner(),
     new UploadPartCommand({
       Bucket: bucket(),
       Key: key,
