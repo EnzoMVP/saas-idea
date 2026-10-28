@@ -231,13 +231,14 @@ envio ──► aguardando_creditos ──(recarga, FIFO)──► aguardando_ap
 
 ### 5.4 Pacotes
 
-| Pacote | Preço  | Por produto |
-| ------ | ------ | ----------- |
-| 30     | R$ 60  | R$ 2,00     |
-| 60     | R$ 90  | R$ 1,50     |
-| 100 ⭐ | R$ 99  | R$ 0,99     |
-| 300    | R$ 249 | R$ 0,83     |
-| 1.000  | R$ 690 | R$ 0,69     |
+| Pacote     | Créditos | Preço     | Por produto | Economia |
+| ---------- | -------- | --------- | ----------- | -------- |
+| Inicial    | 30       | R$ 89,90  | R$ 3,00     | —        |
+| Popular ⭐ | 100      | R$ 199,00 | R$ 1,99     | 34%      |
+| Escala     | 400      | R$ 599,00 | R$ 1,50     | 50%      |
+
+- Economia = desconto no preço por produto em relação ao Inicial, arredondado (`packDiscountPercent`).
+  O Popular é o pacote em destaque.
 - Créditos **não expiram**.
 - Pagamento via **Mercado Pago Checkout Pro** (Pix + cartão), conta no CPF. Créditos liberados
   automaticamente pelo webhook. A plataforma nunca toca em dados de cartão. Sem boleto.

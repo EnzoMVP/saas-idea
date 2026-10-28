@@ -42,17 +42,23 @@ export type CreditEntryKind = (typeof CREDIT_ENTRY_KINDS)[number];
 
 export interface CreditPack {
   key: string;
+  /** Nome exibido (Inicial, Popular, Escala). */
+  name: string;
   credits: number;
   priceCents: number;
   highlighted?: boolean;
 }
 
 export const CREDIT_PACKS: CreditPack[] = [
-  { key: "p30", credits: 30, priceCents: 6000 },
-  { key: "p60", credits: 60, priceCents: 9000 },
-  { key: "p100", credits: 100, priceCents: 9900, highlighted: true },
-  { key: "p300", credits: 300, priceCents: 24900 },
-  { key: "p1000", credits: 1000, priceCents: 69000 },
+  { key: "p30", name: "Inicial", credits: 30, priceCents: 8990 },
+  {
+    key: "p100",
+    name: "Popular",
+    credits: 100,
+    priceCents: 19900,
+    highlighted: true,
+  },
+  { key: "p400", name: "Escala", credits: 400, priceCents: 59900 },
 ];
 
 /** Créditos de um pedido: 1 por item (configuração única), independente da quantidade. */
@@ -82,6 +88,7 @@ export const RESERVED_SLUGS = [
   "ajuda",
   "suporte",
   "precos",
+  "escolher-pacote",
   "planos",
   "blog",
   "static",

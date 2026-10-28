@@ -31,6 +31,21 @@ export function packUnitPriceCents(pack: CreditPack): number {
   return pack.priceCents / pack.credits;
 }
 
+/**
+ * Economia por produto de um pacote em relação ao menor pacote, em % inteiro arredondado
+ * (Popular 34%, Escala 50%). O menor pacote dá 0.
+ */
+export function packDiscountPercent(
+  pack: CreditPack,
+  packs: readonly CreditPack[] = CREDIT_PACKS,
+): number {
+  const smallest = [...packs].sort((a, b) => a.credits - b.credits)[0];
+  if (!smallest) return 0;
+  const base = packUnitPriceCents(smallest);
+  if (base <= 0) return 0;
+  return Math.max(0, Math.round((1 - packUnitPriceCents(pack) / base) * 100));
+}
+
 function sanitize(value: number): number {
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
@@ -40,7 +55,7 @@ function sanitize(value: number): number {
  * pacotes que cobrem o mês inteiro (créditos ≥ produtos/mês). Se nenhum cobre, o maior pacote.
  *
  * Por que não "o menor preço por produto entre os que cobrem": como o preço unitário cai com o
- * tamanho do pacote, essa regra recomendaria sempre o pacote de 1.000 — R$ 690 para quem faz 10
+ * tamanho do pacote, essa regra recomendaria sempre o maior pacote — R$ 599 para quem faz 10
  * produtos por mês. Ver relatório da área landing/admin.
  */
 export function recommendPack(
