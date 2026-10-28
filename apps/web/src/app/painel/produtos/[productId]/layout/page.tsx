@@ -73,6 +73,20 @@ export default async function ProductLayoutPage({
           {product.name}. Até {MAX_TEXT_BOXES} caixas de texto.
         </p>
       </header>
+      <div className="rounded-2xl border border-amber-300/70 bg-amber-50 p-4 text-sm text-amber-950">
+        <p className="font-semibold">A cliente só troca as palavras</p>
+        <p className="mt-1">
+          Nos modelos prontos, ela muda só o texto destas caixas (ex.: “Seu nome
+          aqui” vira “Ana Clara”). Fonte, cor, tamanho e lugar ficam como você
+          deixar, e ela não adiciona nem apaga caixas.{" "}
+          <Link
+            href="/painel/loja/fontes"
+            className="font-medium underline underline-offset-4"
+          >
+            Quer outra fonte?
+          </Link>
+        </p>
+      </div>
       {size ? (
         <>
           <p className="text-sm text-muted-foreground">

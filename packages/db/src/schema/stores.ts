@@ -16,9 +16,13 @@ import { createdAt, id, storeId, tenantPolicy, updatedAt } from "./_shared";
 
 export interface OnboardingState {
   storeDone: boolean;
+  materialsDone: boolean;
   productDone: boolean;
-  optionsDone: boolean;
+  /** Antigo (etapa de opções saiu do guia: as opções vêm dos materiais). Só leitura de dados velhos. */
+  optionsDone?: boolean;
   coversDone: boolean;
+  layoutDone: boolean;
+  fontsDone: boolean;
   testSheetDone: boolean;
   publishedDone: boolean;
 }

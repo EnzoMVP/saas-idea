@@ -28,10 +28,10 @@ test("materiais e produto a partir deles", async ({ page }) => {
   await page.getByRole("button", { name: "Criar minha loja" }).click();
   await expect(page.getByText("criada em")).toBeVisible();
 
-  // Sem materiais, o novo produto sugere cadastrá-los.
+  // Sem materiais, não dá para criar produto: a tela manda cadastrá-los.
   await page.goto("/painel/produtos/novo");
   await expect(
-    page.getByText("Dica: cadastre seus materiais primeiro"),
+    page.getByText("Cadastre seus materiais primeiro"),
   ).toBeVisible();
 
   await page.goto("/painel/produtos");

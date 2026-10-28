@@ -4,10 +4,10 @@ import { getSystemDb, schema, withStore } from "@capaki/db";
 import type { OnboardingState } from "@capaki/db/schema";
 import type { OrderStatus } from "@capaki/domain";
 import { signedGetUrl } from "@capaki/storage";
-import { count, eq, inArray } from "drizzle-orm";
+import { count, eq, inArray, sql } from "drizzle-orm";
 import { cache } from "react";
 import type { Store } from "@/lib/auth/session";
-import { mergeOnboarding } from "./onboarding";
+import { mergeOnboarding, NO_FACTS } from "./onboarding";
 
 export type { OnboardingState };
 
@@ -19,19 +19,28 @@ export const getOnboardingState = cache(
         .select({ n: count() })
         .from(schema.products)
         .where(eq(schema.products.storeId, store.id));
-      const [groups] = await tx
+      const [layouts] = await tx
         .select({ n: count() })
-        .from(schema.optionGroups)
-        .where(eq(schema.optionGroups.storeId, store.id));
+        .from(schema.products)
+        .where(
+          sql`${schema.products.storeId} = ${store.id} and jsonb_array_length(${schema.products.defaultTextLayout}) > 0`,
+        );
+      const kinds = await tx
+        .selectDistinct({ kind: schema.materials.kind })
+        .from(schema.materials)
+        .where(eq(schema.materials.storeId, store.id));
       const [arts] = await tx
         .select({ n: count() })
         .from(schema.coverArts)
         .where(eq(schema.coverArts.storeId, store.id));
       return {
         hasStore: true,
+        hasMaterials:
+          kinds.some((k) => k.kind === "size") &&
+          kinds.some((k) => k.kind === "cover_type"),
         hasProduct: (products?.n ?? 0) > 0,
-        hasOptions: (groups?.n ?? 0) > 0,
         hasCovers: (arts?.n ?? 0) > 0,
+        hasLayout: (layouts?.n ?? 0) > 0,
       };
     });
     return mergeOnboarding(store.onboarding, facts);
@@ -49,10 +58,8 @@ export async function markOnboarding(
       .from(schema.stores)
       .where(eq(schema.stores.id, storeId));
     const merged = mergeOnboarding(row?.onboarding, {
+      ...NO_FACTS,
       hasStore: true,
-      hasProduct: false,
-      hasOptions: false,
-      hasCovers: false,
     });
     await tx
       .update(schema.stores)

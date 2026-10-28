@@ -147,6 +147,9 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 2. Escolhe entre **Explorar modelos prontos** (customizáveis) ou **Faça você mesmo**.
 3. **Modelos prontos**: catálogo da vendedora por **temas**, com **destaques** do produto no topo.
    Cada modelo abre com textos já posicionados; selo/botão "Personalizar".
+   No modelo pronto a cliente **só troca as palavras** das caixas da vendedora: não adiciona nem apaga caixas,
+   não muda fonte, cor, tamanho, tarja, posição nem o enquadramento da capa (o servidor valida: mesmas caixas,
+   estilo da vendedora).
 4. **Faça você mesmo**: a cliente sobe **a própria imagem como fundo** (substitui a capa da vendedora),
    ajusta zoom/enquadramento e adiciona textos.
 5. Escolhe **tamanho** e **opções** (arame, contracapa, miolo, calendário, ...). Padrões da vendedora pré-selecionados.
@@ -159,7 +162,8 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 
 ### 4.3 Editor de capa
 
-- Até **5 caixas de texto** por capa. Cada uma: texto, fonte, cor, tamanho, posição (arrastar), alinhamento,
+- Até **5 caixas de texto** por capa (todas as ferramentas valem no "Faça você mesmo" e no painel; no modelo
+  pronto, só o texto — §4.2). Cada uma: texto, fonte, cor, tamanho, posição (arrastar), alinhamento,
   **tarja** opcional (com/sem, cor, opacidade, cantos arredondados).
 - Caixa presa à área segura (arrastar e redimensionar respeitam o limite).
 - Texto longo: fonte reduz sozinha até um mínimo legível; abaixo disso, aviso e não deixa extrapolar.
@@ -259,15 +263,21 @@ envio ──► aguardando_creditos ──(recarga, FIFO)──► aguardando_ap
 - Painel funciona completo no **celular e no computador**, desenhado primeiro para o celular.
   Instalável na tela inicial (PWA).
 
-### 6.2 Primeiro uso guiado (pode pular etapas; barra "Sua loja está 4/6 pronta")
+### 6.2 Primeiro uso guiado (tutorial de ponta a ponta; pode pular etapas; barra "Sua loja está 4/8 pronta")
+
+No topo, "Como a sua loja funciona" (aberto no primeiro acesso): materiais → produtos → capas e modelos prontos →
+a cliente personaliza (só os textos) → a vendedora recebe o arquivo pronto. Cada etapa explica a regra que importa.
 
 1. Loja: nome, link (`slug`), foto de perfil, banner, WhatsApp.
-2. Primeiro produto a partir de um preset de gabarito; medidas preenchidas; só confirma e põe preço.
-   Medidas em "ajustes avançados".
-3. Opções do produto com sugestões editáveis.
-4. Subir capas e organizar em temas.
-5. Folha de teste de impressão (§3.6).
-6. Loja no ar: copiar link, compartilhar no WhatsApp, copiar para a bio do Instagram.
+2. **Materiais** (§6.4.1). Aviso: produtos só podem ser montados com os materiais cadastrados (mínimo: um tamanho e
+   um tipo de capa). Feita quando existem os dois.
+3. **Primeiro produto** montado com os materiais (sem materiais, manda voltar à etapa 2).
+4. Capas e temas.
+5. **Modelos prontos**: exemplo visual "Seu nome aqui" → "Ana Clara"; aviso de que a cliente só troca as palavras
+   (§4.2) e que existe o "Faça você mesmo"; botão para o layout de textos do produto. Feita quando há layout.
+6. **Fontes** (§6.7): a plataforma já traz as mais usadas; adicionar as próprias é opcional.
+7. Folha de teste de impressão (§3.6).
+8. Loja no ar: copiar link, compartilhar; resumo de como chega um pedido (crédito, WhatsApp).
 
 ### 6.3 Slug da loja
 
@@ -304,7 +314,8 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
     escolhidas viram o grupo `wire`, cada item com o desenho 3D do arame.
   - Envelope, marca-página e elástico viram grupos `envelope`, `bookmark`, `elastic` (cor no 3D);
     os miolos viram um grupo "Miolo".
-  Contracapa e calendário continuam vindo das sugestões. Sem materiais, vale o fluxo com preset (§6.2).
+  Contracapa e calendário continuam vindo das sugestões. **Sem materiais não se cria produto**: a tela manda
+  cadastrar pelo menos um tamanho e um tipo de capa.
 - O produto guarda uma **cópia**: editar ou apagar um material não muda produtos já criados.
 
 ### 6.5 Biblioteca de capas
@@ -332,6 +343,7 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 - Só da vendedora (sem modelos da plataforma no MVP).
 - Cada capa vira modelo automaticamente com o **layout padrão do produto** (ex.: "Seu nome", "2027").
 - A vendedora ajusta o layout de um modelo específico quando precisar, usando o mesmo editor da cliente.
+- **A cliente só troca o texto** das caixas do modelo (§4.2). O painel do layout avisa isso.
 
 ### 6.7 Fontes
 
@@ -339,6 +351,7 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
   divertidas/infantis, elegantes, modernas).
 - A vendedora adiciona qualquer fonte do Google Fonts pelo nome ou **sobe .ttf/.otf** (verificação de glifos
   `ãâáàçéêíóôõú` e maiúsculas; caixa de confirmação de licença). Fonte enviada é **privada da loja**.
+- Tela "Fontes" (Minha loja → Fontes, e etapa 6 do primeiro uso) deixa claro que as fontes comuns já vêm prontas.
 
 ### 6.8 Pedidos
 

@@ -5,7 +5,10 @@ import {
   EMPTY_ONBOARDING,
   firstPendingStep,
   isOnboardingComplete,
+  LAST_STEP,
   mergeOnboarding,
+  NO_FACTS,
+  ONBOARDING_STEPS,
   onboardingDoneCount,
   resolveStep,
 } from "./onboarding";
@@ -136,45 +139,68 @@ describe("money", () => {
 });
 
 describe("onboarding", () => {
-  const facts = {
-    hasStore: false,
-    hasProduct: false,
-    hasOptions: false,
-    hasCovers: false,
-  };
+  it("segue a ordem da plataforma: loja, materiais, produto, capas, modelos prontos, fontes...", () => {
+    expect(ONBOARDING_STEPS.map((s) => s.key)).toEqual([
+      "storeDone",
+      "materialsDone",
+      "productDone",
+      "coversDone",
+      "layoutDone",
+      "fontsDone",
+      "testSheetDone",
+      "publishedDone",
+    ]);
+    expect(ONBOARDING_STEPS.map((s) => s.number)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8,
+    ]);
+  });
   it("soma o que foi salvo com o que já existe na loja", () => {
     const state = mergeOnboarding(
       { ...EMPTY_ONBOARDING, testSheetDone: true },
-      { ...facts, hasStore: true, hasProduct: true },
+      { ...NO_FACTS, hasStore: true, hasMaterials: true, hasProduct: true },
     );
     expect(state.storeDone).toBe(true);
+    expect(state.materialsDone).toBe(true);
     expect(state.productDone).toBe(true);
     expect(state.testSheetDone).toBe(true);
-    expect(onboardingDoneCount(state)).toBe(3);
+    expect(onboardingDoneCount(state)).toBe(4);
     expect(isOnboardingComplete(state)).toBe(false);
-    expect(firstPendingStep(state)).toBe(3);
+    expect(firstPendingStep(state)).toBe(4);
   });
-  it("sem loja, sempre começa na etapa 1", () => {
-    const state = mergeOnboarding(null, facts);
-    expect(resolveStep("4", state)).toBe(1);
-  });
-  it("com loja, respeita o passo pedido e corrige valores inválidos", () => {
-    const state = mergeOnboarding(null, { ...facts, hasStore: true });
-    expect(resolveStep("4", state)).toBe(4);
-    expect(resolveStep("9", state)).toBe(2);
-    expect(resolveStep(undefined, state)).toBe(2);
-  });
-  it("completo", () => {
-    const all = {
+  it("progresso salvo no formato antigo (sem as etapas novas) continua valendo", () => {
+    const old = {
       storeDone: true,
       productDone: true,
       optionsDone: true,
       coversDone: true,
-      testSheetDone: true,
-      publishedDone: true,
+      testSheetDone: false,
+      publishedDone: false,
     };
+    const state = mergeOnboarding(old, { ...NO_FACTS, hasStore: true });
+    expect(state.materialsDone).toBe(false);
+    expect(state.coversDone).toBe(true);
+    expect(firstPendingStep(state)).toBe(2);
+  });
+  it("modelos prontos com textos contam como etapa feita", () => {
+    const state = mergeOnboarding(null, { ...NO_FACTS, hasLayout: true });
+    expect(state.layoutDone).toBe(true);
+  });
+  it("sem loja, sempre começa na etapa 1", () => {
+    const state = mergeOnboarding(null, NO_FACTS);
+    expect(resolveStep("4", state)).toBe(1);
+  });
+  it("com loja, respeita o passo pedido e corrige valores inválidos", () => {
+    const state = mergeOnboarding(null, { ...NO_FACTS, hasStore: true });
+    expect(resolveStep("8", state)).toBe(8);
+    expect(resolveStep("9", state)).toBe(2);
+    expect(resolveStep(undefined, state)).toBe(2);
+  });
+  it("completo", () => {
+    const all = Object.fromEntries(
+      Object.keys(EMPTY_ONBOARDING).map((k) => [k, true]),
+    ) as unknown as typeof EMPTY_ONBOARDING;
     expect(isOnboardingComplete(all)).toBe(true);
-    expect(firstPendingStep(all)).toBe(6);
+    expect(firstPendingStep(all)).toBe(LAST_STEP);
   });
 });
 

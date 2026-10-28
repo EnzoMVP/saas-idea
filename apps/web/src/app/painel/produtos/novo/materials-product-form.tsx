@@ -126,7 +126,14 @@ function ColorChip({
   );
 }
 
-export function MaterialsProductForm({ materials }: { materials: Material[] }) {
+export function MaterialsProductForm({
+  materials,
+  nextHref,
+}: {
+  materials: Material[];
+  /** Para onde ir depois de criar (padrão: a página do produto). */
+  nextHref?: string;
+}) {
   const router = useRouter();
   const sizes = materials.filter((m) => m.kind === "size");
   const covers = materials.filter((m) => m.kind === "cover_type");
@@ -245,7 +252,7 @@ export function MaterialsProductForm({ materials }: { materials: Material[] }) {
       return;
     }
     toast.success("Produto criado!");
-    router.push(`/painel/produtos/${result.productId}`);
+    router.push(nextHref ?? `/painel/produtos/${result.productId}`);
   }
 
   return (

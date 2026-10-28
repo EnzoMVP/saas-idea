@@ -189,44 +189,6 @@ async function insertProduct(
   return { ok: true, productId: product.id };
 }
 
-export async function createProduct(input: {
-  details: ProductDetailsInput;
-  size: SizeInput;
-  /** Grupos sugeridos (arame, contracapa...) criados junto. */
-  groups?: unknown;
-}): Promise<ActionResult<{ productId: string }>> {
-  const { store } = await requireSeller();
-  const details = productDetailsSchema.safeParse(input.details);
-  if (!details.success) return fail(firstIssue(details.error));
-  const size = prepareSize(input.size);
-  if (!size.ok) return size;
-  const groups = input.groups
-    ? suggestedGroupsSchema.safeParse(input.groups)
-    : null;
-  if (groups && !groups.success) return fail(firstIssue(groups.error));
-
-  const result = await withStore(store.id, (tx) =>
-    insertProduct(
-      tx,
-      store.id,
-      details.data,
-      [size.size],
-      groups?.success ? groups.data : [],
-    ),
-  );
-  if (result.ok) {
-    await markOnboarding(store.id, {
-      productDone: true,
-      ...(groups?.success && groups.data.length > 0
-        ? { optionsDone: true }
-        : {}),
-    });
-    await afterCatalogChange(store.id);
-    refresh();
-  }
-  return result;
-}
-
 /** Produto montado a partir dos materiais da vendedora (spec §6.4.1). */
 export async function createProductFromMaterials(input: {
   details: ProductDetailsInput;
