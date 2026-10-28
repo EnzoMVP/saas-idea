@@ -95,6 +95,7 @@ export function CoverEditor({
   fonts,
   images,
   mode: editorMode,
+  textOnly = false,
   allowBackgroundUpload = false,
   onUploadBackground,
   onWarningsChange,
@@ -242,14 +243,18 @@ export function CoverEditor({
       } else if (mod && e.key.toLowerCase() === "y") {
         e.preventDefault();
         doRedo();
-      } else if ((e.key === "Delete" || e.key === "Backspace") && selectedId) {
+      } else if (
+        (e.key === "Delete" || e.key === "Backspace") &&
+        selectedId &&
+        !textOnly
+      ) {
         e.preventDefault();
         dispatch({ type: "remove", id: selectedId });
       } else if (e.key === "Escape") setSelectedId(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [doUndo, doRedo, dispatch, selectedId]);
+  }, [doUndo, doRedo, dispatch, selectedId, textOnly]);
 
   // ── ações ────────────────────────────────────────────────────────────────
   const visibleFonts = fonts.filter((f) => !f.hidden);
@@ -338,6 +343,7 @@ export function CoverEditor({
         className="flex w-full flex-col gap-3 @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_340px] @3xl:items-start @3xl:gap-5"
         data-testid="cover-editor"
         data-mode={editorMode}
+        data-text-only={textOnly || undefined}
       >
         <div className="flex min-w-0 flex-col items-center gap-2">
           <div ref={wrapRef} className="relative w-full">
@@ -362,6 +368,7 @@ export function CoverEditor({
                     if (id) setMode("text");
                   }}
                   dispatch={dispatch}
+                  locked={textOnly}
                   mode={mode}
                   backgroundAdjust={adjust}
                   problemIds={problemIds}
@@ -448,6 +455,7 @@ export function CoverEditor({
               box={selected}
               fonts={fonts}
               blocked={blocked}
+              textOnly={textOnly}
               onPatch={patchSelected}
               onDelete={() => dispatch({ type: "remove", id: selected.id })}
               onDone={() => setSelectedId(null)}
@@ -459,8 +467,8 @@ export function CoverEditor({
                 setMode("text");
                 setSelectedId(id);
               }}
-              onAdd={addText}
-              canAdjust={adjust !== null}
+              onAdd={textOnly ? null : addText}
+              canAdjust={adjust !== null && !textOnly}
               onAdjust={() => {
                 setSelectedId(null);
                 setMode("background");
@@ -486,7 +494,8 @@ function Overview({
 }: {
   boxes: TextBox[];
   onSelect: (id: string) => void;
-  onAdd: () => void;
+  /** null = modelo pronto: sem textos novos. */
+  onAdd: (() => void) | null;
   canAdjust: boolean;
   onAdjust: () => void;
   upload: React.ReactNode;
@@ -496,7 +505,9 @@ function Overview({
   return (
     <div className="flex flex-col gap-3" data-testid="editor-overview">
       <p className="text-sm text-muted-foreground">
-        Toque num texto da capa para editar, ou arraste para mudar de lugar.
+        {onAdd
+          ? "Toque num texto da capa para editar, ou arraste para mudar de lugar."
+          : "Toque num texto para escrever o seu. O resto da capa fica como a loja criou."}
       </p>
       {boxes.length > 0 ? (
         <ul className="flex flex-col gap-1.5">
@@ -514,18 +525,20 @@ function Overview({
           ))}
         </ul>
       ) : null}
-      <Button
-        size="lg"
-        className="h-11"
-        onClick={onAdd}
-        disabled={full}
-        data-testid="add-text"
-      >
-        <Plus />
-        {full
-          ? `Máximo de ${MAX_TEXT_BOXES} textos`
-          : `Adicionar texto (${boxes.length}/${MAX_TEXT_BOXES})`}
-      </Button>
+      {onAdd ? (
+        <Button
+          size="lg"
+          className="h-11"
+          onClick={onAdd}
+          disabled={full}
+          data-testid="add-text"
+        >
+          <Plus />
+          {full
+            ? `Máximo de ${MAX_TEXT_BOXES} textos`
+            : `Adicionar texto (${boxes.length}/${MAX_TEXT_BOXES})`}
+        </Button>
+      ) : null}
       {canAdjust ? (
         <Button
           variant="outline"

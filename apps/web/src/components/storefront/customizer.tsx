@@ -362,6 +362,7 @@ export function Customizer({
       fonts={data.fonts}
       images={images}
       mode="customer"
+      textOnly={mode === "ready_design"}
       allowBackgroundUpload={mode === "diy"}
       onUploadBackground={onUpload}
       onWarningsChange={onWarnings}

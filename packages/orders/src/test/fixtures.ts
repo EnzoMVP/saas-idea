@@ -70,7 +70,13 @@ export async function createTestStore(
   const storeId = store.id;
   const [product] = await db
     .insert(schema.products)
-    .values({ storeId, name: "Agenda 2027", kind: "agenda" })
+    .values({
+      storeId,
+      name: "Agenda 2027",
+      kind: "agenda",
+      // Layout padrão = as caixas de artDesign (a cliente só troca o texto).
+      defaultTextLayout: artDesign("layout").textBoxes,
+    })
     .returning();
   if (!product) throw new Error("produto");
   const spec = {

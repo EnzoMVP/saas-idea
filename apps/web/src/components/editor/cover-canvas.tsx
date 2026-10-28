@@ -40,6 +40,8 @@ export interface CoverCanvasProps {
   onSelect: (id: string | null) => void;
   dispatch: (action: EditAction, historyKey?: string | null) => void;
   mode: "text" | "background";
+  /** Modelo pronto: caixas não se movem nem mudam de largura (só seleciona para trocar o texto). */
+  locked?: boolean;
   /** Ajuste atual do fundo (modo "background"). */
   backgroundAdjust: BackgroundAdjust | null;
   problemIds: Set<string>;
@@ -138,6 +140,7 @@ function TextNode({
   fontFor,
   onSelect,
   dispatch,
+  locked = false,
 }: CoverCanvasProps & {
   text: ModelText;
   selected: boolean;
@@ -171,7 +174,7 @@ function TextNode({
       id={`text-${box.id}`}
       x={box.x}
       y={box.y}
-      draggable
+      draggable={!locked}
       dragBoundFunc={bound}
       onMouseDown={select}
       onTouchStart={select}
@@ -238,7 +241,7 @@ function TextNode({
           cornerRadius={2 * px}
         />
       ) : null}
-      {selected
+      {selected && !locked
         ? (["left", "right"] as const).map((edge) => (
             <Circle
               key={edge}

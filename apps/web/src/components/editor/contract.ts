@@ -46,6 +46,11 @@ export interface CoverEditorProps {
    * "seller": painel (layout padrão / ajuste de modelo / correção de pedido) — mesmas ferramentas.
    */
   mode: "customer" | "seller";
+  /**
+   * Modelo pronto na loja (§6.6): a cliente só troca o texto das caixas da vendedora
+   * (sem adicionar, apagar, mover, mudar fonte/cor/tamanho nem ajustar a capa).
+   */
+  textOnly?: boolean;
   /** "Faça você mesmo": permite enviar a própria imagem como fundo. */
   allowBackgroundUpload?: boolean;
   /** Recebe o arquivo escolhido e devolve a referência após o upload/processamento. */
