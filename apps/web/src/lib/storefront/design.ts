@@ -1,4 +1,6 @@
 // Montagem da capa inicial e efeitos das opções sobre a capa (puro; usado pela tela de personalização).
+
+import type { WireSpec } from "@capaki/db/schema";
 import {
   type BackCover,
   type BackgroundAdjust,
@@ -8,6 +10,7 @@ import {
   pieceSize,
   type TextBox,
 } from "@capaki/print-engine";
+import type { Accessories3D } from "@/components/editor/contract";
 import type { OptionGroupView, OptionView } from "./types";
 
 /** Fundo neutro do "faça você mesmo" enquanto a cliente não envia a imagem. */
@@ -112,6 +115,28 @@ export function wireColorFor(
   return (
     selectedOption(groups, optionIds, "wire")?.colorHex ?? DEFAULT_WIRE_COLOR
   );
+}
+
+/** Tipo e diâmetro do arame escolhido (null = wire-o padrão). */
+export function wireSpecFor(
+  groups: readonly OptionGroupView[],
+  optionIds: Record<string, string>,
+): WireSpec | null {
+  return selectedOption(groups, optionIds, "wire")?.wire ?? null;
+}
+
+/** Cores do envelope canguru, marca-página e elástico escolhidos (só os que o produto tem). */
+export function accessoriesFor(
+  groups: readonly OptionGroupView[],
+  optionIds: Record<string, string>,
+): Accessories3D {
+  const color = (kind: OptionGroupView["kind"]) =>
+    selectedOption(groups, optionIds, kind)?.colorHex ?? null;
+  return {
+    envelopeHex: color("envelope"),
+    bookmarkHex: color("bookmark"),
+    elasticHex: color("elastic"),
+  };
 }
 
 export function spreadImageFor(

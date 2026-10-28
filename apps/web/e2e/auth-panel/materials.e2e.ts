@@ -66,6 +66,14 @@ test("materiais e produto a partir deles", async ({ page }) => {
   await expect(dialog.getByLabel("Nome", { exact: true })).toHaveValue(
     "Arame wire-o",
   );
+  // Medidas do arame: tipo, diâmetro (passo se ajusta) e a área que ocupa na capa.
+  await dialog.getByRole("button", { name: /^Wire-o/ }).click();
+  await dialog.getByRole("button", { name: '7/8"' }).click();
+  await expect(dialog.getByRole("button", { name: "2:1" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await dialog.getByLabel("Área que o arame ocupa na capa").fill("18");
   await dialog.getByRole("button", { name: "Dourado" }).click();
   await dialog.getByRole("button", { name: "Prata" }).click();
   await dialog.getByPlaceholder("Nome da cor").fill("Azul bebê");
@@ -76,7 +84,7 @@ test("materiais e produto a partir deles", async ({ page }) => {
   await shot(page, "02-arame");
   await dialog.getByRole("button", { name: "Adicionar", exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText("3 cores")).toBeVisible();
+  await expect(page.getByText(/ocupa 18 mm · 3 cores/)).toBeVisible();
 
   // Envelope canguru.
   await page.getByRole("button", { name: "Adicionar envelope" }).click();
@@ -119,7 +127,7 @@ test("materiais e produto a partir deles", async ({ page }) => {
   await expect(page.getByText("A5 · Capa dura com dobra")).toBeVisible();
   await expect(page.getByText("A6 mini · Capa mole")).toBeVisible();
   await expect(page.getByText("Arame wire-o")).toBeVisible();
-  await expect(page.getByText("Envelope canguru")).toBeVisible();
+  await expect(page.getByText("Envelope canguru").first()).toBeVisible();
   await expect(page.getByText("Azul bebê")).toBeVisible();
   await expect(page.getByText("Prata")).toHaveCount(0);
   await expect(page.getByText("Pautado", { exact: true })).toBeVisible();

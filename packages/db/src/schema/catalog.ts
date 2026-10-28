@@ -80,12 +80,30 @@ export const productSizes = pgTable(
 ).enableRLS();
 
 export const OPTION_GROUP_KINDS = [
-  "wire", // arame: itens têm cor (3D)
+  "wire", // arame: itens têm cor e tipo/diâmetro (3D)
   "back_cover", // contracapa: itens definem a peça de trás
   "interior", // miolo: itens podem ter imagem de página aberta (3D)
+  "envelope", // envelope canguru: itens têm cor (3D)
+  "bookmark", // marca-página: itens têm cor (3D)
+  "elastic", // elástico: itens têm cor (3D)
   "info", // demais (calendário, tipo de página...): só informativos
 ] as const;
 export type OptionGroupKind = (typeof OPTION_GROUP_KINDS)[number];
+
+/** Grupos cujos itens têm cor (hex) usada no 3D. */
+export const COLOR_GROUP_KINDS = [
+  "wire",
+  "envelope",
+  "bookmark",
+  "elastic",
+] as const satisfies readonly OptionGroupKind[];
+
+/** Desenho do arame no 3D. `pitchPerInch` = furos por polegada (wire-o 3:1 ou 2:1; espiral 4:1). */
+export interface WireSpec {
+  style: "wire_o" | "spiral";
+  diameterMm: number;
+  pitchPerInch: 2 | 3 | 4;
+}
 
 export const optionGroups = pgTable(
   "option_groups",
@@ -114,8 +132,10 @@ export const options = pgTable(
       .references(() => optionGroups.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     photoKey: text("photo_key"),
-    /** Grupo `wire`: cor do arame no 3D. */
+    /** Grupos com cor (arame, envelope, marca-página, elástico): cor no 3D. */
     colorHex: text("color_hex"),
+    /** Grupo `wire`: tipo e diâmetro do arame no 3D (null = wire-o padrão). */
+    wire: jsonb("wire").$type<WireSpec>(),
     /** Grupo `back_cover`: como a contracapa é montada. */
     backCover: jsonb("back_cover").$type<BackCover>(),
     /** Grupo `interior`: imagem de página aberta (página dupla) para o 3D. */
@@ -307,10 +327,10 @@ export const importBatches = pgTable(
 export const MATERIAL_KINDS = [
   "size", // tamanho de capa: medidas (mm)
   "cover_type", // tipo de capa: flexível, dura rente, dura com dobra
-  "wire", // arame: cores viram opção "wire" (3D)
-  "envelope", // envelope canguru: cores viram opção informativa
-  "bookmark", // marca-página: cores viram opção informativa
-  "elastic", // elástico: cores viram opção informativa
+  "wire", // arame: tipo, medidas e cores (3D e área do arame no PDF)
+  "envelope", // envelope canguru: cores (3D)
+  "bookmark", // marca-página: cores (3D)
+  "elastic", // elástico: cores (3D)
   "interior", // miolo: cada material vira um item do grupo "Miolo"
 ] as const;
 export type MaterialKind = (typeof MATERIAL_KINDS)[number];
@@ -318,6 +338,11 @@ export type MaterialKind = (typeof MATERIAL_KINDS)[number];
 export interface MaterialColor {
   name: string;
   hex: string;
+}
+
+/** Arame cadastrado: desenho no 3D + área que ocupa na capa (vira `PrintSpec.bindingZone`). */
+export interface MaterialWire extends WireSpec {
+  bindingZoneMm: number;
 }
 
 /** Medidas de um material `size` (mm); o gabarito completo é montado ao criar o produto. */
@@ -342,6 +367,8 @@ export const materials = pgTable(
     colors: jsonb("colors").$type<MaterialColor[]>().notNull().default([]),
     /** Só `size`. */
     size: jsonb("size").$type<MaterialSize>(),
+    /** Só `wire`. */
+    wire: jsonb("wire").$type<MaterialWire>(),
     /** Só `cover_type`. */
     coverType: text("cover_type", {
       enum: ["flexible", "hard_flush", "hard_wrap"],

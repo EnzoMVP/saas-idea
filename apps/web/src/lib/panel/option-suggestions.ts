@@ -1,7 +1,9 @@
 // Sugestões editáveis de grupos de opções no primeiro uso (spec §6.2 etapa 3, §6.4).
 import type { BackCover } from "@capaki/print-engine";
 
-export type SuggestedGroupKind = "wire" | "back_cover" | "interior" | "info";
+import type { GroupKind } from "./product-input";
+
+export type SuggestedGroupKind = GroupKind;
 
 export interface SuggestedOption {
   name: string;
@@ -21,6 +23,9 @@ export const GROUP_KIND_LABELS: Record<SuggestedGroupKind, string> = {
   wire: "Arame (cor no 3D)",
   back_cover: "Contracapa",
   interior: "Miolo",
+  envelope: "Envelope canguru",
+  bookmark: "Marca-página",
+  elastic: "Elástico",
   info: "Informativo",
 };
 
@@ -28,6 +33,9 @@ export const GROUP_KIND_HINTS: Record<SuggestedGroupKind, string> = {
   wire: "Cada item tem uma cor, usada na prévia 3D.",
   back_cover: "Define a peça de trás: igual à capa, cor lisa ou arte.",
   interior: "Páginas de dentro. Pode ter foto da página aberta para o 3D.",
+  envelope: "Bolso por dentro da capa. A cor aparece na prévia 3D.",
+  bookmark: "Fita que sai do miolo. A cor aparece na prévia 3D.",
+  elastic: "Elástico que fecha o caderno. A cor aparece na prévia 3D.",
   info: "Só aparece na ficha do pedido (ex.: calendário, tipo de página).",
 };
 

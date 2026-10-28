@@ -1,7 +1,8 @@
 "use client";
-// Controles da tela de personalização: tamanho, grupos de opções e quantidade.
 import { Check, Minus, Plus } from "lucide-react";
 import Image from "next/image";
+// Controles da tela de personalização: tamanho, grupos de opções e quantidade.
+import { hasColor } from "@/lib/panel/product-input";
 import { MAX_QUANTITY } from "@/lib/storefront/cart";
 import { formatBRL } from "@/lib/storefront/format";
 import type {
@@ -119,7 +120,7 @@ export function OptionGroupPicker({
       <fieldset aria-label={group.name} className="flex flex-wrap gap-2">
         {group.options.map((o) => {
           const active = o.id === value;
-          if (group.kind === "wire")
+          if (hasColor(group.kind))
             return (
               <button
                 key={o.id}

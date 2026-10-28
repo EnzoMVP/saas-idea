@@ -27,6 +27,7 @@ function columns(input: MaterialInput) {
     name: input.name,
     colors: "colors" in input ? input.colors : [],
     size: input.kind === "size" ? input.size : null,
+    wire: input.kind === "wire" ? input.wire : null,
     coverType: input.kind === "cover_type" ? input.coverType : null,
   };
 }

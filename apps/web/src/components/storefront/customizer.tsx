@@ -38,6 +38,7 @@ import {
   useCart,
 } from "@/lib/storefront/cart-store";
 import {
+  accessoriesFor,
   backCoverFor,
   buildInitialDesign,
   changeDesignSize,
@@ -47,6 +48,7 @@ import {
   reconcileOptionIds,
   spreadImageFor,
   wireColorFor,
+  wireSpecFor,
 } from "@/lib/storefront/design";
 import { formatBRL } from "@/lib/storefront/format";
 import type { CartEntry, CustomizeData } from "@/lib/storefront/types";
@@ -373,6 +375,8 @@ export function Customizer({
       images={images}
       backCover={state.design.backCover}
       wireColorHex={wireColorHex}
+      wire={wireSpecFor(data.groups, state.optionIds)}
+      accessories={accessoriesFor(data.groups, state.optionIds)}
       spreadImageUrl={spreadImageFor(data.groups, state.optionIds)}
       className="aspect-square w-full"
     />

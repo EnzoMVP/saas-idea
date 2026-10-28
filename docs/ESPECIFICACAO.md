@@ -173,7 +173,13 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 ### 4.4 Prévia 3D
 
 - 3D básico de site: modelo **paramétrico** gerado das medidas do gabarito (capa, contracapa, espessura do
-  miolo, espiral wire-o na cor do arame escolhido).
+  miolo) e do que a cliente escolheu:
+  - **Arame**: wire-o (dois fios por laço) ou espiral (um fio), com o diâmetro e o passo do arame cadastrado,
+    na cor escolhida. Arame fino demais para o miolo cresce até envolver capas + páginas.
+  - **Envelope canguru**: bolso por dentro da capa da frente (aparece ao abrir), na cor escolhida.
+  - **Marca-página**: fita saindo por baixo do miolo, na cor escolhida.
+  - **Elástico**: faixa paralela à lombada, perto da borda de abertura; fechado abraça o caderno.
+  - Tipo de capa muda a espessura da capa (flexível × papelão).
 - A cliente gira com o dedo/mouse. **Toque abre** a agenda numa página dupla com a imagem
   "página aberta" do miolo escolhido (genérica pautada se a vendedora não subiu).
 - Texturas atualizadas ao vivo a partir da prévia 2D.
@@ -272,7 +278,8 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 
 - Produto → tamanhos (cada um com gabarito, `coverType` fixo e preço).
 - Grupos de opções por produto; cada item com nome e foto opcional.
-  - Grupo **arame**: itens com cor (hex) usada no 3D.
+  - Grupo **arame**: itens com cor (hex) e desenho do arame (tipo, diâmetro, passo) usados no 3D.
+  - Grupos **envelope canguru**, **marca-página** e **elástico**: itens com cor (hex) usada no 3D.
   - Grupo **contracapa**: imagem / igual à capa / cor sólida.
   - Grupo **miolo**: item pode ter imagem "página aberta" para o 3D.
   - Demais grupos (calendário, tipo de página...): só informativos, vão na ficha.
@@ -285,13 +292,18 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
   **Meus marca-páginas**, **Meus elásticos**, **Meus miolos** (`Material`, tabela `materials`).
   - Tamanho: nome + largura × altura (mm); os presets de §3.1 aparecem prontos e dá para escolher vários de uma vez.
   - Tipo de capa: capa mole (flexível), capa dura rente, capa dura com dobra (`coverType`).
-  - Arame, envelope, marca-página, elástico: nome + cores (nome + hex). As **cores mais comuns** de cada material
-    já aparecem para tocar; "Outra cor" inclui qualquer uma.
+  - Arame: nome + **medidas** + cores. Medidas: tipo (wire-o duplo ou espiral), diâmetro (polegadas comuns ou mm),
+    passo (3:1, 2:1, 4:1; ajusta sozinho pelo tipo/diâmetro) e **área que o arame ocupa na capa** (mm, 3–40).
+  - Arame, envelope, marca-página, elástico: cores (nome + hex). As **cores mais comuns** de cada material
+    já aparecem para tocar; "Outra cor" inclui qualquer uma. Tudo aparece no 3D (§4.4).
   - Miolo: só o nome; os mais comuns aparecem prontos.
 - **Novo produto é montado em cima dos materiais** quando há ao menos um tamanho e um tipo de capa: a vendedora marca
   as combinações tamanho × tipo de capa (cada uma vira um `ProductSize` com preço próprio; com mais de um tipo de capa
-  o nome fica "A5 · Capa dura") e escolhe as cores/miolos que a cliente verá. Cada arame vira um grupo `wire`
-  (cor no 3D); envelope, marca-página e elástico viram grupos informativos; os miolos viram um grupo "Miolo".
+  o nome fica "A5 · Capa dura") e escolhe as cores/miolos que a cliente verá.
+  - **Um tipo de arame por produto**: a área dele vira o `bindingZone` de todos os tamanhos (PDF); as cores
+    escolhidas viram o grupo `wire`, cada item com o desenho 3D do arame.
+  - Envelope, marca-página e elástico viram grupos `envelope`, `bookmark`, `elastic` (cor no 3D);
+    os miolos viram um grupo "Miolo".
   Contracapa e calendário continuam vindo das sugestões. Sem materiais, vale o fluxo com preset (§6.2).
 - O produto guarda uma **cópia**: editar ou apagar um material não muda produtos já criados.
 

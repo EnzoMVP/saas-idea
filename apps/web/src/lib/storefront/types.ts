@@ -1,4 +1,5 @@
 // Tipos de visualização da loja pública (serializáveis: atravessam servidor → cliente e vão ao localStorage).
+import type { OptionGroupKind, WireSpec } from "@capaki/db/schema";
 import type { BackCover, PrintSpec, TextBox } from "@capaki/print-engine";
 import type { FontOption, ImageRef } from "../../components/editor/contract";
 import type { CartItem } from "../orders/contract";
@@ -43,6 +44,8 @@ export interface OptionView {
   name: string;
   photoUrl: string | null;
   colorHex: string | null;
+  /** Grupo `wire`: desenho do arame no 3D. */
+  wire: WireSpec | null;
   backCover: BackCover | null;
   spreadImageUrl: string | null;
 }
@@ -50,7 +53,7 @@ export interface OptionView {
 export interface OptionGroupView {
   id: string;
   name: string;
-  kind: "wire" | "back_cover" | "interior" | "info";
+  kind: OptionGroupKind;
   defaultOptionId: string | null;
   options: OptionView[];
 }

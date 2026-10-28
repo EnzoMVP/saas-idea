@@ -15,6 +15,7 @@ export async function selectMaterials(tx: Tx): Promise<Material[]> {
     name: r.name,
     colors: r.colors,
     size: r.size,
+    wire: r.wire,
     coverType: r.coverType,
   }));
 }

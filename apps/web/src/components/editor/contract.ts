@@ -4,6 +4,7 @@
 // Exportações esperadas:
 //   import { CoverEditor, CoverPreview2D } from "@/components/editor";
 //   import { Preview3D } from "@/components/preview3d";   // client-only, carregar com next/dynamic({ ssr: false })
+import type { WireSpec } from "@capaki/db/schema";
 import type {
   BackCover,
   CoverDesign,
@@ -74,6 +75,12 @@ export interface CoverPreview2DProps {
   className?: string;
 }
 
+export interface Accessories3D {
+  envelopeHex: string | null;
+  bookmarkHex: string | null;
+  elasticHex: string | null;
+}
+
 export interface Preview3DProps {
   spec: PrintSpec;
   design: CoverDesign;
@@ -81,6 +88,10 @@ export interface Preview3DProps {
   images: Record<string, ImageRef>;
   backCover?: BackCover;
   wireColorHex: string;
+  /** Tipo e diâmetro do arame escolhido (null/ausente = wire-o padrão). */
+  wire?: WireSpec | null;
+  /** Envelope canguru, marca-página e elástico escolhidos (cor; null = o produto não tem). */
+  accessories?: Accessories3D;
   /** Imagem da página dupla do miolo escolhido (genérica pautada se ausente). */
   spreadImageUrl?: string | null;
   className?: string;

@@ -4,13 +4,20 @@ import type {
   MATERIAL_KINDS as DB_MATERIAL_KINDS,
   MaterialColor,
   MaterialSize,
+  MaterialWire,
+  WireSpec,
 } from "@capaki/db/schema";
 import { type CoverType, DEFAULT_SPEC } from "@capaki/print-engine";
 import { z } from "zod";
-import type { GroupInput, OptionInput, SizeInput } from "./product-input";
+import {
+  type GroupInput,
+  type OptionInput,
+  type SizeInput,
+  wireSpecSchema,
+} from "./product-input";
 import { COVER_TYPE_OPTIONS, resolveSheet } from "./size-spec";
 
-export type { MaterialColor, MaterialSize };
+export type { MaterialColor, MaterialSize, MaterialWire, WireSpec };
 
 /** Mesma lista de `materials.kind` (cópia leve para não levar o schema ao navegador). */
 export const MATERIAL_KINDS = [
@@ -42,7 +49,62 @@ export interface Material {
   name: string;
   colors: MaterialColor[];
   size: MaterialSize | null;
+  wire: MaterialWire | null;
   coverType: CoverType | null;
+}
+
+// ── Arame ──────────────────────────────────────────────────────────────────────
+
+export const WIRE_STYLES: Record<
+  WireSpec["style"],
+  { label: string; hint: string }
+> = {
+  wire_o: {
+    label: "Wire-o (duplo)",
+    hint: "Dois fios em cada laço. O mais comum em agendas e cadernos.",
+  },
+  spiral: { label: "Espiral", hint: "Um fio só, contínuo, em espiral." },
+};
+
+/** Diâmetros de arame mais vendidos (polegadas → mm). */
+export const COMMON_WIRE_DIAMETERS: { label: string; mm: number }[] = [
+  { label: '1/4"', mm: 6.4 },
+  { label: '5/16"', mm: 7.9 },
+  { label: '3/8"', mm: 9.5 },
+  { label: '7/16"', mm: 11.1 },
+  { label: '1/2"', mm: 12.7 },
+  { label: '9/16"', mm: 14.3 },
+  { label: '5/8"', mm: 15.9 },
+  { label: '3/4"', mm: 19.1 },
+  { label: '7/8"', mm: 22.2 },
+  { label: '1"', mm: 25.4 },
+  { label: '1 1/4"', mm: 31.8 },
+];
+
+/** Passo padrão (furos por polegada): wire-o 3:1 até 9/16", 2:1 acima; espiral 4:1. */
+export function defaultWirePitch(
+  style: WireSpec["style"],
+  diameterMm: number,
+): WireSpec["pitchPerInch"] {
+  if (style === "spiral") return 4;
+  return diameterMm <= 14.3 ? 3 : 2;
+}
+
+export const DEFAULT_MATERIAL_WIRE: MaterialWire = {
+  style: "wire_o",
+  diameterMm: 25.4,
+  pitchPerInch: 2,
+  bindingZoneMm: DEFAULT_SPEC.bindingZone,
+};
+
+/** Resumo do arame, ex.: "Wire-o (duplo) · 1" (25,4 mm) · ocupa 15 mm". */
+export function formatWire(wire: MaterialWire): string {
+  const inch = COMMON_WIRE_DIAMETERS.find((d) => d.mm === wire.diameterMm);
+  const mm = (v: number) => v.toLocaleString("pt-BR");
+  const diameter = inch
+    ? `${inch.label} (${mm(wire.diameterMm)} mm)`
+    : `${mm(wire.diameterMm)} mm`;
+  return `${WIRE_STYLES[wire.style].label} · ${diameter} · ocupa ${mm(wire.bindingZoneMm)} mm`;
 }
 
 export interface MaterialSection {
@@ -245,7 +307,23 @@ export const materialInputSchema = z.discriminatedUnion("kind", [
     name,
     coverType: z.enum(["flexible", "hard_flush", "hard_wrap"]),
   }),
-  z.object({ kind: z.enum(COLORED_KINDS), name, colors: colorsSchema }),
+  z.object({
+    kind: z.literal("wire"),
+    name,
+    colors: colorsSchema,
+    wire: wireSpecSchema.extend({
+      bindingZoneMm: z
+        .number()
+        .finite()
+        .min(3, "A área do arame precisa ter pelo menos 3 mm.")
+        .max(40, "A área do arame pode ter no máximo 40 mm."),
+    }),
+  }),
+  z.object({
+    kind: z.enum(["envelope", "bookmark", "elastic"]),
+    name,
+    colors: colorsSchema,
+  }),
   z.object({ kind: z.literal("interior"), name }),
 ]);
 export type MaterialInput = z.infer<typeof materialInputSchema>;
@@ -308,6 +386,14 @@ export function buildProductFromMaterials(
   | { ok: false; error: string } {
   const byId = new Map(materials.map((m) => [m.id, m]));
 
+  // Um tipo de arame por produto: a área dele vai para o gabarito de todos os tamanhos.
+  const wires = selection.colored
+    .map((pick) => byId.get(pick.materialId))
+    .filter((m) => m?.kind === "wire");
+  if (wires.length > 1)
+    return { ok: false, error: "Escolha um tipo de arame só por produto." };
+  const wire = wires[0]?.wire ?? null;
+
   const seen = new Set<string>();
   const pairs: { size: Material; cover: Material; priceCents: number }[] = [];
   for (const pick of selection.sizes) {
@@ -333,6 +419,7 @@ export function buildProductFromMaterials(
       trimWidth: dims.trimWidth,
       trimHeight: dims.trimHeight,
       coverType: cover.coverType as CoverType,
+      bindingZone: wire?.bindingZoneMm ?? DEFAULT_SPEC.bindingZone,
     });
     if (fit.status === "too_big")
       return {
@@ -355,13 +442,21 @@ export function buildProductFromMaterials(
     const wanted = new Set(pick.colors);
     const colors = material.colors.filter((c) => wanted.has(c.name));
     if (colors.length === 0) continue;
-    const isWire = material.kind === "wire";
+    const spec: WireSpec | null = material.wire
+      ? {
+          style: material.wire.style,
+          diameterMm: material.wire.diameterMm,
+          pitchPerInch: material.wire.pitchPerInch,
+        }
+      : null;
     groups.push({
       name: material.name,
-      kind: isWire ? "wire" : "info",
-      options: colors.map((c) =>
-        isWire ? { name: c.name, colorHex: c.hex } : { name: c.name },
-      ),
+      kind: material.kind,
+      options: colors.map((c) => ({
+        name: c.name,
+        colorHex: c.hex,
+        ...(material.kind === "wire" ? { wire: spec } : {}),
+      })),
       order: GROUP_ORDER.indexOf(material.kind),
     });
   }

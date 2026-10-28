@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import {
   COVER_TYPE_HINTS,
   formatSizeCm,
+  formatWire,
   isColoredKind,
   MATERIAL_SECTIONS,
   type Material,
@@ -16,6 +17,8 @@ import { AddMaterialDialog, EditMaterialDialog } from "./material-dialog";
 
 function detail(material: Material): string | null {
   if (material.size) return formatSizeCm(material.size);
+  if (material.wire)
+    return `${formatWire(material.wire)} · ${material.colors.length} ${material.colors.length === 1 ? "cor" : "cores"}`;
   if (material.coverType) return COVER_TYPE_HINTS[material.coverType];
   if (isColoredKind(material.kind))
     return `${material.colors.length} ${material.colors.length === 1 ? "cor" : "cores"}`;

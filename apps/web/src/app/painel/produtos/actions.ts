@@ -20,6 +20,7 @@ import {
   firstIssue,
   type GroupInput,
   groupInputSchema,
+  hasColor,
   type OptionInput,
   optionInputSchema,
   type ProductDetailsInput,
@@ -122,8 +123,7 @@ async function insertOption(
   input: OptionInput,
   position: number,
 ): Promise<ActionResult<{ optionId: string }>> {
-  if (group.kind === "wire" && !input.colorHex)
-    return fail("Escolha a cor do arame.");
+  if (hasColor(group.kind) && !input.colorHex) return fail("Escolha a cor.");
   let backCover: BackCover | null = null;
   if (group.kind === "back_cover") {
     const resolved = await resolveBackCover(
@@ -139,7 +139,8 @@ async function insertOption(
       storeId,
       groupId: group.id,
       name: input.name,
-      colorHex: group.kind === "wire" ? (input.colorHex ?? null) : null,
+      colorHex: hasColor(group.kind) ? (input.colorHex ?? null) : null,
+      wire: group.kind === "wire" ? (input.wire ?? null) : null,
       backCover,
       position,
     })
@@ -715,8 +716,8 @@ export async function updateOption(
       .where(eq(options.id, optionId));
     const group = opt ? await ownGroup(tx, opt.groupId) : null;
     if (!group) return fail("Opção não encontrada.");
-    if (group.kind === "wire" && !parsed.data.colorHex)
-      return fail("Escolha a cor do arame.");
+    if (hasColor(group.kind) && !parsed.data.colorHex)
+      return fail("Escolha a cor.");
     let backCover: BackCover | null = null;
     if (group.kind === "back_cover") {
       const resolved = await resolveBackCover(
@@ -730,7 +731,11 @@ export async function updateOption(
       .update(options)
       .set({
         name: parsed.data.name,
-        colorHex: group.kind === "wire" ? (parsed.data.colorHex ?? null) : null,
+        colorHex: hasColor(group.kind) ? (parsed.data.colorHex ?? null) : null,
+        // Arame: mantém o desenho 3D atual quando a tela não manda outro.
+        ...(group.kind === "wire" && parsed.data.wire !== undefined
+          ? { wire: parsed.data.wire }
+          : {}),
         backCover,
       })
       .where(eq(options.id, optionId));

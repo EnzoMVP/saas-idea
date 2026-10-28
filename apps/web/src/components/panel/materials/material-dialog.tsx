@@ -30,6 +30,12 @@ import {
 } from "@/lib/panel/materials";
 import { COVER_TYPES } from "@/lib/panel/size-spec";
 import { ColorPicker } from "./color-picker";
+import {
+  type WireDraft,
+  WireFields,
+  wireDraftFrom,
+  wireDraftToInput,
+} from "./wire-fields";
 
 const same = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -192,6 +198,7 @@ export function AddMaterialDialog({
   });
   const [name, setName] = useState(section.defaultName ?? "");
   const [colors, setColors] = useState<MaterialColor[]>([]);
+  const [wire, setWire] = useState<WireDraft>(() => wireDraftFrom(null));
 
   function reset() {
     setError(null);
@@ -199,6 +206,7 @@ export function AddMaterialDialog({
     setCustom({ on: false, name: "", width: "", height: "" });
     setName(section.defaultName ?? "");
     setColors([]);
+    setWire(wireDraftFrom(null));
   }
 
   function inputs(): MaterialInput[] | string {
@@ -245,6 +253,11 @@ export function AddMaterialDialog({
     }
     if (!name.trim()) return "Dê um nome ao material.";
     if (colors.length === 0) return "Escolha pelo menos uma cor.";
+    if (kind === "wire") {
+      const measures = wireDraftToInput(wire);
+      if (!measures.ok) return measures.error;
+      return [{ kind, name: name.trim(), colors, wire: measures.wire }];
+    }
     return [{ kind, name: name.trim(), colors }];
   }
 
@@ -414,6 +427,9 @@ export function AddMaterialDialog({
               maxLength={60}
               onChange={(e) => setName(e.target.value)}
             />
+            {kind === "wire" ? (
+              <WireFields value={wire} onChange={setWire} />
+            ) : null}
             <ColorPicker
               common={COMMON_COLORS[kind]}
               value={colors}
@@ -452,6 +468,9 @@ export function EditMaterialDialog({
     material.coverType ?? "hard_wrap",
   );
   const [colors, setColors] = useState<MaterialColor[]>(material.colors);
+  const [wire, setWire] = useState<WireDraft>(() =>
+    wireDraftFrom(material.wire),
+  );
   const { kind } = material;
 
   function input(): MaterialInput | string {
@@ -475,6 +494,11 @@ export function EditMaterialDialog({
     if (kind === "cover_type") return { kind, name: name.trim(), coverType };
     if (kind === "interior") return { kind, name: name.trim() };
     if (colors.length === 0) return "Escolha pelo menos uma cor.";
+    if (kind === "wire") {
+      const measures = wireDraftToInput(wire);
+      if (!measures.ok) return measures.error;
+      return { kind, name: name.trim(), colors, wire: measures.wire };
+    }
     return { kind, name: name.trim(), colors };
   }
 
@@ -564,6 +588,9 @@ export function EditMaterialDialog({
               </li>
             ))}
           </ul>
+        ) : null}
+        {kind === "wire" ? (
+          <WireFields value={wire} onChange={setWire} />
         ) : null}
         {isColoredKind(kind) ? (
           <ColorPicker

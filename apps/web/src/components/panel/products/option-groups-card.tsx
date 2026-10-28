@@ -1,5 +1,4 @@
 "use client";
-// Grupos de opções do produto e suas opções: padrão por grupo, ordem (subir/descer), editar, excluir.
 import { cn } from "cn";
 import {
   ChevronDownIcon,
@@ -29,6 +28,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { GROUP_KIND_LABELS } from "@/lib/panel/option-suggestions";
+// Grupos de opções do produto e suas opções: padrão por grupo, ordem (subir/descer), editar, excluir.
+import { hasColor } from "@/lib/panel/product-input";
 import { GroupDialog, OptionDialog } from "./option-dialogs";
 import type { BackArt, EditorGroup, EditorOption } from "./types";
 import { useRun } from "./use-run";
@@ -51,7 +52,7 @@ function OptionVisual({
         <img src={option.photoUrl} alt="" className="size-full object-cover" />
       </span>
     );
-  if (group.kind === "wire" && option.colorHex)
+  if (hasColor(group.kind) && option.colorHex)
     return (
       <span className={base} style={{ backgroundColor: option.colorHex }} />
     );

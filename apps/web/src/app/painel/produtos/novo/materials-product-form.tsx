@@ -18,6 +18,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
   formatSizeCm,
+  formatWire,
   isColoredKind,
   type Material,
   type ProductFromMaterials,
@@ -130,6 +131,8 @@ export function MaterialsProductForm({ materials }: { materials: Material[] }) {
   const sizes = materials.filter((m) => m.kind === "size");
   const covers = materials.filter((m) => m.kind === "cover_type");
   const colored = materials.filter((m) => isColoredKind(m.kind));
+  const wires = colored.filter((m) => m.kind === "wire");
+  const accessories = colored.filter((m) => m.kind !== "wire");
   const interiors = materials.filter((m) => m.kind === "interior");
 
   const [details, setDetails] = useState<ProductDetailsDraft>({
@@ -150,6 +153,8 @@ export function MaterialsProductForm({ materials }: { materials: Material[] }) {
   const [interiorIds, setInteriorIds] = useState<string[]>(() =>
     interiors.map((m) => m.id),
   );
+  // Um tipo de arame por produto: a área dele vai para o gabarito (PDF).
+  const [wireId, setWireId] = useState<string | null>(wires[0]?.id ?? null);
   const [withExtras, setWithExtras] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -160,7 +165,7 @@ export function MaterialsProductForm({ materials }: { materials: Material[] }) {
       g.kind === "back_cover" ||
       g.kind === "info" ||
       (g.kind === "interior" && interiors.length === 0) ||
-      (g.kind === "wire" && !colored.some((m) => m.kind === "wire")),
+      (g.kind === "wire" && wires.length === 0),
   );
 
   function togglePair(key: string, on: boolean) {
@@ -176,6 +181,28 @@ export function MaterialsProductForm({ materials }: { materials: Material[] }) {
     return list.includes(item)
       ? list.filter((x) => x !== item)
       : [...list, item];
+  }
+
+  function colorChips(material: Material) {
+    const picks = colorPicks[material.id] ?? [];
+    return (
+      <div className="flex flex-wrap gap-2">
+        {material.colors.map((color) => (
+          <ColorChip
+            key={color.name}
+            on={picks.includes(color.name)}
+            hex={color.hex}
+            name={color.name}
+            onClick={() =>
+              setColorPicks((p) => ({
+                ...p,
+                [material.id]: toggleIn(picks, color.name),
+              }))
+            }
+          />
+        ))}
+      </div>
+    );
   }
 
   async function submit() {
@@ -205,6 +232,7 @@ export function MaterialsProductForm({ materials }: { materials: Material[] }) {
       selection: {
         sizes: picked,
         colored: colored
+          .filter((m) => m.kind !== "wire" || m.id === wireId)
           .map((m) => ({ materialId: m.id, colors: colorPicks[m.id] ?? [] }))
           .filter((c) => c.colors.length > 0),
         interiorIds,
@@ -297,30 +325,66 @@ export function MaterialsProductForm({ materials }: { materials: Material[] }) {
           </p>
         ) : null}
         <div className="grid gap-5">
-          {colored.map((material) => {
-            const picks = colorPicks[material.id] ?? [];
-            return (
-              <div key={material.id}>
-                <p className="mb-2 text-sm font-semibold">{material.name}</p>
-                <div className="flex flex-wrap gap-2">
-                  {material.colors.map((color) => (
-                    <ColorChip
-                      key={color.name}
-                      on={picks.includes(color.name)}
-                      hex={color.hex}
-                      name={color.name}
-                      onClick={() =>
-                        setColorPicks((p) => ({
-                          ...p,
-                          [material.id]: toggleIn(picks, color.name),
-                        }))
-                      }
-                    />
-                  ))}
-                </div>
+          {wires.length > 0 ? (
+            <div>
+              <p className="mb-2 text-sm font-semibold">Arame</p>
+              <div className="grid gap-2">
+                {wires.map((wire) => {
+                  const on = wire.id === wireId;
+                  return (
+                    <div
+                      key={wire.id}
+                      className={cn(
+                        "rounded-2xl border p-3",
+                        on && "border-primary ring-2 ring-primary/30",
+                      )}
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setWireId(wire.id)}
+                        className="flex w-full items-start gap-3 text-left"
+                      >
+                        <span
+                          className={cn(
+                            "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border",
+                            on && "border-primary bg-primary",
+                          )}
+                        >
+                          {on ? (
+                            <span className="size-2 rounded-full bg-primary-foreground" />
+                          ) : null}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block font-medium">{wire.name}</span>
+                          {wire.wire ? (
+                            <span className="block text-xs text-muted-foreground">
+                              {formatWire(wire.wire)}
+                            </span>
+                          ) : null}
+                        </span>
+                      </button>
+                      {on ? (
+                        <div className="mt-3">{colorChips(wire)}</div>
+                      ) : null}
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
+              {wires.length > 1 ? (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Um tipo de arame por produto: a área dele define o arquivo de
+                  impressão.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          {accessories.map((material) => (
+            <div key={material.id}>
+              <p className="mb-2 text-sm font-semibold">{material.name}</p>
+              {colorChips(material)}
+            </div>
+          ))}
           {interiors.length > 0 ? (
             <div>
               <p className="mb-2 text-sm font-semibold">Miolo</p>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildProductFromMaterials,
   COMMON_COLORS,
+  defaultWirePitch,
   formatSizeCm,
   type Material,
   materialInputSchema,
@@ -10,7 +11,12 @@ import {
 const id = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
-const base = { colors: [] as Material["colors"], size: null, coverType: null };
+const base = {
+  colors: [] as Material["colors"],
+  size: null,
+  wire: null,
+  coverType: null,
+};
 const A5: Material = {
   ...base,
   id: id(1),
@@ -51,6 +57,12 @@ const WIRE: Material = {
   id: id(20),
   kind: "wire",
   name: "Arame wire-o",
+  wire: {
+    style: "wire_o",
+    diameterMm: 25.4,
+    pitchPerInch: 2,
+    bindingZoneMm: 18,
+  },
   colors: [
     { name: "Dourado", hex: "#c9a227" },
     { name: "Prata", hex: "#c0c0c0" },
@@ -74,7 +86,20 @@ const PAUTADO: Material = {
   name: "Pautado",
 };
 const LISO: Material = { ...base, id: id(31), kind: "interior", name: "Liso" };
-const ALL = [A5, A4, HUGE, DURA, MOLE, WIRE, ENVELOPE, PAUTADO, LISO];
+const SPIRAL: Material = {
+  ...base,
+  id: id(22),
+  kind: "wire",
+  name: "Espiral",
+  colors: [{ name: "Preto", hex: "#1f1f1f" }],
+  wire: {
+    style: "spiral",
+    diameterMm: 12.7,
+    pitchPerInch: 4,
+    bindingZoneMm: 12,
+  },
+};
+const ALL = [SPIRAL, A5, A4, HUGE, DURA, MOLE, WIRE, ENVELOPE, PAUTADO, LISO];
 
 describe("buildProductFromMaterials", () => {
   it("monta o gabarito do tamanho com o tipo de capa escolhido", () => {
@@ -174,7 +199,7 @@ describe("buildProductFromMaterials", () => {
     ).toBe(false);
   });
 
-  it("arame vira grupo wire com cor; envelope vira informativo; miolos viram um grupo só", () => {
+  it("arame vira grupo wire com cor e desenho 3D; envelope vira grupo com cor; miolos viram um grupo só", () => {
     const r = buildProductFromMaterials(ALL, {
       sizes: [{ sizeId: A5.id, coverTypeId: DURA.id, priceCents: 1 }],
       colored: [
@@ -189,8 +214,16 @@ describe("buildProductFromMaterials", () => {
         name: "Arame wire-o",
         kind: "wire",
         options: [
-          { name: "Dourado", colorHex: "#c9a227" },
-          { name: "Preto", colorHex: "#1f1f1f" },
+          {
+            name: "Dourado",
+            colorHex: "#c9a227",
+            wire: { style: "wire_o", diameterMm: 25.4, pitchPerInch: 2 },
+          },
+          {
+            name: "Preto",
+            colorHex: "#1f1f1f",
+            wire: { style: "wire_o", diameterMm: 25.4, pitchPerInch: 2 },
+          },
         ],
       },
       {
@@ -198,7 +231,11 @@ describe("buildProductFromMaterials", () => {
         kind: "interior",
         options: [{ name: "Liso" }, { name: "Pautado" }],
       },
-      { name: "Envelope canguru", kind: "info", options: [{ name: "Rosa" }] },
+      {
+        name: "Envelope canguru",
+        kind: "envelope",
+        options: [{ name: "Rosa", colorHex: "#f4b6c8" }],
+      },
     ]);
   });
 
@@ -261,5 +298,113 @@ describe("formatSizeCm", () => {
     expect(formatSizeCm({ trimWidth: 155, trimHeight: 215 })).toBe(
       "15,5 × 21,5 cm",
     );
+  });
+});
+
+describe("arame e acessórios no produto", () => {
+  const one = { sizeId: A5.id, coverTypeId: DURA.id, priceCents: 1 };
+
+  it("a área do arame vai para o gabarito de todos os tamanhos", () => {
+    const r = buildProductFromMaterials(ALL, {
+      sizes: [one, { sizeId: A4.id, coverTypeId: DURA.id, priceCents: 1 }],
+      colored: [{ materialId: WIRE.id, colors: ["Dourado"] }],
+      interiorIds: [],
+    });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.sizes.map((s) => s.spec.bindingZone)).toEqual([18, 18]);
+  });
+
+  it("sem arame, fica a área padrão", () => {
+    const r = buildProductFromMaterials(ALL, {
+      sizes: [one],
+      colored: [],
+      interiorIds: [],
+    });
+    expect(r.ok && r.sizes[0]?.spec.bindingZone).toBe(15);
+  });
+
+  it("cada opção de arame leva o desenho 3D do arame", () => {
+    const r = buildProductFromMaterials(ALL, {
+      sizes: [one],
+      colored: [{ materialId: SPIRAL.id, colors: ["Preto"] }],
+      interiorIds: [],
+    });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.groups[0]?.options[0]).toEqual({
+      name: "Preto",
+      colorHex: "#1f1f1f",
+      wire: { style: "spiral", diameterMm: 12.7, pitchPerInch: 4 },
+    });
+    expect(r.sizes[0]?.spec.bindingZone).toBe(12);
+  });
+
+  it("recusa dois tipos de arame no mesmo produto", () => {
+    const r = buildProductFromMaterials(ALL, {
+      sizes: [one],
+      colored: [
+        { materialId: WIRE.id, colors: ["Dourado"] },
+        { materialId: SPIRAL.id, colors: ["Preto"] },
+      ],
+      interiorIds: [],
+    });
+    expect(r.ok).toBe(false);
+  });
+
+  it("envelope vira grupo próprio com cor (aparece no 3D)", () => {
+    const r = buildProductFromMaterials(ALL, {
+      sizes: [one],
+      colored: [{ materialId: ENVELOPE.id, colors: ["Rosa"] }],
+      interiorIds: [],
+    });
+    expect(r.ok && r.groups).toEqual([
+      {
+        name: "Envelope canguru",
+        kind: "envelope",
+        options: [{ name: "Rosa", colorHex: "#f4b6c8" }],
+      },
+    ]);
+  });
+});
+
+describe("wire input", () => {
+  it("exige as medidas do arame", () => {
+    const colors = [{ name: "Prata", hex: "#c0c0c0" }];
+    expect(
+      materialInputSchema.safeParse({ kind: "wire", name: "Arame", colors })
+        .success,
+    ).toBe(false);
+    expect(
+      materialInputSchema.safeParse({
+        kind: "wire",
+        name: "Arame",
+        colors,
+        wire: {
+          style: "wire_o",
+          diameterMm: 25.4,
+          pitchPerInch: 2,
+          bindingZoneMm: 1,
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      materialInputSchema.safeParse({
+        kind: "wire",
+        name: "Arame",
+        colors,
+        wire: {
+          style: "wire_o",
+          diameterMm: 25.4,
+          pitchPerInch: 2,
+          bindingZoneMm: 15,
+        },
+      }).success,
+    ).toBe(true);
+  });
+
+  it('passo padrão: wire-o 3:1 até 9/16", 2:1 acima; espiral 4:1', () => {
+    expect(defaultWirePitch("wire_o", 12.7)).toBe(3);
+    expect(defaultWirePitch("wire_o", 14.3)).toBe(3);
+    expect(defaultWirePitch("wire_o", 25.4)).toBe(2);
+    expect(defaultWirePitch("spiral", 25.4)).toBe(4);
   });
 });

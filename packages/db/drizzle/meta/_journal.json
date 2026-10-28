@@ -29,6 +29,13 @@
       "when": 1793132984518,
       "tag": "0003_materiais",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793144887800,
+      "tag": "0004_arame_e_acessorios_3d",
+      "breakpoints": true
     }
   ]
 }
