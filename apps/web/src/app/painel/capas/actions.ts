@@ -182,28 +182,47 @@ export async function createTheme(input: {
   return result.ok ? { ok: true, themeId } : result;
 }
 
-const themeArtsInput = z.object({
-  themeId: z.uuid(),
+const saveThemeInput = z.object({
+  /** null = tema novo. */
+  themeId: z.uuid().nullable(),
+  name: themeName,
   artIds: z.array(z.uuid()).max(5000),
 });
 
 /**
- * Define exatamente quais capas (frente) estão no tema: inclui as marcadas e tira as desmarcadas.
- * Vínculos de contracapas com o tema não são tocados.
+ * Painel do tema: cria ou renomeia o tema e define exatamente quais capas (frente) estão nele,
+ * tudo numa transação. Vínculos de contracapas com o tema não são tocados.
  */
-export async function setThemeArts(
-  input: z.input<typeof themeArtsInput>,
-): Promise<ActionResult> {
-  return run(
+export async function saveTheme(
+  input: z.input<typeof saveThemeInput>,
+): Promise<ActionResult<{ themeId?: string }>> {
+  let themeId: string | undefined;
+  const result = await run(
     input,
-    themeArtsInput,
-    async (storeId, d: z.output<typeof themeArtsInput>) =>
+    saveThemeInput,
+    async (storeId, d: z.output<typeof saveThemeInput>) =>
       withStore(storeId, async (tx) => {
-        const [theme] = await tx
-          .select({ id: themes.id })
-          .from(themes)
-          .where(eq(themes.id, d.themeId));
-        if (!theme) throw new Error("tema não encontrado");
+        if (d.themeId) {
+          const [row] = await tx
+            .update(themes)
+            .set({ name: d.name })
+            .where(eq(themes.id, d.themeId))
+            .returning({ id: themes.id });
+          if (!row) throw new Error("tema não encontrado");
+          themeId = row.id;
+        } else {
+          const [max] = await tx
+            .select({
+              p: sql<number>`coalesce(max(${themes.position}), -1)::int`,
+            })
+            .from(themes);
+          const [row] = await tx
+            .insert(themes)
+            .values({ storeId, name: d.name, position: (max?.p ?? -1) + 1 })
+            .returning({ id: themes.id });
+          if (!row) throw new Error("tema não criado");
+          themeId = row.id;
+        }
         // Só capas da loja (RLS) e de frente.
         const valid = d.artIds.length
           ? (
@@ -226,7 +245,7 @@ export async function setThemeArts(
           .delete(coverArtThemes)
           .where(
             and(
-              eq(coverArtThemes.themeId, d.themeId),
+              eq(coverArtThemes.themeId, themeId),
               inArray(coverArtThemes.coverArtId, coverIds),
               valid.length
                 ? notInArray(coverArtThemes.coverArtId, valid)
@@ -240,27 +259,13 @@ export async function setThemeArts(
               valid.map((coverArtId) => ({
                 storeId,
                 coverArtId,
-                themeId: d.themeId,
+                themeId: themeId as string,
               })),
             )
             .onConflictDoNothing();
       }),
   );
-}
-
-export async function renameTheme(input: {
-  themeId: string;
-  name: string;
-}): Promise<ActionResult> {
-  const parser = z.object({ themeId: z.uuid(), name: themeName });
-  return run(input, parser, async (storeId, d: z.output<typeof parser>) =>
-    withStore(storeId, async (tx) => {
-      await tx
-        .update(themes)
-        .set({ name: d.name })
-        .where(eq(themes.id, d.themeId));
-    }),
-  );
+  return result.ok ? { ok: true, themeId } : result;
 }
 
 export async function deleteTheme(input: {

@@ -310,9 +310,10 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 ### 6.5 Biblioteca de capas
 
 - **Biblioteca única** por loja; capa em um ou mais **temas**; marca em quais produtos aparece (padrão: todos).
-- **Temas → capas**: ao criar um tema, abre na hora a biblioteca para escolher as capas dele; depois, o botão
-  "Capas" de cada tema abre a mesma escolha (já marcadas as que estão no tema; busca por nome e filtros
-  "Sem tema" / "Neste tema"). Também dá para fazer pelo outro lado: selecionar capas e tocar em "Temas".
+- **Painel do tema**: "Novo tema" abre um painel com o **nome e as capas** da biblioteca (toca para pôr/tirar;
+  busca por nome; filtros "Sem tema" / "Escolhidas"; "Marcar todas estas"), salvos juntos. Tocar num tema da
+  lista abre o mesmo painel para editar nome e capas ou apagar o tema (as capas continuam na biblioteca).
+  Também dá para fazer pelo outro lado: selecionar capas na aba "Capas" e tocar em "Temas".
 - Enquadramento automático por tamanho de produto + DPI efetivo por tamanho (pode estar ok no A5 e baixo no A4);
   ajuste manual onde precisar.
 - **Destaques por produto** (ordem definida pela vendedora).

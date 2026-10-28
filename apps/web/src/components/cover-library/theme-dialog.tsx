@@ -1,11 +1,12 @@
 "use client";
-// Escolher as capas de um tema a partir da biblioteca: toca para marcar/desmarcar e salva tudo de uma vez.
+// Painel do tema (novo ou editar): nome + capas da biblioteca (toca para pôr/tirar), salvos de uma vez.
 import { cn } from "cn";
 import { CheckIcon, SearchIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { setThemeArts } from "@/app/painel/capas/actions";
+import { deleteTheme, saveTheme } from "@/app/painel/capas/actions";
+import { TextField } from "@/components/panel/form";
 import { PanelDialog } from "@/components/panel/panel-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,12 +14,13 @@ import type { LibraryArt, LibraryTheme } from "@/lib/catalog/library";
 
 type Filter = "all" | "no_theme" | "in_theme";
 
-export function ThemeArtsDialog({
+export function ThemeDialog({
   theme,
   arts,
   onOpenChange,
 }: {
-  theme: LibraryTheme;
+  /** null = tema novo. */
+  theme: LibraryTheme | null;
   /** Capas (frente) da biblioteca. */
   arts: LibraryArt[];
   onOpenChange: (open: boolean) => void;
@@ -32,9 +34,14 @@ export function ThemeArtsDialog({
   const [picked, setPicked] = useState<Set<string>>(
     () =>
       new Set(
-        ready.filter((a) => a.themeIds.includes(theme.id)).map((a) => a.id),
+        theme
+          ? ready.filter((a) => a.themeIds.includes(theme.id)).map((a) => a.id)
+          : [],
       ),
   );
+  const [name, setName] = useState(theme?.name ?? "");
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
 
@@ -69,15 +76,45 @@ export function ThemeArtsDialog({
   }
 
   function save() {
+    const n = name.trim();
+    if (!n) {
+      setNameError("Dê um nome ao tema.");
+      return;
+    }
+    setNameError(null);
     startTransition(async () => {
-      const r = await setThemeArts({ themeId: theme.id, artIds: [...picked] });
+      const r = await saveTheme({
+        themeId: theme?.id ?? null,
+        name: n,
+        artIds: [...picked],
+      });
       if (!r.ok) {
         toast.error(r.message);
         return;
       }
       toast.success(
-        `${picked.size} ${picked.size === 1 ? "capa" : "capas"} em “${theme.name}”`,
+        theme
+          ? `Tema “${n}” salvo`
+          : `Tema “${n}” criado com ${picked.size} ${picked.size === 1 ? "capa" : "capas"}`,
       );
+      router.refresh();
+      onOpenChange(false);
+    });
+  }
+
+  function remove() {
+    if (!theme) return;
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    startTransition(async () => {
+      const r = await deleteTheme({ themeId: theme.id });
+      if (!r.ok) {
+        toast.error(r.message);
+        return;
+      }
+      toast.success("Tema apagado. As capas continuam na biblioteca.");
       router.refresh();
       onOpenChange(false);
     });
@@ -86,7 +123,7 @@ export function ThemeArtsDialog({
   const filters: { id: Filter; label: string }[] = [
     { id: "all", label: "Todas" },
     { id: "no_theme", label: "Sem tema" },
-    { id: "in_theme", label: "Neste tema" },
+    { id: "in_theme", label: "Escolhidas" },
   ];
 
   return (
@@ -94,17 +131,28 @@ export function ThemeArtsDialog({
       open
       onOpenChange={onOpenChange}
       wide
-      title={`Capas do tema “${theme.name}”`}
-      description="Toque nas capas para colocar ou tirar deste tema. Uma capa pode estar em vários temas."
+      title={theme ? "Editar tema" : "Novo tema"}
+      description="Dê um nome e toque nas capas que entram no tema. Uma capa pode estar em vários temas."
       footer={
         <>
-          <Button
-            variant="outline"
-            className="h-11 rounded-xl"
-            onClick={() => onOpenChange(false)}
-          >
-            Cancelar
-          </Button>
+          {theme ? (
+            <Button
+              variant={confirmDelete ? "destructive" : "ghost"}
+              className="h-11 rounded-xl sm:mr-auto"
+              onClick={remove}
+              disabled={pending}
+            >
+              {confirmDelete ? "Tocar de novo para apagar" : "Apagar tema"}
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              className="h-11 rounded-xl"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancelar
+            </Button>
+          )}
           <Button
             className="h-11 rounded-xl font-semibold"
             onClick={save}
@@ -112,11 +160,21 @@ export function ThemeArtsDialog({
           >
             {pending
               ? "Salvando..."
-              : `Salvar (${picked.size} ${picked.size === 1 ? "capa" : "capas"})`}
+              : `${theme ? "Salvar" : "Criar tema"} (${picked.size} ${picked.size === 1 ? "capa" : "capas"})`}
           </Button>
         </>
       }
     >
+      <TextField
+        label="Nome do tema"
+        placeholder="Ex.: Ursinhos"
+        value={name}
+        maxLength={40}
+        error={nameError}
+        onChange={(e) => setName(e.target.value)}
+        className="mb-4"
+      />
+      <p className="mb-2 text-sm font-semibold">Capas deste tema</p>
       {ready.length === 0 ? (
         <p className="rounded-xl bg-muted p-6 text-center text-sm text-muted-foreground">
           Você ainda não tem capas prontas. Envie capas em “Enviar” e volte
