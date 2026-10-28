@@ -1,0 +1,548 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-28T19:51:12+00:00",
+  "title": "Design System: Capaki",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Rosa Framboesa",
+        "canonical": "oklch(0.56 0.155 12)",
+        "tonalRamp": [
+          "oklch(0.15 0.068 12)",
+          "oklch(0.27 0.122 12)",
+          "oklch(0.39 0.155 12)",
+          "oklch(0.51 0.155 12)",
+          "oklch(0.63 0.155 12)",
+          "oklch(0.75 0.155 12)",
+          "oklch(0.86 0.108 12)",
+          "oklch(0.95 0.068 12)"
+        ]
+      },
+      "primary-foreground": {
+        "role": "primary",
+        "displayName": "Branco Pétala",
+        "canonical": "oklch(0.99 0.01 15)",
+        "tonalRamp": [
+          "oklch(0.15 0.005 15)",
+          "oklch(0.27 0.008 15)",
+          "oklch(0.39 0.010 15)",
+          "oklch(0.51 0.010 15)",
+          "oklch(0.63 0.010 15)",
+          "oklch(0.75 0.010 15)",
+          "oklch(0.86 0.007 15)",
+          "oklch(0.95 0.005 15)"
+        ]
+      },
+      "ring": {
+        "role": "primary",
+        "displayName": "Anel de Foco",
+        "canonical": "oklch(0.68 0.13 12)",
+        "tonalRamp": [
+          "oklch(0.15 0.057 12)",
+          "oklch(0.27 0.102 12)",
+          "oklch(0.39 0.130 12)",
+          "oklch(0.51 0.130 12)",
+          "oklch(0.63 0.130 12)",
+          "oklch(0.75 0.130 12)",
+          "oklch(0.86 0.091 12)",
+          "oklch(0.95 0.057 12)"
+        ]
+      },
+      "rose-deep": {
+        "role": "primary",
+        "displayName": "Framboesa Escura",
+        "canonical": "oklch(0.45 0.13 10)",
+        "tonalRamp": [
+          "oklch(0.15 0.057 10)",
+          "oklch(0.27 0.102 10)",
+          "oklch(0.39 0.130 10)",
+          "oklch(0.51 0.130 10)",
+          "oklch(0.63 0.130 10)",
+          "oklch(0.75 0.130 10)",
+          "oklch(0.86 0.091 10)",
+          "oklch(0.95 0.057 10)"
+        ]
+      },
+      "blush": {
+        "role": "tertiary",
+        "displayName": "Blush",
+        "canonical": "oklch(0.9 0.05 15)",
+        "tonalRamp": [
+          "oklch(0.15 0.022 15)",
+          "oklch(0.27 0.039 15)",
+          "oklch(0.39 0.050 15)",
+          "oklch(0.51 0.050 15)",
+          "oklch(0.63 0.050 15)",
+          "oklch(0.75 0.050 15)",
+          "oklch(0.86 0.035 15)",
+          "oklch(0.95 0.022 15)"
+        ]
+      },
+      "accent": {
+        "role": "tertiary",
+        "displayName": "Rosa Chá",
+        "canonical": "oklch(0.93 0.045 18)",
+        "tonalRamp": [
+          "oklch(0.15 0.020 18)",
+          "oklch(0.27 0.035 18)",
+          "oklch(0.39 0.045 18)",
+          "oklch(0.51 0.045 18)",
+          "oklch(0.63 0.045 18)",
+          "oklch(0.75 0.045 18)",
+          "oklch(0.86 0.031 18)",
+          "oklch(0.95 0.020 18)"
+        ]
+      },
+      "accent-foreground": {
+        "role": "tertiary",
+        "displayName": "Rosa Chá Profundo",
+        "canonical": "oklch(0.32 0.08 15)",
+        "tonalRamp": [
+          "oklch(0.15 0.035 15)",
+          "oklch(0.27 0.063 15)",
+          "oklch(0.39 0.080 15)",
+          "oklch(0.51 0.080 15)",
+          "oklch(0.63 0.080 15)",
+          "oklch(0.75 0.080 15)",
+          "oklch(0.86 0.056 15)",
+          "oklch(0.95 0.035 15)"
+        ]
+      },
+      "sage": {
+        "role": "secondary",
+        "displayName": "Sálvia",
+        "canonical": "oklch(0.78 0.055 150)",
+        "tonalRamp": [
+          "oklch(0.15 0.024 150)",
+          "oklch(0.27 0.043 150)",
+          "oklch(0.39 0.055 150)",
+          "oklch(0.51 0.055 150)",
+          "oklch(0.63 0.055 150)",
+          "oklch(0.75 0.055 150)",
+          "oklch(0.86 0.038 150)",
+          "oklch(0.95 0.024 150)"
+        ]
+      },
+      "sage-deep": {
+        "role": "secondary",
+        "displayName": "Sálvia Profunda",
+        "canonical": "oklch(0.45 0.06 155)",
+        "tonalRamp": [
+          "oklch(0.15 0.026 155)",
+          "oklch(0.27 0.047 155)",
+          "oklch(0.39 0.060 155)",
+          "oklch(0.51 0.060 155)",
+          "oklch(0.63 0.060 155)",
+          "oklch(0.75 0.060 155)",
+          "oklch(0.86 0.042 155)",
+          "oklch(0.95 0.026 155)"
+        ]
+      },
+      "butter": {
+        "role": "tertiary",
+        "displayName": "Manteiga",
+        "canonical": "oklch(0.92 0.085 92)",
+        "tonalRamp": [
+          "oklch(0.15 0.037 92)",
+          "oklch(0.27 0.067 92)",
+          "oklch(0.39 0.085 92)",
+          "oklch(0.51 0.085 92)",
+          "oklch(0.63 0.085 92)",
+          "oklch(0.75 0.085 92)",
+          "oklch(0.86 0.059 92)",
+          "oklch(0.95 0.037 92)"
+        ]
+      },
+      "sky": {
+        "role": "tertiary",
+        "displayName": "Céu",
+        "canonical": "oklch(0.86 0.05 235)",
+        "tonalRamp": [
+          "oklch(0.15 0.022 235)",
+          "oklch(0.27 0.039 235)",
+          "oklch(0.39 0.050 235)",
+          "oklch(0.51 0.050 235)",
+          "oklch(0.63 0.050 235)",
+          "oklch(0.75 0.050 235)",
+          "oklch(0.86 0.035 235)",
+          "oklch(0.95 0.022 235)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "oklch(0.22 0.03 15)",
+        "tonalRamp": [
+          "oklch(0.15 0.013 15)",
+          "oklch(0.27 0.024 15)",
+          "oklch(0.39 0.030 15)",
+          "oklch(0.51 0.030 15)",
+          "oklch(0.63 0.030 15)",
+          "oklch(0.75 0.030 15)",
+          "oklch(0.86 0.021 15)",
+          "oklch(0.95 0.013 15)"
+        ]
+      },
+      "foreground": {
+        "role": "neutral",
+        "displayName": "Tinta de Escrever",
+        "canonical": "oklch(0.25 0.035 15)",
+        "tonalRamp": [
+          "oklch(0.15 0.015 15)",
+          "oklch(0.27 0.027 15)",
+          "oklch(0.39 0.035 15)",
+          "oklch(0.51 0.035 15)",
+          "oklch(0.63 0.035 15)",
+          "oklch(0.75 0.035 15)",
+          "oklch(0.86 0.024 15)",
+          "oklch(0.95 0.015 15)"
+        ]
+      },
+      "muted-foreground": {
+        "role": "neutral",
+        "displayName": "Grafite Rosado",
+        "canonical": "oklch(0.47 0.03 25)",
+        "tonalRamp": [
+          "oklch(0.15 0.013 25)",
+          "oklch(0.27 0.024 25)",
+          "oklch(0.39 0.030 25)",
+          "oklch(0.51 0.030 25)",
+          "oklch(0.63 0.030 25)",
+          "oklch(0.75 0.030 25)",
+          "oklch(0.86 0.021 25)",
+          "oklch(0.95 0.013 25)"
+        ]
+      },
+      "background": {
+        "role": "neutral",
+        "displayName": "Papel Creme",
+        "canonical": "oklch(0.985 0.011 75)",
+        "tonalRamp": [
+          "oklch(0.15 0.005 75)",
+          "oklch(0.27 0.009 75)",
+          "oklch(0.39 0.011 75)",
+          "oklch(0.51 0.011 75)",
+          "oklch(0.63 0.011 75)",
+          "oklch(0.75 0.011 75)",
+          "oklch(0.86 0.008 75)",
+          "oklch(0.95 0.005 75)"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Folha",
+        "canonical": "oklch(0.997 0.005 75)",
+        "tonalRamp": [
+          "oklch(0.15 0.005 75)",
+          "oklch(0.27 0.005 75)",
+          "oklch(0.39 0.005 75)",
+          "oklch(0.51 0.005 75)",
+          "oklch(0.63 0.005 75)",
+          "oklch(0.75 0.005 75)",
+          "oklch(0.86 0.005 75)",
+          "oklch(0.95 0.005 75)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Papel",
+        "canonical": "oklch(0.975 0.018 80)",
+        "tonalRamp": [
+          "oklch(0.15 0.008 80)",
+          "oklch(0.27 0.014 80)",
+          "oklch(0.39 0.018 80)",
+          "oklch(0.51 0.018 80)",
+          "oklch(0.63 0.018 80)",
+          "oklch(0.75 0.018 80)",
+          "oklch(0.86 0.013 80)",
+          "oklch(0.95 0.008 80)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Papel Kraft Claro",
+        "canonical": "oklch(0.955 0.016 65)",
+        "tonalRamp": [
+          "oklch(0.15 0.007 65)",
+          "oklch(0.27 0.013 65)",
+          "oklch(0.39 0.016 65)",
+          "oklch(0.51 0.016 65)",
+          "oklch(0.63 0.016 65)",
+          "oklch(0.75 0.016 65)",
+          "oklch(0.86 0.011 65)",
+          "oklch(0.95 0.007 65)"
+        ]
+      },
+      "secondary": {
+        "role": "neutral",
+        "displayName": "Rosa Papel",
+        "canonical": "oklch(0.95 0.025 30)",
+        "tonalRamp": [
+          "oklch(0.15 0.011 30)",
+          "oklch(0.27 0.020 30)",
+          "oklch(0.39 0.025 30)",
+          "oklch(0.51 0.025 30)",
+          "oklch(0.63 0.025 30)",
+          "oklch(0.75 0.025 30)",
+          "oklch(0.86 0.017 30)",
+          "oklch(0.95 0.011 30)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Borda de Papel",
+        "canonical": "oklch(0.895 0.02 50)",
+        "tonalRamp": [
+          "oklch(0.15 0.009 50)",
+          "oklch(0.27 0.016 50)",
+          "oklch(0.39 0.020 50)",
+          "oklch(0.51 0.020 50)",
+          "oklch(0.63 0.020 50)",
+          "oklch(0.75 0.020 50)",
+          "oklch(0.86 0.014 50)",
+          "oklch(0.95 0.009 50)"
+        ]
+      },
+      "input": {
+        "role": "neutral",
+        "displayName": "Borda de Campo",
+        "canonical": "oklch(0.87 0.025 45)",
+        "tonalRamp": [
+          "oklch(0.15 0.011 45)",
+          "oklch(0.27 0.020 45)",
+          "oklch(0.39 0.025 45)",
+          "oklch(0.51 0.025 45)",
+          "oklch(0.63 0.025 45)",
+          "oklch(0.75 0.025 45)",
+          "oklch(0.86 0.017 45)",
+          "oklch(0.95 0.011 45)"
+        ]
+      },
+      "wire": {
+        "role": "neutral",
+        "displayName": "Arame",
+        "canonical": "oklch(0.72 0.02 80)",
+        "tonalRamp": [
+          "oklch(0.15 0.009 80)",
+          "oklch(0.27 0.016 80)",
+          "oklch(0.39 0.020 80)",
+          "oklch(0.51 0.020 80)",
+          "oklch(0.63 0.020 80)",
+          "oklch(0.75 0.020 80)",
+          "oklch(0.86 0.014 80)",
+          "oklch(0.95 0.009 80)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Só o título do hero."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Título de seção."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Título de cartão e de passo."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto corrido."
+      },
+      "body-lead": {
+        "displayName": "Body Lead",
+        "purpose": "Subtítulo de hero e seção."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Sobretítulo em maiúsculas."
+      }
+    },
+    "shadows": [
+      {
+        "name": "folha-apoiada",
+        "value": "0 30px 60px -40px oklch(0.3 0.06 15 / 0.5)",
+        "purpose": "Folhas grandes (calculadora, caderno, card do hero)."
+      },
+      {
+        "name": "folha-destaque",
+        "value": "0 40px 80px -30px oklch(0.3 0.08 15 / 0.7)",
+        "purpose": "O item que deve ganhar a escolha."
+      },
+      {
+        "name": "brilho-acao",
+        "value": "0 6px 20px -8px var(--primary)",
+        "purpose": "Botão principal e adesivo de destaque."
+      },
+      {
+        "name": "fita",
+        "value": "0 1px 2px oklch(0.3 0.05 15 / 0.12)",
+        "purpose": "Washi e adesivos pequenos."
+      },
+      {
+        "name": "linha-base",
+        "value": "0 1px 0 oklch(0.3 0.05 15 / 0.04)",
+        "purpose": "Cartões comuns."
+      }
+    ],
+    "motion": [
+      {
+        "name": "virar-folha",
+        "value": "650ms cubic-bezier(0.65, 0, 0.35, 1)",
+        "purpose": "Folha do caderno virando pela espiral."
+      },
+      {
+        "name": "estado",
+        "value": "200ms ease",
+        "purpose": "Hover e foco de botões e links."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "A única ação principal da tela.",
+      "html": "<button class=\"ds-btn-primary\">Criar minha loja grátis</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:.5rem;height:2.75rem;padding:0 1.25rem;border:0;border-radius:9999px;background:oklch(0.56 0.155 12);color:oklch(0.99 0.01 15);font:600 .95rem/1 'Plus Jakarta Sans',system-ui,sans-serif;box-shadow:0 6px 20px -8px oklch(0.56 0.155 12);cursor:pointer;transition:background .2s,transform .1s}.ds-btn-primary:hover{background:color-mix(in oklch,oklch(0.56 0.155 12),black 10%)}.ds-btn-primary:active{transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:3px solid color-mix(in oklch,oklch(0.68 0.13 12) 60%,transparent);outline-offset:2px}"
+    },
+    {
+      "name": "Botão contorno",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Ação secundária ao lado do principal.",
+      "html": "<button class=\"ds-btn-outline\">Ver como funciona</button>",
+      "css": ".ds-btn-outline{display:inline-flex;align-items:center;height:2.75rem;padding:0 1.25rem;border-radius:9999px;border:1px solid color-mix(in oklch,oklch(0.25 0.035 15) 15%,transparent);background:color-mix(in oklch,oklch(0.997 0.005 75) 70%,transparent);color:oklch(0.25 0.035 15);font:600 .95rem/1 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;transition:border-color .2s,background .2s}.ds-btn-outline:hover{border-color:color-mix(in oklch,oklch(0.25 0.035 15) 30%,transparent);background:oklch(0.997 0.005 75)}.ds-btn-outline:focus-visible{outline:3px solid color-mix(in oklch,oklch(0.68 0.13 12) 60%,transparent);outline-offset:2px}"
+    },
+    {
+      "name": "Adesivo de economia",
+      "kind": "chip",
+      "refersTo": "sticker-savings",
+      "description": "Marca vantagem (desconto, economia).",
+      "html": "<span class=\"ds-sticker-savings\"><small>Economize</small><b>34%</b></span>",
+      "css": ".ds-sticker-savings{display:inline-flex;flex-direction:column;align-items:center;padding:.375rem .75rem;border-radius:1rem;background:color-mix(in oklch,oklch(0.78 0.055 150) 40%,transparent);color:oklch(0.45 0.06 155);line-height:1}.ds-sticker-savings small{font:600 .65rem/1.2 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}.ds-sticker-savings b{font:600 1.875rem/1 Fraunces,Georgia,serif}"
+    },
+    {
+      "name": "Adesivo de destaque",
+      "kind": "chip",
+      "refersTo": "sticker-highlight",
+      "description": "Selo preso no topo do item recomendado.",
+      "html": "<span class=\"ds-sticker-highlight\">★ Mais vendido</span>",
+      "css": ".ds-sticker-highlight{display:inline-flex;align-items:center;gap:.375rem;padding:.375rem 1rem;border-radius:9999px;background:oklch(0.56 0.155 12);color:oklch(0.99 0.01 15);font:600 .875rem/1 'Plus Jakarta Sans',system-ui,sans-serif;box-shadow:0 6px 20px -8px oklch(0.56 0.155 12)}"
+    },
+    {
+      "name": "Folha (cartão)",
+      "kind": "card",
+      "refersTo": "card-sheet",
+      "description": "Folha grande apoiada na mesa, com washi.",
+      "html": "<div class=\"ds-sheet\"><span class=\"ds-washi\"></span><h3>Quanto tempo você ganha por mês?</h3></div>",
+      "css": ".ds-sheet{position:relative;max-width:22rem;padding:2rem;border-radius:2rem;border:1px solid color-mix(in oklch,oklch(0.895 0.02 50) 80%,transparent);background:oklch(0.997 0.005 75);color:oklch(0.25 0.035 15);box-shadow:0 30px 60px -40px oklch(0.3 0.06 15 / .5)}.ds-sheet h3{margin:.5rem 0 0;font:500 1.5rem/1.2 Fraunces,Georgia,serif;letter-spacing:-.02em}.ds-washi{position:absolute;top:-.5rem;left:2rem;width:6rem;height:1.5rem;transform:rotate(-4deg);border-radius:2px;background:repeating-linear-gradient(-45deg,oklch(.88 .07 15 / .85) 0 6px,oklch(.93 .05 15 / .85) 6px 12px);box-shadow:0 1px 2px oklch(.3 .05 15 / .12)}.ds-eyebrow{margin:0;font:600 .75rem/1.3 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:oklch(0.56 0.155 12)}"
+    },
+    {
+      "name": "Bloco Tinta",
+      "kind": "card",
+      "refersTo": "card-ink",
+      "description": "Superfície escura pequena: capa do caderno e pacote em destaque.",
+      "html": "<div class=\"ds-ink\"><p>Popular · 100 créditos</p><strong>R$ <em>199</em></strong></div>",
+      "css": ".ds-ink{max-width:22rem;padding:2rem;border-radius:1.5rem;background:oklch(0.22 0.03 15);color:oklch(0.975 0.018 80)}.ds-ink p{margin:0 0 .5rem;font:400 .875rem/1.5 'Plus Jakarta Sans',system-ui,sans-serif;opacity:.7}.ds-ink strong{font:500 3rem/1 Fraunces,Georgia,serif}.ds-ink em{color:oklch(0.9 0.05 15)}"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo de formulário.",
+      "html": "<input class=\"ds-input\" placeholder=\"Nome da loja\">",
+      "css": ".ds-input{height:2.75rem;padding:0 .875rem;border-radius:.75rem;border:1px solid oklch(0.87 0.025 45);background:oklch(0.997 0.005 75);color:oklch(0.25 0.035 15);font:400 1rem 'Plus Jakarta Sans',system-ui,sans-serif;transition:border-color .2s,box-shadow .2s}.ds-input::placeholder{color:oklch(0.47 0.03 25)}.ds-input:focus-visible{outline:none;border-color:oklch(0.68 0.13 12);box-shadow:0 0 0 3px color-mix(in oklch,oklch(0.68 0.13 12) 40%,transparent)}"
+    },
+    {
+      "name": "Navegação",
+      "kind": "nav",
+      "description": "Barra fixa do site.",
+      "html": "<nav class=\"ds-nav\"><b>Capaki</b><a href=\"#\">Como funciona</a><a href=\"#\">Preços</a><a class=\"ds-nav-cta\" href=\"#\">Criar loja grátis</a></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:1.5rem;height:4rem;padding:0 1.5rem;background:color-mix(in oklch,oklch(0.985 0.011 75) 85%,transparent);border-bottom:1px solid color-mix(in oklch,oklch(0.895 0.02 50) 60%,transparent);font:400 .9rem 'Plus Jakarta Sans',system-ui,sans-serif}.ds-nav b{margin-right:auto;font:600 1.25rem Fraunces,Georgia,serif;color:oklch(0.25 0.035 15)}.ds-nav a{color:oklch(0.47 0.03 25);text-decoration:none;transition:color .2s}.ds-nav a:hover{color:oklch(0.25 0.035 15)}.ds-nav .ds-nav-cta{padding:.6rem 1rem;border-radius:9999px;background:oklch(0.56 0.155 12);color:oklch(0.99 0.01 15);font-weight:600}.ds-nav a:focus-visible{outline:3px solid color-mix(in oklch,oklch(0.68 0.13 12) 60%,transparent);outline-offset:2px;border-radius:9999px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "A Mesa da Papelaria",
+    "overview": "O Capaki parece a bancada de quem faz papelaria personalizada: papel creme, fita washi colando os\navisos, espiral de caderno, adesivos coloridos marcando o que importa. É artesanal sem ser bagunçado.\nA mesa está organizada, tudo à mão, pronto para imprimir. A interface é a mesa; o produto da\nvendedora (a capa, a agenda) é o que brilha em cima dela.\n\nO sistema é **divertido e colorido** nos detalhes e **sério no essencial**. Cor e ornamento moram em\nadesivos, etiquetas, ilustrações e destaques; textos, preços e medidas ficam limpos e legíveis. Na\nlanding (persuadir) a mesa aparece inteira: textura de papel, washi, caderno que folheia. No painel,\nna loja e no admin (operar) a mesma mesa fica arrumada para o trabalho: as mesmas cores e formas, com\nmenos ornamento e mais densidade.\n\nO visual **nunca** deve parecer SaaS genérico (gradiente roxo-azul, Inter em tudo, cartões cinza de\ndashboard) nem software de gráfica (réguas, CMYK, jargão técnico na frente). Termos de impressão\naparecem só como benefício explicado (\"PDF no gabarito certo\"), nunca como estética.",
+    "keyCharacteristics": [
+      "Fundo de papel creme quente, nunca branco puro nem cinza.",
+      "Rosa Framboesa como única cor de ação; cores de apoio (sálvia, manteiga, céu, blush) como adesivos.",
+      "Fraunces macia e itálica nos títulos; Plus Jakarta Sans para todo o resto.",
+      "Botões em pílula; cartões com cantos generosos e sombras de papel apoiado.",
+      "Objetos de papelaria como linguagem: washi, espiral, pauta, capa de agenda."
+    ],
+    "rules": [
+      {
+        "name": "The One Raspberry Rule",
+        "body": "Só o Rosa Framboesa chama para a ação. Nenhuma outra cor vira botão principal; se tudo é rosa, nada é ação.",
+        "section": "colors"
+      },
+      {
+        "name": "The Warm Neutral Rule",
+        "body": "Neutros sempre puxam para o quente (matiz 15–80). Cinza puro (`oklch(x 0 0)`) não entra em fundo, borda nem texto.",
+        "section": "colors"
+      },
+      {
+        "name": "The Sticker Color Rule",
+        "body": "Sálvia, Manteiga, Céu e Blush aparecem como adesivos, etiquetas e ilustrações, nunca como fundo de seção inteira nem como cor de texto corrido.",
+        "section": "colors"
+      },
+      {
+        "name": "The Serif Speaks, Sans Works Rule",
+        "body": "Fraunces é para dizer (títulos, números de impacto); Plus Jakarta Sans é para trabalhar (texto, rótulos, formulários, tabelas). No painel, Fraunces só em títulos de página.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Italic Rule",
+        "body": "No máximo uma palavra ou frase em itálico colorido por título.",
+        "section": "typography"
+      },
+      {
+        "name": "The Thumb Rule",
+        "body": "Todo alvo de toque tem pelo menos 44px de altura; o CTA principal ocupa a largura toda no celular.",
+        "section": "layout"
+      },
+      {
+        "name": "The Paper Shadow Rule",
+        "body": "Sombra sempre com matiz quente e deslocamento vertical negativo de espalhamento; nunca `rgba(0,0,0,…)` neutro.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Washi Rule",
+        "body": "No máximo um washi (ou um objeto inclinado) por seção.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "usar Papel Creme (`oklch(0.985 0.011 75)`) como fundo de toda tela, inclusive painel e loja.",
+      "reservar o Rosa Framboesa para a ação principal e para a palavra em itálico do título.",
+      "marcar vantagem e estado com adesivos coloridos (Sálvia, Manteiga, Céu, Blush) com texto",
+      "usar objetos de papelaria (washi, espiral, pauta, capa) como ilustração, um por seção.",
+      "manter números de preço e medidas em Plus Jakarta Sans com `tabular-nums`.",
+      "oferecer alternativa estática a toda animação (`prefers-reduced-motion`)."
+    ],
+    "donts": [
+      "parecer SaaS genérico: nada de gradiente roxo-azul, Inter, cartões cinza de dashboard ou",
+      "parecer software de gráfica: nada de réguas, marcas de corte, CMYK ou jargão técnico como",
+      "usar cinza neutro (`oklch(x 0 0)`, `#e5e5e5`, `rgba(0,0,0,…)`) em fundo, borda, texto ou",
+      "usar Tinta em seção inteira nem em mais de duas superfícies por página, nem mais de",
+      "pôr sobretítulo (eyebrow) acima de título de seção.",
+      "colocar texto corrido sobre as cores de adesivo."
+    ]
+  }
+}
