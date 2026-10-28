@@ -19,7 +19,9 @@ import { type FeaturedDesign, getProductDesigns } from "@/lib/catalog/library";
 
 const { coverArts, coverArtThemes, designs, productSizes, themes } = schema;
 
-export type ActionResult = { ok: true } | { ok: false; message: string };
+export type ActionResult<T extends object = object> =
+  | ({ ok: true } & T)
+  | { ok: false; message: string };
 
 const ids = z.array(z.uuid()).min(1).max(1000);
 
@@ -154,19 +156,95 @@ const themeName = z
   .min(1, "Dê um nome ao tema")
   .max(40, "Nome muito longo");
 
+/** Cria o tema e devolve o id (a tela já abre a escolha de capas dele). */
 export async function createTheme(input: {
   name: string;
-}): Promise<ActionResult> {
+}): Promise<ActionResult<{ themeId?: string }>> {
   const parser = z.object({ name: themeName });
-  return run(input, parser, async (storeId, d: z.output<typeof parser>) =>
-    withStore(storeId, async (tx) => {
-      const [max] = await tx
-        .select({ p: sql<number>`coalesce(max(${themes.position}), -1)::int` })
-        .from(themes);
-      await tx
-        .insert(themes)
-        .values({ storeId, name: d.name, position: (max?.p ?? -1) + 1 });
-    }),
+  let themeId: string | undefined;
+  const result = await run(
+    input,
+    parser,
+    async (storeId, d: z.output<typeof parser>) =>
+      withStore(storeId, async (tx) => {
+        const [max] = await tx
+          .select({
+            p: sql<number>`coalesce(max(${themes.position}), -1)::int`,
+          })
+          .from(themes);
+        const [row] = await tx
+          .insert(themes)
+          .values({ storeId, name: d.name, position: (max?.p ?? -1) + 1 })
+          .returning({ id: themes.id });
+        themeId = row?.id;
+      }),
+  );
+  return result.ok ? { ok: true, themeId } : result;
+}
+
+const themeArtsInput = z.object({
+  themeId: z.uuid(),
+  artIds: z.array(z.uuid()).max(5000),
+});
+
+/**
+ * Define exatamente quais capas (frente) estão no tema: inclui as marcadas e tira as desmarcadas.
+ * Vínculos de contracapas com o tema não são tocados.
+ */
+export async function setThemeArts(
+  input: z.input<typeof themeArtsInput>,
+): Promise<ActionResult> {
+  return run(
+    input,
+    themeArtsInput,
+    async (storeId, d: z.output<typeof themeArtsInput>) =>
+      withStore(storeId, async (tx) => {
+        const [theme] = await tx
+          .select({ id: themes.id })
+          .from(themes)
+          .where(eq(themes.id, d.themeId));
+        if (!theme) throw new Error("tema não encontrado");
+        // Só capas da loja (RLS) e de frente.
+        const valid = d.artIds.length
+          ? (
+              await tx
+                .select({ id: coverArts.id })
+                .from(coverArts)
+                .where(
+                  and(
+                    inArray(coverArts.id, d.artIds),
+                    eq(coverArts.usage, "cover"),
+                  ),
+                )
+            ).map((r) => r.id)
+          : [];
+        const coverIds = tx
+          .select({ id: coverArts.id })
+          .from(coverArts)
+          .where(eq(coverArts.usage, "cover"));
+        await tx
+          .delete(coverArtThemes)
+          .where(
+            and(
+              eq(coverArtThemes.themeId, d.themeId),
+              inArray(coverArtThemes.coverArtId, coverIds),
+              valid.length
+                ? notInArray(coverArtThemes.coverArtId, valid)
+                : sql`true`,
+            ),
+          );
+        if (valid.length)
+          await tx
+            .insert(coverArtThemes)
+            .values(
+              valid.map((coverArtId) => ({
+                storeId,
+                coverArtId,
+                themeId: d.themeId,
+              })),
+            )
+            .onConflictDoNothing();
+      }),
   );
 }
 

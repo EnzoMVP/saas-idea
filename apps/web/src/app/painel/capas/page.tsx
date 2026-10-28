@@ -104,7 +104,9 @@ export default async function CoversPage(props: PageProps<"/painel/capas">) {
           products={library.products}
         />
       )}
-      {tab === "temas" && <ThemesPanel themes={library.themes} />}
+      {tab === "temas" && (
+        <ThemesPanel themes={library.themes} arts={library.arts} />
+      )}
       {tab === "destaques" &&
         (library.products.some((p) => p.active) ? (
           <FeaturedPanel products={library.products} counts={counts} />

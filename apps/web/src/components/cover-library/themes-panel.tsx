@@ -4,6 +4,7 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   CheckIcon,
+  ImagesIcon,
   PencilIcon,
   PlusIcon,
   Trash2Icon,
@@ -21,9 +22,17 @@ import {
 } from "@/app/painel/capas/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { LibraryTheme } from "@/lib/catalog/library";
+import type { LibraryArt, LibraryTheme } from "@/lib/catalog/library";
+import { ThemeArtsDialog } from "./theme-arts-dialog";
 
-export function ThemesPanel({ themes }: { themes: LibraryTheme[] }) {
+export function ThemesPanel({
+  themes,
+  arts,
+}: {
+  themes: LibraryTheme[];
+  /** Capas da biblioteca, para escolher as de cada tema. */
+  arts: LibraryArt[];
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [order, setOrder] = useState(themes);
@@ -31,6 +40,8 @@ export function ThemesPanel({ themes }: { themes: LibraryTheme[] }) {
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(
     null,
   );
+  // Tema com a escolha de capas aberta (logo após criar, ou pelo botão "Capas").
+  const [choosing, setChoosing] = useState<LibraryTheme | null>(null);
 
   // Lista nova do servidor (após criar/apagar) substitui a local.
   const [lastThemes, setLastThemes] = useState(themes);
@@ -70,7 +81,17 @@ export function ThemesPanel({ themes }: { themes: LibraryTheme[] }) {
           const n = name.trim();
           if (!n) return;
           setName("");
-          act(() => createTheme({ name: n }), `Tema “${n}” criado`);
+          startTransition(async () => {
+            const r = await createTheme({ name: n });
+            if (!r.ok) {
+              toast.error(r.message);
+              return;
+            }
+            toast.success(`Tema “${n}” criado. Agora escolha as capas dele.`);
+            router.refresh();
+            if (r.themeId)
+              setChoosing({ id: r.themeId, name: n, position: 0, count: 0 });
+          });
         }}
       >
         <Input
@@ -92,15 +113,14 @@ export function ThemesPanel({ themes }: { themes: LibraryTheme[] }) {
 
       {order.length === 0 ? (
         <p className="rounded-xl bg-muted p-6 text-center text-sm text-muted-foreground">
-          Nenhum tema ainda. Crie o primeiro acima — depois selecione as capas
-          na aba “Capas” e toque em “Temas”.
+          Nenhum tema ainda. Crie o primeiro acima e escolha as capas dele.
         </p>
       ) : (
         <ul className="divide-y rounded-xl border">
           {order.map((t, i) => (
             <li
               key={t.id}
-              className="flex min-h-14 items-center gap-2 px-3 py-2"
+              className="flex min-h-14 flex-wrap items-center gap-x-1 gap-y-2 px-3 py-2"
             >
               {editing?.id === t.id ? (
                 <form
@@ -141,12 +161,21 @@ export function ThemesPanel({ themes }: { themes: LibraryTheme[] }) {
                 </form>
               ) : (
                 <>
-                  <span className="flex-1 truncate font-medium">
+                  <span className="min-w-0 basis-full truncate font-medium sm:flex-1 sm:basis-0">
                     {t.name}
                     <span className="ml-2 text-xs font-normal text-muted-foreground">
                       {t.count} {t.count === 1 ? "capa" : "capas"}
                     </span>
                   </span>
+                  <Button
+                    variant="outline"
+                    className="mr-auto h-10 rounded-xl px-3 sm:mr-0"
+                    aria-label={`Capas de ${t.name}`}
+                    onClick={() => setChoosing(t)}
+                  >
+                    <ImagesIcon />
+                    Capas
+                  </Button>
                   <Button
                     size="icon-lg"
                     variant="ghost"
@@ -198,6 +227,16 @@ export function ThemesPanel({ themes }: { themes: LibraryTheme[] }) {
           ))}
         </ul>
       )}
+      {choosing ? (
+        <ThemeArtsDialog
+          key={choosing.id}
+          theme={choosing}
+          arts={arts}
+          onOpenChange={(open) => {
+            if (!open) setChoosing(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
