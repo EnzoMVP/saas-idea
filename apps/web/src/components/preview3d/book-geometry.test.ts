@@ -49,7 +49,11 @@ describe("bookDims", () => {
   it("o anel passa pelos furos e envolve capas + miolo", () => {
     const d = bookDims(a5);
     const holeX = -d.P / 2 + d.holeInset;
-    expect(d.ringCenterX + d.ringRadius).toBeCloseTo(holeX);
+    // Centro do furo da capa e da contracapa ficam exatamente sobre o laço.
+    for (const z of [d.frontZ, d.backZ])
+      expect(Math.hypot(holeX - d.ringCenterX, z)).toBeCloseTo(d.ringRadius, 9);
+    // O laço fica para fora da lombada.
+    expect(d.ringCenterX - d.ringRadius).toBeLessThan(-d.P / 2);
     expect(d.ringRadius * 2).toBeGreaterThan(d.block + 2 * d.board);
     expect(d.frontZ + d.board / 2).toBeLessThan(d.ringRadius);
     expect(d.frontZ).toBeCloseTo(-d.backZ);

@@ -47,7 +47,11 @@ export function bookDims(spec: PrintSpec): BookDims {
   const holeInset = 5;
   const stack = block + 2 * board;
   const ringRadius = stack / 2 + 3;
-  const ringCenterX = -P / 2 + holeInset - ringRadius;
+  // O laço passa pelo centro dos furos da capa e da contracapa (x = furo, z = ±meio da capa); o trecho
+  // que sobra entra no miolo (escondido), como o arame de verdade atravessa as folhas.
+  const coverMidZ = block / 2 + board / 2;
+  const ringCenterX =
+    -P / 2 + holeInset - Math.sqrt(ringRadius ** 2 - coverMidZ ** 2);
   const margin = 6;
   const usable = L - 2 * margin;
   const count = Math.max(2, Math.floor(usable / WIRE_PITCH_MM) + 1);
