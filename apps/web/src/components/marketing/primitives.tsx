@@ -10,16 +10,16 @@ export function ctaClass(
   variant: CtaVariant = "primary",
 ) {
   return cn(
-    "inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-all outline-none focus-visible:ring-3 focus-visible:ring-ring/60 active:translate-y-px",
+    "inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-all outline-none focus-visible:ring-3 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px",
     size === "sm" && "h-9 px-4 text-sm",
     size === "md" && "h-11 px-5 text-[0.95rem]",
     size === "lg" && "h-13 px-7 text-base",
     variant === "primary" &&
-      "bg-primary text-primary-foreground shadow-[0_6px_20px_-8px_var(--primary)] hover:bg-[color-mix(in_oklch,var(--primary),black_10%)]",
+      "bg-primary text-primary-foreground shadow-[0_6px_20px_-8px_var(--primary)] hover:bg-[color-mix(in_oklch,var(--primary),var(--ink)_14%)]",
     variant === "outline" &&
       "border border-foreground/15 bg-card/70 text-foreground hover:border-foreground/30 hover:bg-card",
     variant === "ink" &&
-      "bg-[var(--ink)] text-[var(--paper)] hover:bg-[color-mix(in_oklch,var(--ink),white_12%)]",
+      "bg-[var(--ink)] text-[var(--paper)] hover:bg-[color-mix(in_oklch,var(--ink),var(--paper)_12%)]",
   );
 }
 

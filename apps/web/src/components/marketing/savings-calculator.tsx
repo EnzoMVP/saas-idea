@@ -22,6 +22,24 @@ export function clampMinutes(raw: string): number {
   return Math.min(n, MAX_MINUTES);
 }
 
+/** "Mais de 4 dias", "Cerca de 2 dias": nunca "quase" para um valor acima do número. */
+export function workDaysLabel(days: number): string {
+  const whole = Math.floor(days);
+  const unit = whole === 1 ? "dia" : "dias";
+  return days - whole < 0.05
+    ? `Cerca de ${formatNumber(whole, 0)} ${unit}`
+    : `Mais de ${formatNumber(whole, 0)} ${unit}`;
+}
+
+/** Quanto o pacote recomendado dura no ritmo informado; avisa quando não cobre o mês. */
+export function packDurationLabel(months: number, products: number): string {
+  if (months <= 0) return "";
+  if (months < 1)
+    return `Não cobre os ${formatNumber(products, 0)} produtos do mês: compre mais de um pacote.`;
+  if (months < 2) return "Dura cerca de 1 mês no seu ritmo.";
+  return `Dura cerca de ${formatNumber(Math.floor(months), 0)} meses no seu ritmo. Créditos não expiram.`;
+}
+
 export function SavingsCalculator() {
   const productsId = useId();
   const minutesId = useId();
@@ -48,9 +66,6 @@ export function SavingsCalculator() {
       <div className="mx-auto grid max-w-5xl overflow-hidden rounded-[2rem] border border-border/80 bg-card shadow-[0_30px_60px_-40px_oklch(0.3_0.06_15/0.5)] lg:grid-cols-[1.1fr_1fr]">
         <div className="flex flex-col gap-8 p-6 sm:p-10">
           <div className="flex flex-col gap-3">
-            <p className="text-xs font-semibold tracking-[0.18em] text-primary uppercase">
-              Calculadora
-            </p>
             <h2
               id="calculadora-title"
               className="font-display text-3xl leading-[1.1] font-medium text-balance sm:text-4xl"
@@ -98,7 +113,7 @@ export function SavingsCalculator() {
               <button
                 type="button"
                 onClick={() => stepMinutes(-5)}
-                className="grid size-11 place-items-center rounded-full border border-border bg-background hover:bg-muted"
+                className="grid size-11 place-items-center rounded-full border-2 border-[color-mix(in_oklch,var(--muted-foreground),var(--card)_20%)] bg-background outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 aria-label="Menos 5 minutos"
               >
                 <Minus className="size-4" aria-hidden="true" />
@@ -113,7 +128,7 @@ export function SavingsCalculator() {
                   value={minutesText}
                   onChange={(e) => setMinutesText(e.target.value)}
                   onBlur={() => setMinutesText(String(minutes))}
-                  className="h-11 w-28 rounded-xl border border-input bg-background pr-12 pl-4 text-lg font-semibold tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="h-11 w-28 rounded-xl border-2 border-[color-mix(in_oklch,var(--muted-foreground),var(--card)_20%)] bg-background pr-12 pl-4 text-lg font-semibold tabular-nums outline-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/30"
                 />
                 <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm text-muted-foreground">
                   min
@@ -122,7 +137,7 @@ export function SavingsCalculator() {
               <button
                 type="button"
                 onClick={() => stepMinutes(5)}
-                className="grid size-11 place-items-center rounded-full border border-border bg-background hover:bg-muted"
+                className="grid size-11 place-items-center rounded-full border-2 border-[color-mix(in_oklch,var(--muted-foreground),var(--card)_20%)] bg-background outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 aria-label="Mais 5 minutos"
               >
                 <Plus className="size-4" aria-hidden="true" />
@@ -134,10 +149,10 @@ export function SavingsCalculator() {
           </div>
         </div>
 
-        <div
-          className="paper-grain flex flex-col gap-6 border-t border-border/80 bg-accent/50 p-6 sm:p-10 lg:border-t-0 lg:border-l"
-          aria-live="polite"
-        >
+        <div className="paper-grain flex flex-col gap-6 border-t border-border/80 bg-accent/50 p-6 sm:p-10 lg:border-t-0 lg:border-l">
+          <p className="sr-only" aria-live="polite" aria-atomic="true">
+            {`${formatNumber(result.hoursSaved)} horas economizadas por mês. Pacote ideal: ${result.recommendedPack.name}.`}
+          </p>
           <div className="flex flex-col gap-1">
             <p className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground">
               <Clock className="size-4" aria-hidden="true" />
@@ -152,25 +167,27 @@ export function SavingsCalculator() {
             </p>
             {workDays >= 1 ? (
               <p className="text-sm text-muted-foreground">
-                Quase {formatNumber(Math.floor(workDays), 0)}{" "}
-                {Math.floor(workDays) === 1 ? "dia" : "dias"} de trabalho de 8
-                horas.
+                {workDaysLabel(workDays)} de trabalho de 8 horas.
               </p>
             ) : null}
           </div>
 
-          <dl className="grid grid-cols-2 gap-3 text-sm">
-            <div className="col-span-2 rounded-2xl bg-card/80 p-4 ring-1 ring-black/5">
+          <dl className="grid grid-cols-2 gap-x-6 border-y border-border/80 text-sm">
+            <div className="col-span-2 border-b border-border/80 py-4">
               <dt className="text-muted-foreground">Pacote ideal</dt>
               <dd
                 className="mt-1 text-lg font-semibold"
                 data-testid="recommended-pack"
               >
+                {result.recommendedPack.name}:{" "}
                 {formatNumber(result.recommendedPack.credits, 0)} créditos por{" "}
                 {formatBRLShort(result.recommendedPack.priceCents)}
               </dd>
+              <dd className="mt-1 text-xs text-muted-foreground">
+                {packDurationLabel(result.packMonths, products)}
+              </dd>
             </div>
-            <div className="rounded-2xl bg-card/80 p-4 ring-1 ring-black/5">
+            <div className="py-4">
               <dt className="text-muted-foreground">Custo no mês</dt>
               <dd
                 className="mt-1 text-lg font-semibold tabular-nums"
@@ -179,7 +196,7 @@ export function SavingsCalculator() {
                 {formatBRL(result.monthlyCostCents)}
               </dd>
             </div>
-            <div className="rounded-2xl bg-card/80 p-4 ring-1 ring-black/5">
+            <div className="py-4">
               <dt className="text-muted-foreground">Por hora economizada</dt>
               <dd
                 className="mt-1 text-lg font-semibold tabular-nums text-primary"
@@ -190,7 +207,13 @@ export function SavingsCalculator() {
             </div>
           </dl>
 
-          <Link href={SIGNUP_HREF} className={cn(ctaClass("lg"), "w-full")}>
+          <Link
+            href={SIGNUP_HREF}
+            className={cn(
+              ctaClass("lg"),
+              "h-auto min-h-13 w-full py-3 text-center whitespace-normal",
+            )}
+          >
             Quero essas horas de volta
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>

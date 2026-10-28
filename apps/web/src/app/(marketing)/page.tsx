@@ -1,20 +1,13 @@
 import { CREDIT_PACKS } from "@capaki/domain";
 import type { Metadata } from "next";
+import { CustomerStudio } from "@/components/marketing/customer-studio";
 import { Faq, faqItems } from "@/components/marketing/faq";
 import { JsonLd } from "@/components/marketing/json-ld";
 import { Pricing } from "@/components/marketing/pricing";
 import { SavingsCalculator } from "@/components/marketing/savings-calculator";
-import {
-  Benefits,
-  FinalCta,
-  Hero,
-  HowItWorks,
-} from "@/components/marketing/sections";
-import {
-  absoluteUrl,
-  displayHost,
-  socialMetadata,
-} from "@/components/marketing/site";
+import { Benefits, FinalCta, Hero } from "@/components/marketing/sections";
+import { absoluteUrl, socialMetadata } from "@/components/marketing/site";
+import { StoreTutorial } from "@/components/marketing/store-tutorial";
 import { BRAND_NAME } from "@/lib/brand";
 
 const TITLE = `${BRAND_NAME}: sua cliente monta a capa, você só imprime`;
@@ -33,8 +26,9 @@ export default function LandingPage() {
 
   return (
     <>
-      <Hero host={displayHost()} />
-      <HowItWorks />
+      <Hero />
+      <CustomerStudio />
+      <StoreTutorial />
       <Benefits />
       <SavingsCalculator />
       <Pricing />

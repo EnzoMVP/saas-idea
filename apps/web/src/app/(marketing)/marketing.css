@@ -67,248 +67,872 @@
   box-shadow: 0 1px 2px oklch(0.3 0.05 15 / 0.12);
 }
 
-/* ---------- Agenda 3D em CSS (TODO: trocar pelo Preview3D quando o editor for integrado) ---------- */
+/* ---------- Caderno do passo a passo (folhas viram por cima da espiral) ----------
+   Cada folha tem frente (.notebook-face) e verso (.notebook-back). O componente dá as variáveis:
+   --flip 0 → 1 (deitada → do outro lado), --lift (o quanto está levantada), --fade (some no fim do
+   giro) e --shade (sombra da folha de cima). */
 
-.agenda-scene {
-  perspective: 1100px;
-  perspective-origin: 50% 40%;
-}
-
-.agenda {
-  --w: 168px;
-  --h: 232px;
-  --depth: 18px;
+.notebook-page {
   position: relative;
-  width: var(--w);
-  height: var(--h);
-  transform-style: preserve-3d;
-  transform: rotateX(8deg) rotateY(-28deg) rotateZ(2deg);
-  animation: agenda-sway 9s ease-in-out infinite;
 }
 
-.agenda > * {
+.notebook-face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background-color: var(--card);
+  /* Papel pontilhado de planner: não briga com o texto como a pauta. */
+  background-image: radial-gradient(
+    circle,
+    oklch(0.8 0.03 40 / 0.55) 0 1px,
+    transparent 1.5px
+  );
+  background-size: 18px 18px;
+  background-position: 9px 9px;
+  padding: 1.25rem;
+  box-shadow: 0 30px 60px -40px oklch(0.3 0.06 15 / 0.5);
+}
+
+.notebook-cover .notebook-face {
+  align-items: flex-start;
+  justify-content: center;
+  border-color: transparent;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.notebook-back {
+  display: none;
+}
+
+.notebook-mock {
+  height: 7rem;
+  flex-shrink: 0;
+}
+
+.notebook[data-animated] {
+  perspective: 1400px;
+  perspective-origin: 50% 0;
+  border-radius: 0.5rem 0.5rem 1.25rem 1.25rem;
+  box-shadow: 0 30px 60px -40px oklch(0.3 0.06 15 / 0.5);
+}
+
+/* Folhas presas na espiral de cima: giram pela borda superior, vindo na direção de quem lê. */
+.notebook[data-animated] .notebook-page {
   position: absolute;
-  backface-visibility: hidden;
+  inset: 0;
+  transform-origin: 50% 0;
+  transform: rotateX(calc(var(--flip, 0) * 180deg));
+  transform-style: preserve-3d;
+  will-change: transform;
 }
 
-.agenda-front {
+.notebook[data-animated] .notebook-face,
+.notebook[data-animated] .notebook-back {
+  position: absolute;
   inset: 0;
-  border-radius: 3px 7px 7px 3px;
-  transform: translateZ(calc(var(--depth) / 2));
   overflow: hidden;
-  box-shadow: inset 10px 0 14px -10px oklch(0.2 0.03 15 / 0.35);
+  border-radius: 0.5rem 0.5rem 1.25rem 1.25rem;
+  backface-visibility: hidden;
+  box-shadow: none;
+  opacity: var(--fade, 1);
 }
 
-.agenda-back {
+.notebook[data-animated] .notebook-face {
+  padding-top: 2rem;
+}
+
+.notebook[data-animated] .notebook-cover .notebook-face {
+  padding-top: 2.5rem;
+}
+
+/* Verso: papel um pouco mais escuro, com o pontilhado vazado. */
+.notebook[data-animated] .notebook-back {
+  display: block;
+  transform: rotateX(180deg);
+  border: 1px solid var(--border);
+  background-color: oklch(0.955 0.016 65);
+  background-image: radial-gradient(
+    circle,
+    oklch(0.78 0.03 40 / 0.4) 0 1px,
+    transparent 1.5px
+  );
+  background-size: 18px 18px;
+}
+
+.notebook[data-animated] .notebook-cover .notebook-back {
+  border-color: transparent;
+  background: oklch(0.3 0.035 15);
+}
+
+/* Luz: a frente escurece ao ficar em pé; o verso clareia ao deitar do outro lado. */
+.notebook[data-animated] .notebook-face::after,
+.notebook[data-animated] .notebook-back::after {
+  content: "";
+  position: absolute;
   inset: 0;
-  border-radius: 7px 3px 3px 7px;
-  background: var(--rose-deep);
-  transform: rotateY(180deg) translateZ(calc(var(--depth) / 2));
+  pointer-events: none;
 }
 
-.agenda-pages {
-  top: 4px;
-  bottom: 4px;
-  right: calc(var(--depth) / -2);
-  width: var(--depth);
-  transform: rotateY(90deg);
-  background: repeating-linear-gradient(
-    0deg,
-    oklch(0.98 0.005 80) 0 1px,
-    oklch(0.9 0.01 70) 1px 2px
+.notebook[data-animated] .notebook-face::after {
+  background: linear-gradient(
+    to bottom,
+    oklch(0.98 0.02 60 / 0.6),
+    oklch(0.3 0.05 15 / 0.35)
   );
+  opacity: calc(var(--lift, 0) * 0.9);
 }
 
-.agenda-top {
-  left: 6px;
-  right: 2px;
-  height: var(--depth);
-  top: calc(var(--depth) / -2);
-  transform: rotateX(90deg);
-  background: repeating-linear-gradient(
-    90deg,
-    oklch(0.98 0.005 80) 0 1px,
-    oklch(0.9 0.01 70) 1px 2px
+.notebook[data-animated] .notebook-back::after {
+  background: linear-gradient(
+    to top,
+    oklch(0.3 0.05 15 / 0.3),
+    transparent 70%
   );
+  opacity: var(--lift, 0);
 }
 
-.agenda-wire {
-  top: 10px;
-  bottom: 10px;
-  left: -7px;
-  width: 16px;
+/* Sombra da folha de cima sobre esta, mais forte perto da espiral. */
+.notebook[data-animated] .notebook-face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    oklch(0.3 0.05 15 / 0.28),
+    transparent 55%
+  );
+  opacity: var(--shade, 0);
+}
+
+.notebook-rings {
+  position: absolute;
+  top: -0.6rem;
+  left: 1.5rem;
+  right: 1.5rem;
+  z-index: 50;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  transform: translateZ(1px);
+}
+
+.notebook-rings span {
+  width: 0.45rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  border: 2px solid var(--wire);
+  background: linear-gradient(90deg, oklch(0.85 0.01 80), var(--wire));
+  box-shadow: 0 2px 2px oklch(0.3 0.05 15 / 0.2);
+}
+
+@media (min-width: 640px) {
+  .notebook-face {
+    padding: 1.75rem;
+    gap: 1rem;
+  }
+  .notebook[data-animated] .notebook-face {
+    padding-top: 2.5rem;
+  }
+  .notebook-mock {
+    height: 8rem;
+  }
+}
+
+/* ---------- Cena do hero: celular da cliente → PDF da vendedora ----------
+   Tudo medido em cqw (largura da cena), então o desenho é o mesmo em qualquer tela.
+   A fase vem do componente em data-phase: type → press → send → done. */
+
+.scene {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 10 / 9;
+  width: 100%;
+}
+
+/* Capa de agenda: estampa de bolinhas, espiral à esquerda e tarja com o nome.
+   É um container próprio, então desenha igual no celular e na folha. */
+.scene-cover {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 3 / 4;
+}
+
+/* Medidas em cqw daqui para dentro são relativas à largura da capa. */
+.scene-cover-art {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 4cqw 8cqw 8cqw 4cqw;
+  background-color: var(--blush);
+  background-image:
+    radial-gradient(
+      circle,
+      oklch(0.56 0.155 12 / 0.3) 0 3.2cqw,
+      transparent 3.6cqw
+    ),
+    radial-gradient(
+      circle,
+      oklch(0.99 0.01 15 / 0.75) 0 1.8cqw,
+      transparent 2.2cqw
+    );
+  background-size: 20cqw 20cqw;
+  background-position:
+    0 0,
+    10cqw 10cqw;
+  box-shadow:
+    inset 0 0 0 1cqw oklch(0.56 0.155 12 / 0.12),
+    0 3cqw 6cqw -3cqw oklch(0.3 0.06 15 / 0.4);
+}
+
+.scene-cover-rings {
+  position: absolute;
+  top: 6%;
+  bottom: 6%;
+  left: -3.5cqw;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transform: translateZ(calc(var(--depth) / 2 + 1px));
 }
 
-.agenda-wire span {
-  display: block;
-  height: 7px;
-  width: 16px;
-  border-radius: 999px;
-  border: 2.5px solid var(--wire-color, var(--wire));
-  border-right-color: transparent;
-  box-shadow: 0 1px 1px oklch(0.2 0.02 15 / 0.25);
-}
-
-.agenda-shadow {
-  position: absolute;
-  left: 8%;
-  right: -4%;
-  bottom: -26px;
-  height: 26px;
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    oklch(0.3 0.05 15 / 0.28),
-    transparent
+.scene-cover-rings span {
+  width: 9cqw;
+  height: 2.6cqw;
+  border-radius: 99px;
+  background: linear-gradient(
+    180deg,
+    oklch(0.86 0.01 80),
+    var(--wire) 60%,
+    oklch(0.55 0.02 80)
   );
-  filter: blur(4px);
-  animation: agenda-shadow 9s ease-in-out infinite;
+  box-shadow: 0 0.4cqw 0.6cqw oklch(0.3 0.03 15 / 0.25);
 }
 
-@keyframes agenda-sway {
-  0%,
-  100% {
-    transform: rotateX(8deg) rotateY(-28deg) rotateZ(2deg) translateY(0);
-  }
+.scene-plate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2cqw;
+  min-width: 72%;
+  margin-left: 4cqw;
+  padding: 6cqw 6cqw 5cqw;
+  border-radius: 3cqw;
+  background: var(--card);
+  box-shadow:
+    inset 0 0 0 0.8cqw var(--card),
+    inset 0 0 0 1.2cqw oklch(0.56 0.155 12 / 0.35),
+    0 1cqw 2cqw oklch(0.3 0.06 15 / 0.15);
+}
+
+.scene-plate-name {
+  min-height: 1em;
+  font-size: 13cqw;
+  font-style: italic;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.scene-plate-year {
+  font-size: 5cqw;
+  font-weight: 600;
+  letter-spacing: 0.35em;
+  color: var(--rose-deep);
+}
+
+/* Celular */
+
+.scene-phone {
+  position: absolute;
+  top: 3%;
+  left: 2%;
+  width: 45cqw;
+  height: 85cqw;
+  padding: 1.4cqw;
+  border-radius: 7.5cqw;
+  background: linear-gradient(150deg, oklch(0.34 0.03 15), var(--ink) 40%);
+  box-shadow:
+    inset 0 0 0 0.35cqw oklch(0.45 0.03 15),
+    0 6cqw 10cqw -5cqw oklch(0.3 0.08 15 / 0.6),
+    0 1cqw 2cqw oklch(0.3 0.08 15 / 0.2);
+  rotate: -2deg;
+}
+
+/* Botão lateral. */
+.scene-phone::before {
+  content: "";
+  position: absolute;
+  top: 18%;
+  right: -0.7cqw;
+  width: 0.7cqw;
+  height: 9cqw;
+  border-radius: 0 0.6cqw 0.6cqw 0;
+  background: var(--ink);
+}
+
+.scene-screen {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: 1.6cqw;
+  padding: 2.4cqw 3.4cqw 3.4cqw;
+  overflow: hidden;
+  border-radius: 6.2cqw;
+  background: var(--paper);
+  font-size: 2.6cqw;
+  color: var(--foreground);
+}
+
+.scene-island {
+  align-self: center;
+  width: 12cqw;
+  height: 3cqw;
+  margin-bottom: 0.6cqw;
+  border-radius: 99px;
+  background: var(--ink);
+}
+
+.scene-store {
+  display: flex;
+  align-items: center;
+  gap: 1.4cqw;
+  font-weight: 600;
+}
+
+.scene-avatar {
+  display: grid;
+  width: 5cqw;
+  height: 5cqw;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sage);
+  font-size: 2cqw;
+  font-weight: 600;
+  color: var(--sage-deep);
+}
+
+.scene-product {
+  font-size: 2.3cqw;
+  color: var(--muted-foreground);
+}
+
+.scene-phone .scene-cover {
+  width: 31cqw;
+  margin: 0.6cqw auto 1cqw;
+  translate: 1.6cqw 0;
+}
+
+.scene-label {
+  font-size: 2.2cqw;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.scene-field {
+  display: flex;
+  height: 6cqw;
+  flex: none;
+  align-items: center;
+  padding: 0 2cqw;
+  border-radius: 1.8cqw;
+  background: var(--card);
+  box-shadow:
+    inset 0 0 0 0.3cqw var(--primary),
+    0 0 0 0.9cqw oklch(0.56 0.155 12 / 0.15);
+  font-size: 2.8cqw;
+  white-space: nowrap;
+}
+
+.scene-caret {
+  width: 0.3cqw;
+  height: 3.4cqw;
+  margin-left: 0.2cqw;
+  background: var(--primary);
+  animation: scene-blink 1s steps(1) infinite;
+}
+
+.scene[data-phase="type"] .scene-caret {
+  animation: none;
+}
+
+.scene-send {
+  display: grid;
+  height: 6.4cqw;
+  flex: none;
+  margin-top: auto;
+  place-items: center;
+  border-radius: 99px;
+  background: var(--primary);
+  font-size: 2.6cqw;
+  font-weight: 600;
+  color: var(--primary-foreground);
+  box-shadow: 0 1cqw 2cqw -0.8cqw oklch(0.56 0.155 12 / 0.7);
+  transition:
+    scale 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms;
+}
+
+.scene[data-phase="press"] .scene-send {
+  scale: 0.94;
+  background: var(--rose-deep);
+}
+
+/* Folha do PDF */
+
+.scene-sheet {
+  position: absolute;
+  top: 2%;
+  right: 1%;
+  width: 49cqw;
+  padding: 3cqw 3cqw 2.6cqw;
+  border-radius: 1cqw;
+  background: var(--card);
+  box-shadow:
+    0 0 0 0.2cqw var(--border),
+    0 5cqw 8cqw -5cqw oklch(0.3 0.06 15 / 0.45);
+  rotate: 3deg;
+}
+
+/* Ponta dobrada no canto. */
+.scene-sheet::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 4.8cqw;
+  height: 4.8cqw;
+  border-radius: 0 1cqw 0 1cqw;
+  background: linear-gradient(
+    225deg,
+    var(--background) 50%,
+    oklch(0.9 0.02 60) 50%
+  );
+  box-shadow: -0.4cqw 0.4cqw 0.8cqw oklch(0.3 0.04 15 / 0.12);
+}
+
+.scene-sheet-tape {
+  position: absolute;
+  top: -2.2cqw;
+  left: 50%;
+  width: 14cqw;
+  height: 4.4cqw;
+  border-radius: 0.4cqw;
+  translate: -50% 0;
+  rotate: -4deg;
+}
+
+.scene-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 1.2cqw;
+  margin-bottom: 2.2cqw;
+  font-size: 2.7cqw;
+  font-weight: 600;
+}
+
+.scene-sheet-icon {
+  width: 3.4cqw;
+  height: 3.4cqw;
+  color: var(--sage-deep);
+}
+
+/* A impressão: capa e contracapa lado a lado, com a margem de segurança tracejada. */
+.scene-sheet-print {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2cqw;
+  padding: 2.4cqw 2.4cqw 2.4cqw 3.6cqw;
+  border-radius: 0.6cqw;
+  background: var(--paper);
+  transition:
+    opacity 300ms ease-out,
+    filter 300ms ease-out;
+}
+
+.scene-sheet-print .scene-cover::after,
+.scene-sheet-back::after {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border: 1px dashed oklch(0.45 0.13 10 / 0.5);
+  border-radius: 0.4cqw;
+  pointer-events: none;
+}
+
+.scene-sheet-back {
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  aspect-ratio: 3 / 4;
+  place-items: end center;
+  padding-bottom: 14%;
+  border-radius: 0.8cqw 0.4cqw 0.4cqw 0.8cqw;
+  background: var(--blush);
+  font-style: italic;
+  color: var(--rose-deep);
+}
+
+.scene-sheet-back span {
+  font-size: 10cqw;
+  white-space: nowrap;
+}
+
+/* Enquanto o novo pedido não chega, a folha fica "esperando". */
+.scene:not([data-phase="done"]) .scene-sheet-print {
+  opacity: 0.35;
+  filter: saturate(0.4);
+}
+
+.scene-sheet-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+  margin-top: 2.2cqw;
+  /* Espaço à esquerda para a ponta da seta não cobrir o texto. */
+  padding-left: 3cqw;
+  font-size: 2.1cqw;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+}
+
+.scene-stamp {
+  padding: 0.6cqw 1.6cqw;
+  border: 0.35cqw solid var(--sage-deep);
+  border-radius: 1cqw;
+  background: oklch(0.78 0.055 150 / 0.25);
+  font-size: 2cqw;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sage-deep);
+  rotate: -6deg;
+  opacity: 0;
+}
+
+.scene[data-phase="done"] .scene-stamp {
+  opacity: 1;
+  animation: scene-stamp 420ms cubic-bezier(0.22, 1, 0.36, 1) 180ms backwards;
+}
+
+.scene[data-phase="done"] .scene-sheet {
+  animation: scene-arrive 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Seta */
+
+.scene-arrow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.scene-arrow path {
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.scene-arrow-rest {
+  stroke: oklch(0.56 0.155 12 / 0.4);
+  stroke-dasharray: 0.1 2.2;
+}
+
+.scene-arrow-ink {
+  stroke: var(--primary);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.scene-arrow-head {
+  stroke: var(--primary);
+  opacity: 0;
+}
+
+.scene[data-phase="send"] .scene-arrow-ink {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 620ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.scene[data-phase="send"] .scene-arrow-head {
+  opacity: 1;
+  transition: opacity 120ms 560ms;
+}
+
+.scene[data-phase="done"] .scene-arrow-ink,
+.scene[data-phase="done"] .scene-arrow-head {
+  stroke-dashoffset: 0;
+  opacity: 0;
+  transition: opacity 600ms 1200ms;
+}
+
+/* Adesivo do tempo: recorte branco em volta, como adesivo de verdade. */
+
+.scene-sticker {
+  position: absolute;
+  right: 3%;
+  bottom: 3%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 2.6cqw 3.8cqw 2.8cqw;
+  border-radius: 4.5cqw;
+  background: var(--sage);
+  color: var(--sage-deep);
+  box-shadow:
+    0 0 0 1.2cqw var(--card),
+    0 3cqw 5cqw -2cqw oklch(0.3 0.06 155 / 0.45);
+  rotate: -4deg;
+}
+
+.scene-sticker-label {
+  font-size: 2.5cqw;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.scene-sticker-value {
+  font-size: 10.5cqw;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: oklch(0.32 0.05 155);
+}
+
+.scene-sticker-note {
+  font-size: 2.6cqw;
+  font-weight: 600;
+}
+
+@keyframes scene-blink {
   50% {
-    transform: rotateX(4deg) rotateY(-12deg) rotateZ(-1deg) translateY(-8px);
+    opacity: 0;
   }
 }
 
-@keyframes agenda-shadow {
-  0%,
-  100% {
-    transform: scaleX(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scaleX(0.9);
-    opacity: 0.75;
+@keyframes scene-stamp {
+  from {
+    opacity: 0;
+    scale: 1.6;
   }
 }
 
-.float-slow {
-  animation: float-slow 7s ease-in-out infinite;
-}
-
-@keyframes float-slow {
-  0%,
-  100% {
-    transform: translateY(0) rotate(var(--tilt, 0deg));
-  }
-  50% {
-    transform: translateY(-6px) rotate(var(--tilt, 0deg));
+@keyframes scene-arrive {
+  from {
+    translate: 0 -1.5cqw;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .agenda,
-  .agenda-shadow,
-  .float-slow {
-    animation: none;
+  .scene *,
+  .scene *::before,
+  .scene *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: sem movimento vence qualquer fase */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: sem movimento vence qualquer fase */
+    transition: none !important;
   }
 }
 
-/* ---------- Estampas das capas de exemplo ---------- */
+/* ---------- Para a cliente: capa editável da demonstração ---------- */
 
-.cover-floral {
-  background-color: oklch(0.93 0.04 15);
-  background-image:
-    radial-gradient(
-      circle at 25% 30%,
-      oklch(0.75 0.12 12) 0 5px,
-      transparent 6px
-    ),
-    radial-gradient(
-      circle at 25% 30%,
-      oklch(0.93 0.04 15) 0 9px,
-      transparent 10px
-    ),
-    radial-gradient(
-      circle at 75% 70%,
-      oklch(0.88 0.09 90) 0 4px,
-      transparent 5px
-    ),
-    radial-gradient(
-      circle at 70% 20%,
-      oklch(0.78 0.06 150) 0 3px,
-      transparent 4px
-    ),
-    radial-gradient(
-      circle at 20% 80%,
-      oklch(0.78 0.06 150) 0 3px,
-      transparent 4px
-    ),
-    radial-gradient(
-      circle at 25% 30%,
-      oklch(0.84 0.08 12) 0 12px,
-      transparent 13px
-    );
-  background-size: 44px 44px;
-}
-
-.cover-gingham {
-  background-color: oklch(0.97 0.012 150);
-  background-image:
-    linear-gradient(90deg, oklch(0.72 0.07 150 / 0.4) 50%, transparent 50%),
-    linear-gradient(oklch(0.72 0.07 150 / 0.4) 50%, transparent 50%);
-  background-size: 18px 18px;
-}
-
-.cover-stripes {
-  background-color: oklch(0.96 0.04 92);
-  background-image: repeating-linear-gradient(
-    90deg,
-    oklch(0.88 0.1 90) 0 10px,
-    transparent 10px 22px
+.studio-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 1.75rem 1rem 2.25rem;
+  border-radius: 1.25rem;
+  background-color: var(--muted);
+  background-image: radial-gradient(
+    circle,
+    oklch(0.8 0.03 40 / 0.55) 0 1px,
+    transparent 1.5px
   );
+  background-size: 18px 18px;
+  perspective: 1100px;
 }
 
-.cover-sky {
-  background-color: oklch(0.9 0.04 235);
-  background-image:
-    radial-gradient(circle at 30% 35%, white 0 9px, transparent 10px),
-    radial-gradient(circle at 42% 30%, white 0 12px, transparent 13px),
-    radial-gradient(circle at 54% 36%, white 0 8px, transparent 9px),
-    radial-gradient(
-      circle at 80% 80%,
-      oklch(0.93 0.08 92) 0 2px,
-      transparent 3px
-    );
-  background-size: 90px 70px;
+/* A capa é um container: medidas em cqw daqui para dentro seguem a largura dela. */
+.studio-cover {
+  position: relative;
+  container-type: inline-size;
+  width: min(15rem, 68%);
+  aspect-ratio: 3 / 4;
+  border-radius: 1.5% 4% 4% 1.5% / 1.1% 3% 3% 1.1%;
+  transform: rotateY(-14deg) rotateX(5deg);
+  transform-style: preserve-3d;
+  /* Espessura do miolo aparecendo na lateral e embaixo. */
+  box-shadow:
+    3px 3px 0 0 var(--card),
+    4px 4px 0 0 var(--border),
+    6px 6px 0 0 var(--card),
+    7px 7px 0 0 var(--border),
+    20px 28px 40px -18px oklch(0.3 0.06 15 / 0.55);
+  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.cover-terrazzo {
-  background-color: oklch(0.96 0.015 60);
+.studio-stage:hover .studio-cover {
+  transform: rotateY(-6deg) rotateX(2deg);
+}
+
+.studio-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  transition: opacity 400ms ease-out;
+}
+
+.studio-art-template {
+  background-color: var(--blush);
   background-image:
     radial-gradient(
-      circle at 15% 20%,
-      oklch(0.7 0.13 12) 0 3px,
-      transparent 4px
+      circle,
+      oklch(0.56 0.155 12 / 0.32) 0 3.4cqw,
+      transparent 3.8cqw
     ),
     radial-gradient(
-      circle at 60% 15%,
-      oklch(0.75 0.06 150) 0 4px,
-      transparent 5px
-    ),
-    radial-gradient(
-      circle at 80% 60%,
-      oklch(0.85 0.1 90) 0 3px,
-      transparent 4px
-    ),
-    radial-gradient(
-      circle at 35% 70%,
-      oklch(0.4 0.05 15) 0 2px,
-      transparent 3px
-    ),
-    radial-gradient(
-      circle at 50% 45%,
-      oklch(0.8 0.05 235) 0 3px,
-      transparent 4px
+      circle,
+      oklch(0.99 0.01 15 / 0.75) 0 2cqw,
+      transparent 2.4cqw
     );
-  background-size: 52px 52px;
+  background-size: 18cqw 18cqw;
+  background-position:
+    0 0,
+    9cqw 9cqw;
+}
+
+.studio-art-photo svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.studio-cover[data-mode="template"] .studio-art-photo,
+.studio-cover[data-mode="diy"] .studio-art-template {
+  opacity: 0;
+}
+
+.studio-rings {
+  position: absolute;
+  top: 5%;
+  bottom: 5%;
+  left: -4cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.studio-rings span {
+  width: 10cqw;
+  height: 2.6cqw;
+  border-radius: 99px;
+  background: var(--studio-wire, var(--primary));
+  box-shadow:
+    inset 0 0.6cqw 0.6cqw oklch(0.99 0.015 80 / 0.35),
+    0 0.6cqw 0.8cqw oklch(0.3 0.04 15 / 0.3);
+  transition: background-color 250ms;
+}
+
+.studio-text {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  max-width: 82%;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.5cqw;
+  padding: 5cqw 7cqw 4.5cqw;
+  border-radius: 3cqw;
+  translate: -50% -50%;
+  transition:
+    top 450ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 250ms,
+    box-shadow 250ms;
+}
+
+.studio-cover[data-mode="diy"] .studio-text {
+  top: 30%;
+}
+
+.studio-text-plate {
+  background: var(--card);
+  box-shadow:
+    inset 0 0 0 1cqw var(--card),
+    inset 0 0 0 1.5cqw oklch(0.56 0.155 12 / 0.35),
+    0 1.5cqw 3cqw oklch(0.3 0.06 15 / 0.15);
+}
+
+.studio-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11.5cqw;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 250ms;
+}
+
+.studio-text:not(.studio-text-plate) .studio-name {
+  text-shadow: 0 0.4cqw 1.6cqw oklch(0.3 0.05 15 / 0.35);
+}
+
+.studio-year {
+  font-size: 4.6cqw;
+  font-weight: 600;
+  letter-spacing: 0.35em;
+  transition: color 250ms;
+}
+
+.studio-file {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+  translate: -50% 0;
+  box-shadow: 0 2px 6px oklch(0.3 0.05 15 / 0.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-cover,
+  .studio-art,
+  .studio-text,
+  .studio-rings span {
+    transition: none;
+  }
+}
+
+/* ---------- Superfícies do navegador na paleta ---------- */
+
+.marketing ::selection {
+  background: var(--blush);
+  color: var(--ink);
+}
+
+.marketing {
+  caret-color: var(--primary);
+  accent-color: var(--primary);
+}
+
+.marketing :focus-visible {
+  outline-color: var(--primary);
 }

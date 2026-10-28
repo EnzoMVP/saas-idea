@@ -1,23 +1,17 @@
-import { CREDIT_PACKS, packUnitPriceCents } from "@capaki/domain";
+import {
+  CREDIT_PACKS,
+  packDiscountPercent,
+  packUnitPriceCents,
+} from "@capaki/domain";
 import { Check, Star } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { formatBRL, formatBRLShort, formatNumber } from "./money";
 import { ctaClass, SectionHeading } from "./primitives";
-import { BUY_CREDITS_HREF } from "./site";
-
-/** Desconto por produto em relação ao menor pacote (ex.: 50%). */
-export function packDiscountPercent(
-  unitCents: number,
-  baseUnitCents: number,
-): number {
-  if (baseUnitCents <= 0) return 0;
-  return Math.max(0, Math.floor((1 - unitCents / baseUnitCents) * 100));
-}
+import { choosePackHref } from "./site";
 
 export function Pricing() {
   const packs = [...CREDIT_PACKS].sort((a, b) => a.credits - b.credits);
-  const base = packs[0] ? packUnitPriceCents(packs[0]) : 0;
 
   return (
     <section
@@ -28,7 +22,6 @@ export function Pricing() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading
           id="precos-title"
-          eyebrow="Pacotes e preços"
           title="Sem mensalidade. Você paga por produto."
           description={
             <>
@@ -40,67 +33,128 @@ export function Pricing() {
           }
         />
 
-        <ul className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-stretch">
+        <ul className="mx-auto mt-14 grid max-w-5xl gap-5 lg:grid-cols-3 lg:items-center lg:gap-0">
           {packs.map((pack) => {
             const unit = packUnitPriceCents(pack);
-            const discount = packDiscountPercent(unit, base);
+            const discount = packDiscountPercent(pack);
             const highlighted = pack.highlighted === true;
             return (
               <li
                 key={pack.key}
                 data-pack={pack.key}
                 className={cn(
-                  "relative flex flex-col gap-4 rounded-2xl border bg-card p-5",
+                  "relative flex flex-col gap-5 rounded-3xl border p-6",
                   highlighted
-                    ? "order-first border-primary shadow-[0_18px_40px_-20px_var(--primary)] ring-1 ring-primary sm:order-none lg:-my-3 lg:py-8"
-                    : "border-border/80",
+                    ? "z-10 border-transparent bg-[var(--ink)] text-[var(--paper)] shadow-[0_40px_80px_-30px_oklch(0.3_0.08_15/0.7)] ring-2 ring-primary sm:p-8 lg:-mx-2 lg:py-12"
+                    : "border-border/80 bg-card",
                 )}
               >
                 {highlighted ? (
-                  <span className="absolute -top-3 left-5 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground">
-                    <Star className="size-3 fill-current" aria-hidden="true" />
-                    Mais vendido
+                  <span className="absolute -top-4 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-sm font-semibold whitespace-nowrap text-primary-foreground shadow-[0_6px_20px_-8px_var(--primary)]">
+                    <Star
+                      className="size-3.5 fill-current"
+                      aria-hidden="true"
+                    />
+                    Melhor custo-benefício
                   </span>
                 ) : null}
-                <div className="flex items-baseline justify-between gap-2 lg:flex-col lg:items-start">
-                  <h3 className="font-display text-2xl font-medium">
-                    {formatNumber(pack.credits, 0)}{" "}
-                    <span className="text-base text-muted-foreground">
-                      créditos
-                    </span>
-                  </h3>
-                  {discount > 0 ? (
-                    <span className="rounded-full bg-[var(--sage)]/35 px-2 py-0.5 text-xs font-semibold text-[var(--sage-deep)]">
-                      −{discount}% por produto
-                    </span>
-                  ) : null}
-                </div>
-                <div className="mt-auto flex items-end justify-between gap-3 lg:flex-col lg:items-stretch lg:gap-4">
-                  <div>
-                    <p className="text-3xl font-bold tracking-tight">
-                      {formatBRLShort(pack.priceCents)}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {formatBRL(Math.round(unit))} por produto
+
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-col gap-0.5">
+                    <h3
+                      className={cn(
+                        "font-display font-medium",
+                        highlighted ? "text-3xl" : "text-2xl",
+                      )}
+                    >
+                      {pack.name}
+                    </h3>
+                    <p
+                      className={cn(
+                        "text-sm",
+                        highlighted
+                          ? "text-[var(--paper)]/70"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {formatNumber(pack.credits, 0)} créditos
                     </p>
                   </div>
-                  <Link
-                    href={`${BUY_CREDITS_HREF}?pacote=${pack.key}`}
-                    className={cn(
-                      ctaClass("md", highlighted ? "primary" : "outline"),
-                      "w-32 lg:w-full",
-                    )}
-                    aria-label={`Comprar pacote de ${pack.credits} créditos por ${formatBRLShort(pack.priceCents)}`}
-                  >
-                    Comprar
-                  </Link>
+                  {discount > 0 ? (
+                    <span
+                      className={cn(
+                        "flex shrink-0 flex-col items-center rounded-2xl px-3 py-1.5 leading-none",
+                        highlighted
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-[var(--sage)]/40 text-[var(--sage-deep)]",
+                      )}
+                    >
+                      <span className="text-[0.65rem] font-semibold tracking-wider uppercase">
+                        Economize
+                      </span>
+                      <span className="font-display text-3xl font-semibold tabular-nums">
+                        {discount}%
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
+                      Para começar
+                    </span>
+                  )}
                 </div>
+
+                <div>
+                  <p
+                    className={cn(
+                      "font-bold tracking-tight tabular-nums",
+                      highlighted ? "text-5xl" : "text-4xl",
+                    )}
+                  >
+                    {formatBRLShort(pack.priceCents)}
+                  </p>
+                  <p
+                    className={cn(
+                      "mt-1 text-sm",
+                      highlighted
+                        ? "text-[var(--paper)]/75"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    <strong
+                      className={cn(
+                        "font-semibold",
+                        highlighted ? "text-[var(--blush)]" : "text-foreground",
+                      )}
+                    >
+                      {formatBRL(Math.round(unit))}
+                    </strong>{" "}
+                    por produto
+                    {discount > 0 ? ` · ${discount}% mais barato` : null}
+                  </p>
+                </div>
+
+                <Link
+                  href={choosePackHref(pack.key)}
+                  className={cn(
+                    ctaClass(
+                      highlighted ? "lg" : "md",
+                      highlighted ? "primary" : "outline",
+                    ),
+                    "w-full",
+                  )}
+                >
+                  Comprar {pack.name}
+                  <span className="sr-only">
+                    : {pack.credits} créditos por{" "}
+                    {formatBRLShort(pack.priceCents)}
+                  </span>
+                </Link>
               </li>
             );
           })}
         </ul>
 
-        <ul className="mx-auto mt-10 grid max-w-3xl gap-3 text-sm text-muted-foreground sm:grid-cols-3">
+        <ul className="mx-auto mt-12 grid max-w-3xl gap-3 text-sm text-muted-foreground sm:grid-cols-3">
           {[
             "Créditos não expiram",
             "Pix ou cartão pelo Mercado Pago",

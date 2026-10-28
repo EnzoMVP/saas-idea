@@ -1,0 +1,671 @@
+"use client";
+
+import { Bell, BookOpen, Camera, Check, Download, Link2 } from "lucide-react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { APP_URL } from "@/lib/brand";
+import { cn } from "@/lib/utils";
+
+interface TutorialStep {
+  title: string;
+  text: string;
+  bullets: string[];
+  mock: ReactNode;
+}
+
+// Domínio definitivo ainda em aberto (spec §11): mostra o endereço configurado do site.
+const STORE_LINK = `${new URL(APP_URL).host}/sua-loja`;
+
+const STEPS: TutorialStep[] = [
+  {
+    title: "Crie sua loja",
+    text: "Cadastre-se com e-mail ou Google e deixe a loja com a sua cara.",
+    bullets: [
+      "Nome da loja e link só seu",
+      "Foto de perfil e capa do perfil",
+      "Seu WhatsApp para as clientes falarem com você",
+    ],
+    mock: <ProfileMock />,
+  },
+  {
+    title: "Cadastre seus materiais",
+    text: "Conte para o sistema o que tem na sua bancada. É a sua caixa de peças: tudo o que entra aqui você usa para montar os modelos.",
+    bullets: [
+      "Tamanhos de capa, com o gabarito de impressão já calculado",
+      "Arames e suas cores, miolos, marcadores de página…",
+      "As artes das capas, uma a uma ou várias de uma vez",
+    ],
+    mock: <MaterialsMock />,
+  },
+  {
+    title: "Monte os modelos prontos",
+    text: "Junte as peças que você cadastrou: uma capa, um tamanho, o arame, o marcador. Marque onde vai o nome e o modelo vai para a vitrine.",
+    bullets: [
+      "Combine só materiais que você já tem",
+      "Textos no lugar, como “Seu nome” e “2027”",
+      "A cliente troca o nome e escolhe entre as suas opções",
+    ],
+    mock: <AssembleMock />,
+  },
+  {
+    title: "Divulgue o link",
+    text: "Sua loja está no ar. Mande o link e a cliente monta a capa pelo celular, sem criar conta.",
+    bullets: [
+      "Bio do Instagram e status do WhatsApp",
+      "Grupo e lista de transmissão das clientes",
+      "Ela vê a agenda em 3D antes de pedir",
+    ],
+    mock: <ShareMock />,
+  },
+  {
+    title: "Acompanhe os pedidos",
+    text: "Cada pedido novo chega com aviso no celular. Você confere, aprova e imprime.",
+    bullets: [
+      "Aprove depois de receber o pagamento: só aí usa o crédito",
+      "Baixe o PDF pronto, no gabarito certo",
+      "Mude o status: em produção, entregue",
+    ],
+    mock: <OrdersMock />,
+  },
+  {
+    title: "Fale com a cliente",
+    text: "O contato fica a um toque, com a mensagem já escrita.",
+    bullets: [
+      "“Chamar no WhatsApp” direto do pedido",
+      "“Avisar cliente” a cada mudança de status",
+      "Corrija um item quantas vezes precisar, sem custo",
+    ],
+    mock: <ChatMock />,
+  },
+];
+
+// Capa + passos. A última página nunca vira.
+const PAGE_COUNT = STEPS.length + 1;
+const FLIPS = PAGE_COUNT - 1;
+// Rolagem por página. A rolagem só escolhe a página; a virada é uma animação com duração própria,
+// para ficar fluida mesmo com a roda do mouse (que anda aos saltos).
+const SCROLL_PER_FLIP_SVH = 30;
+// Fração do trecho de uma página que, rolada, já vira a folha.
+const FLIP_THRESHOLD = 0.3;
+const FLIP_MS = 820;
+const RINGS = Array.from({ length: 11 }, (_, i) => `ring-${i}`);
+
+function easeInOutCubic(t: number) {
+  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+}
+
+function clamp01(n: number) {
+  return Math.min(1, Math.max(0, n));
+}
+
+/** Passo a passo da vendedora: um caderno que vira a página conforme a tela desce. */
+export function StoreTutorial() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
+  // Começa animado (o caso comum) para não pular de layout ao hidratar; sem movimento, vira lista.
+  const [animated, setAnimated] = useState(true);
+  const [current, setCurrent] = useState(0);
+
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setAnimated(!reduce.matches);
+    sync();
+    reduce.addEventListener("change", sync);
+    return () => reduce.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (!animated) return;
+    // Posição exibida em páginas viradas (fracionária durante a animação).
+    let shown = 0;
+    let target = 0;
+    let tween: { from: number; start: number; duration: number } | null = null;
+    let frame = 0;
+
+    // --flip: 0 deitada, 0,5 em pé, 1 do outro lado da espiral. --fade apaga a folha no fim do
+    // giro; --shade é a sombra que a folha de cima faz nesta enquanto levanta.
+    const paint = (position: number) => {
+      pageRefs.current.forEach((page, i) => {
+        if (!page) return;
+        const flip = i < FLIPS ? clamp01(position - i) : 0;
+        const above = i > 0 ? clamp01(position - (i - 1)) : 1;
+        page.style.setProperty("--flip", flip.toFixed(4));
+        page.style.setProperty("--lift", Math.sin(flip * Math.PI).toFixed(4));
+        page.style.setProperty(
+          "--fade",
+          (1 - clamp01((flip - 0.62) / 0.33)).toFixed(4),
+        );
+        page.style.setProperty(
+          "--shade",
+          (above < 1 ? Math.sin(above * Math.PI) : 0).toFixed(4),
+        );
+        page.style.visibility = flip >= 1 ? "hidden" : "visible";
+      });
+    };
+
+    const tick = (now: number) => {
+      frame = 0;
+      if (!tween) return;
+      const t = Math.min(1, (now - tween.start) / tween.duration);
+      shown = tween.from + (target - tween.from) * easeInOutCubic(t);
+      paint(shown);
+      if (t < 1) frame = requestAnimationFrame(tick);
+      else tween = null;
+    };
+
+    const targetFromScroll = () => {
+      const section = sectionRef.current;
+      if (!section) return 0;
+      const scrollable = section.offsetHeight - window.innerHeight;
+      if (scrollable <= 0) return 0;
+      const perFlip = scrollable / FLIPS;
+      const scrolled = -section.getBoundingClientRect().top;
+      const page = Math.floor(scrolled / perFlip + 1 - FLIP_THRESHOLD);
+      return Math.min(FLIPS, Math.max(0, page));
+    };
+
+    const onScroll = () => {
+      const next = targetFromScroll();
+      if (next === target) return;
+      target = next;
+      setCurrent(next);
+      // Salto de várias páginas (clique no índice, rolagem rápida) vira um pouco mais devagar.
+      const distance = Math.abs(target - shown);
+      tween = {
+        from: shown,
+        start: performance.now(),
+        duration: FLIP_MS * Math.min(2, Math.max(0.5, Math.sqrt(distance))),
+      };
+      if (!frame) frame = requestAnimationFrame(tick);
+    };
+
+    // Ao chegar com a página já rolada (recarregar, link direto), mostra sem animar.
+    target = targetFromScroll();
+    shown = target;
+    setCurrent(target);
+    paint(shown);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [animated]);
+
+  function goTo(page: number) {
+    const section = sectionRef.current;
+    if (!section) return;
+    if (!animated) {
+      pageRefs.current[page]?.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+    // Meio do trecho de rolagem em que essa página fica aberta.
+    const top = section.getBoundingClientRect().top + window.scrollY;
+    const perFlip = (section.offsetHeight - window.innerHeight) / FLIPS;
+    const offset = page === 0 ? 0 : (page - 0.5 + FLIP_THRESHOLD) * perFlip;
+    window.scrollTo({ top: top + offset, behavior: "smooth" });
+  }
+
+  return (
+    <section
+      ref={sectionRef}
+      id="como-funciona"
+      aria-labelledby="como-funciona-title"
+      className="relative scroll-mt-16 overflow-x-clip"
+      style={
+        animated
+          ? { height: `calc(${FLIPS * SCROLL_PER_FLIP_SVH}svh + 100svh)` }
+          : undefined
+      }
+    >
+      <div
+        className={cn(
+          "mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-14",
+          animated
+            ? "sticky top-16 h-[calc(100svh-4rem)] grid-rows-[auto_1fr] content-center py-4 lg:grid-rows-1 lg:py-10"
+            : "py-16 sm:py-24",
+        )}
+      >
+        <div className="flex flex-col gap-3 lg:gap-6">
+          <h2
+            id="como-funciona-title"
+            className="font-display text-2xl leading-[1.1] font-medium text-balance sm:text-4xl"
+          >
+            Sua loja pronta em{" "}
+            <span className="text-primary italic">seis passos</span>
+          </h2>
+          <p className="hidden max-w-md text-pretty text-muted-foreground sm:block sm:text-lg">
+            {animated ? "Role a página para folhear o caderno. " : null}
+            Você cadastra seus materiais uma vez, monta os modelos e depois só
+            acompanha os pedidos.
+          </p>
+          {animated ? (
+            <a
+              href="#beneficios"
+              className="-my-2 inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:underline lg:order-last"
+            >
+              Pular o passo a passo
+            </a>
+          ) : null}
+          {animated ? (
+            <ol className="flex gap-1.5 lg:flex-col lg:gap-1">
+              {STEPS.map((step, i) => {
+                const page = i + 1;
+                const state =
+                  current === page ? "now" : current > page ? "done" : "next";
+                return (
+                  <li key={step.title} className="flex-1 lg:flex-none">
+                    <button
+                      type="button"
+                      onClick={() => goTo(page)}
+                      aria-current={state === "now" ? "step" : undefined}
+                      aria-label={`Passo ${page}: ${step.title}`}
+                      className={cn(
+                        "group flex h-11 w-full items-center gap-3 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-primary lg:h-auto lg:px-3 lg:py-2",
+                        state === "now" && "lg:bg-card lg:shadow-sm",
+                      )}
+                    >
+                      {/* Celular: barra de progresso segmentada. */}
+                      <span
+                        className={cn(
+                          "h-1.5 w-full rounded-full transition-colors lg:hidden",
+                          state === "next" ? "bg-border" : "bg-primary",
+                        )}
+                      />
+                      <span
+                        className={cn(
+                          "hidden size-8 shrink-0 place-items-center rounded-full border text-sm font-semibold transition-colors lg:grid",
+                          state === "now" &&
+                            "border-primary bg-primary text-primary-foreground",
+                          state === "done" &&
+                            "border-[var(--sage-deep)]/30 bg-[var(--sage)]/30 text-[var(--sage-deep)]",
+                          state === "next" &&
+                            "border-border text-muted-foreground",
+                        )}
+                      >
+                        {state === "done" ? (
+                          <Check className="size-4" aria-hidden="true" />
+                        ) : (
+                          page
+                        )}
+                      </span>
+                      <span
+                        className={cn(
+                          "hidden text-left font-medium transition-colors lg:block",
+                          state === "next"
+                            ? "text-muted-foreground"
+                            : "text-foreground",
+                        )}
+                      >
+                        {step.title}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : null}
+        </div>
+
+        <div
+          className={cn(
+            "notebook relative mx-auto w-full max-w-[26rem]",
+            animated
+              ? "h-full max-h-[34rem] min-h-0 lg:h-[34rem]"
+              : "flex flex-col gap-6",
+          )}
+          data-animated={animated || undefined}
+        >
+          {animated ? (
+            <div className="notebook-rings" aria-hidden="true">
+              {RINGS.map((ring) => (
+                <span key={ring} />
+              ))}
+            </div>
+          ) : null}
+          <div
+            ref={(el) => {
+              pageRefs.current[0] = el;
+            }}
+            className="notebook-page notebook-cover"
+            style={{ zIndex: PAGE_COUNT }}
+          >
+            <div className="notebook-face">
+              <BookOpen
+                className="size-10 text-[var(--blush)]"
+                aria-hidden="true"
+              />
+              <p className="font-display text-3xl leading-tight font-medium sm:text-4xl">
+                Guia da{" "}
+                <span className="italic text-[var(--blush)]">vendedora</span>
+              </p>
+              <p className="max-w-[16rem] text-sm text-[var(--paper)]/75">
+                Do cadastro ao primeiro pedido impresso.
+              </p>
+              {animated ? (
+                <p className="mt-auto text-xs tracking-[0.18em] text-[var(--paper)]/60 uppercase">
+                  Role para virar a página ↓
+                </p>
+              ) : null}
+            </div>
+            <div className="notebook-back" aria-hidden="true" />
+          </div>
+          {STEPS.map((step, i) => (
+            <div
+              key={step.title}
+              ref={(el) => {
+                pageRefs.current[i + 1] = el;
+              }}
+              className="notebook-page"
+              style={{ zIndex: PAGE_COUNT - i - 1 }}
+            >
+              <div className="notebook-face">
+                <h3 className="flex items-baseline gap-3 font-display text-xl leading-tight font-medium sm:text-2xl">
+                  <span
+                    aria-hidden="true"
+                    className="text-3xl text-primary italic sm:text-4xl"
+                  >
+                    {i + 1}
+                  </span>
+                  <span className="sr-only">Passo {i + 1}: </span>
+                  {step.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-pretty text-muted-foreground">
+                  {step.text}
+                </p>
+                <div className="notebook-mock">{step.mock}</div>
+                <ul className="flex flex-col gap-1.5">
+                  {step.bullets.map((bullet) => (
+                    <li
+                      key={bullet}
+                      className="flex items-start gap-2 text-sm leading-snug"
+                    >
+                      <Check
+                        className="mt-0.5 size-4 shrink-0 text-[var(--sage-deep)]"
+                        aria-hidden="true"
+                      />
+                      {bullet}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="notebook-back" aria-hidden="true" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Mini telas ilustrativas de cada passo ---------- */
+
+function ProfileMock() {
+  return (
+    <div className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card">
+      <div className="relative h-2/5 min-h-8 bg-[repeating-linear-gradient(-45deg,var(--blush)_0_8px,var(--paper)_8px_16px)]">
+        <span className="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full bg-card/90 text-muted-foreground">
+          <Camera className="size-3.5" aria-hidden="true" />
+        </span>
+      </div>
+      <div className="flex items-center gap-3 px-3 pb-2">
+        <span className="-mt-5 grid size-11 shrink-0 place-items-center rounded-full border-2 border-card bg-[var(--sage)] font-display text-sm font-semibold">
+          AP
+        </span>
+        <div className="min-w-0 pt-1">
+          <p className="truncate text-sm font-semibold">Ana Papelaria</p>
+          <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+            <Link2 className="size-3 shrink-0" aria-hidden="true" />
+            {STORE_LINK}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Os mesmos materiais aparecem no passo 2 (cadastro) e no passo 3 (modelo montado com eles).
+const COVER_DOTS: CSSProperties = {
+  backgroundColor: "var(--blush)",
+  backgroundImage:
+    "radial-gradient(circle, oklch(0.56 0.155 12 / 0.45) 0 2.5px, transparent 3px)",
+  backgroundSize: "11px 11px",
+};
+const COVERS: { key: string; style: CSSProperties }[] = [
+  { key: "bolinhas", style: COVER_DOTS },
+  {
+    key: "listras",
+    style: {
+      background:
+        "repeating-linear-gradient(90deg, var(--sage) 0 5px, var(--paper) 5px 10px)",
+    },
+  },
+  {
+    key: "xadrez",
+    style: {
+      backgroundColor: "var(--paper)",
+      backgroundImage:
+        "linear-gradient(90deg, oklch(0.92 0.085 92 / 0.8) 50%, transparent 50%), linear-gradient(oklch(0.92 0.085 92 / 0.8) 50%, transparent 50%)",
+      backgroundSize: "10px 10px",
+    },
+  },
+  { key: "ceu", style: { background: "var(--sky)" } },
+];
+const WIRES = [
+  { name: "Rosa", color: "var(--primary)" },
+  { name: "Dourado", color: "oklch(0.78 0.11 85)" },
+  { name: "Preto", color: "var(--ink)" },
+];
+const RIBBON = "var(--sage-deep)";
+const RIBBON_CUT = "polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%)";
+
+function MaterialRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="w-[4.25rem] shrink-0 text-[0.65rem] font-semibold tracking-wide text-muted-foreground uppercase">
+        {label}
+      </span>
+      <div className="flex min-w-0 items-center gap-1.5">{children}</div>
+    </div>
+  );
+}
+
+/** Passo 2: a bancada da vendedora, organizada por tipo de material. */
+function MaterialsMock() {
+  return (
+    <div className="flex h-full flex-col justify-between rounded-xl border border-border bg-card px-3 py-2.5 text-xs">
+      <MaterialRow label="Capas">
+        {COVERS.map((c) => (
+          <span
+            key={c.key}
+            className="h-6 w-[1.15rem] rounded-[3px] shadow-[0_1px_2px_oklch(0.3_0.05_15/0.2)]"
+            style={c.style}
+          />
+        ))}
+        <span className="font-medium text-muted-foreground">+128</span>
+      </MaterialRow>
+      <MaterialRow label="Tamanhos">
+        {["A5", "A4"].map((size) => (
+          <span
+            key={size}
+            className="rounded-md bg-muted px-1.5 py-0.5 font-semibold"
+          >
+            {size}
+          </span>
+        ))}
+      </MaterialRow>
+      <MaterialRow label="Arames">
+        {WIRES.map((w) => (
+          <span key={w.name} className="flex items-center gap-1">
+            <span
+              className="size-2.5 rounded-full"
+              style={{ boxShadow: `0 0 0 2.5px ${w.color}` }}
+            />
+            <span className="hidden min-[400px]:inline">{w.name}</span>
+          </span>
+        ))}
+      </MaterialRow>
+      <MaterialRow label="Marcador">
+        <span
+          className="h-3.5 w-2"
+          style={{ background: RIBBON, clipPath: RIBBON_CUT }}
+        />
+        <span className="font-medium">Fita de cetim</span>
+      </MaterialRow>
+    </div>
+  );
+}
+
+/** Passo 3: as peças do passo 2 viram um modelo pronto. */
+function AssembleMock() {
+  const pieces = [
+    {
+      label: "Capa bolinhas",
+      swatch: <span className="h-4 w-3 rounded-[2px]" style={COVER_DOTS} />,
+    },
+    {
+      label: "Tamanho A5",
+      swatch: (
+        <span className="h-4 w-3 rounded-[2px] border border-dashed border-muted-foreground" />
+      ),
+    },
+    {
+      label: "Arame rosa",
+      swatch: (
+        <span
+          className="size-2.5 rounded-full"
+          style={{ boxShadow: "0 0 0 2.5px var(--primary)" }}
+        />
+      ),
+    },
+    {
+      label: "Marcador",
+      swatch: (
+        <span
+          className="h-3.5 w-2"
+          style={{ background: RIBBON, clipPath: RIBBON_CUT }}
+        />
+      ),
+    },
+  ];
+  return (
+    <div className="flex h-full items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2">
+      <ul className="flex flex-col gap-1.5 text-[0.7rem] leading-none font-medium">
+        {pieces.map((p) => (
+          <li key={p.label} className="flex items-center gap-2">
+            <span className="grid w-3 place-items-center">{p.swatch}</span>
+            {p.label}
+          </li>
+        ))}
+      </ul>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 40 20"
+        className="w-8 shrink-0 text-primary"
+        fill="none"
+      >
+        <path
+          d="M2 12c10-6 22-6 34-2"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M30 5l6 5-7 3"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      {/* O modelo pronto: capa com espiral rosa, marcador e os textos no lugar. */}
+      <div className="relative h-full shrink-0 pr-1 pb-2">
+        <div
+          className="relative flex aspect-[3/4] h-full flex-col items-center justify-center gap-1 rounded-l-sm rounded-r-md shadow-[0_4px_10px_-4px_oklch(0.3_0.06_15/0.45)]"
+          style={COVER_DOTS}
+        >
+          <div className="absolute inset-y-1.5 -left-1 flex flex-col justify-between">
+            {MODEL_RINGS.map((ring) => (
+              <span key={ring} className="h-1 w-2 rounded-full bg-primary" />
+            ))}
+          </div>
+          <span className="rounded-sm border border-dashed border-primary bg-card px-1.5 font-display text-[0.65rem] whitespace-nowrap italic">
+            Seu nome
+          </span>
+          <span className="rounded-sm border border-dashed border-primary bg-card px-1 text-[0.5rem] tracking-widest">
+            2027
+          </span>
+        </div>
+        <span
+          className="absolute bottom-0 left-[60%] h-4 w-2"
+          style={{ background: RIBBON, clipPath: RIBBON_CUT }}
+        />
+      </div>
+    </div>
+  );
+}
+
+const MODEL_RINGS = Array.from({ length: 7 }, (_, i) => `model-ring-${i}`);
+function ShareMock() {
+  return (
+    <div className="flex h-full flex-col justify-center gap-2 rounded-xl border border-border bg-card p-2.5">
+      <p className="flex items-center gap-1.5 truncate rounded-lg bg-muted px-2.5 py-1.5 text-xs font-medium">
+        <Link2 className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+        {STORE_LINK}
+      </p>
+      <div className="grid grid-cols-3 gap-1.5 text-center text-xs font-medium">
+        <span className="rounded-lg bg-[var(--sage)]/40 py-1.5">WhatsApp</span>
+        <span className="rounded-lg bg-[var(--blush)] py-1.5">Instagram</span>
+        <span className="rounded-lg bg-muted py-1.5">Copiar</span>
+      </div>
+    </div>
+  );
+}
+
+function OrdersMock() {
+  return (
+    <div className="flex h-full flex-col justify-center gap-1.5 rounded-xl border border-border bg-card p-2.5 text-xs">
+      <div className="flex items-center gap-2 rounded-lg bg-accent/70 px-2.5 py-1.5">
+        <Bell className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+        <span className="font-semibold">Pedido #1043</span>
+        <span className="text-muted-foreground">novo</span>
+        <span className="ml-auto rounded-full bg-primary px-2 py-0.5 font-semibold text-primary-foreground">
+          Aprovar
+        </span>
+      </div>
+      <div className="flex items-center gap-2 rounded-lg bg-muted px-2.5 py-1.5">
+        <Download className="size-3.5 shrink-0" aria-hidden="true" />
+        <span className="font-semibold">Pedido #1042</span>
+        <span className="ml-auto rounded-full bg-[var(--sage)]/50 px-2 py-0.5 font-medium text-[var(--sage-deep)]">
+          PDF pronto
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function ChatMock() {
+  return (
+    <div className="flex h-full flex-col justify-center gap-1.5 rounded-xl border border-border bg-[var(--sage)]/15 p-2.5 text-xs">
+      <p className="max-w-[85%] self-end rounded-lg rounded-br-sm bg-[var(--sage)]/50 px-2.5 py-1.5">
+        Oi, Mariana! Sua agenda já está em produção 💕 Acompanhe aqui:{" "}
+        <span className="underline">link do pedido</span>
+      </p>
+      <p className="max-w-[60%] rounded-lg rounded-bl-sm bg-card px-2.5 py-1.5">
+        Ebaaa, obrigada!
+      </p>
+    </div>
+  );
+}

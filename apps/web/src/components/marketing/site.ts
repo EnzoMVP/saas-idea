@@ -10,18 +10,14 @@ export const PUBLIC_ROUTES = [
 
 export const SIGNUP_HREF = "/cadastro";
 export const LOGIN_HREF = "/entrar";
-export const BUY_CREDITS_HREF = "/painel/creditos";
-
-/** Host exibido nos exemplos de link da loja (em dev mostra um domínio de exemplo). */
-export function displayHost(appUrl: string = APP_URL): string {
-  try {
-    const host = new URL(appUrl).host;
-    if (!host.startsWith("localhost") && !host.startsWith("127.")) return host;
-  } catch {
-    // URL inválida: usa o exemplo abaixo.
-  }
-  return `${BRAND_NAME.toLowerCase().replace(/[^a-z0-9]/g, "")}.com.br`;
+/** "Comprar" da landing: a rota guarda o pacote e leva ao cadastro (ou aos créditos, se logada). */
+export function choosePackHref(key: string): string {
+  return `/escolher-pacote?pacote=${key}`;
 }
+
+/** Loja de exemplo linkada no hero; sem a variável, o link não aparece (a loja pode não existir). */
+const DEMO_STORE_SLUG = process.env.NEXT_PUBLIC_DEMO_STORE_SLUG?.trim();
+export const DEMO_STORE_HREF = DEMO_STORE_SLUG ? `/${DEMO_STORE_SLUG}` : null;
 
 /**
  * Metadados de compartilhamento de uma página pública. O merge de metadata do Next é raso:

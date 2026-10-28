@@ -1,6 +1,8 @@
+import { CREDIT_PACKS, packUnitPriceCents } from "@capaki/domain";
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { formatBRL } from "./money";
 import { SectionHeading } from "./primitives";
 
 export interface FaqItem {
@@ -9,6 +11,10 @@ export interface FaqItem {
   a: string;
   /** Versão rica opcional para a página. */
   rich?: ReactNode;
+}
+
+function lowestUnitPriceCents(): number {
+  return Math.round(Math.min(...CREDIT_PACKS.map(packUnitPriceCents)));
 }
 
 export function faqItems(brand: string): FaqItem[] {
@@ -23,11 +29,11 @@ export function faqItems(brand: string): FaqItem[] {
     },
     {
       q: "Qual impressora eu preciso?",
-      a: "A mesma que você já usa. O PDF sai em A4 ou A3 com as peças posicionadas e em alta resolução: funciona em jato de tinta (Epson EcoTank, HP Ink Tank, Canon MegaTank), em laser colorida ou na gráfica. Antes de começar, você imprime uma folha de teste para conferir as medidas.",
+      a: "A mesma que você já usa. O PDF sai em A4 ou A3 com as peças posicionadas e em alta resolução: serve para jato de tinta (inclusive as de tanque), laser colorida ou gráfica. Antes de começar, você imprime uma folha de teste para conferir as medidas.",
     },
     {
       q: "Quanto custa?",
-      a: "Criar a loja é grátis e não tem mensalidade. Você compra pacotes de créditos: cada produto personalizado aprovado usa 1 crédito, a partir de R$ 0,69. Os créditos não expiram.",
+      a: `Criar a loja é grátis e não tem mensalidade. Você compra pacotes de créditos: cada produto personalizado aprovado usa 1 crédito, a partir de ${formatBRL(lowestUnitPriceCents())}. Os créditos não expiram.`,
     },
     {
       q: "O que acontece se meus créditos acabarem?",
@@ -64,7 +70,6 @@ export function Faq({ items }: { items: FaqItem[] }) {
           <SectionHeading
             id="duvidas-title"
             align="left"
-            eyebrow="Dúvidas frequentes"
             title="Perguntas que toda vendedora faz"
           />
           <p className="text-sm text-muted-foreground">
@@ -85,7 +90,7 @@ export function Faq({ items }: { items: FaqItem[] }) {
               key={item.q}
               className="group px-5 [&_summary::-webkit-details-marker]:hidden"
             >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium outline-none focus-visible:text-primary">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-4 font-medium outline-none focus-visible:text-primary focus-visible:ring-3 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background">
                 {item.q}
                 <ChevronDown
                   className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"

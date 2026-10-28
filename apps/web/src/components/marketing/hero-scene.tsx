@@ -1,0 +1,201 @@
+"use client";
+
+import { estimateSavings, SAVINGS_DEFAULT_MINUTES } from "@capaki/domain";
+import { FileCheck2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { formatNumber } from "./money";
+
+// Exemplo do hero: volume típico da vendedora caseira (PRODUCT.md: 10 a 100 por mês).
+const EXAMPLE_PRODUCTS_PER_MONTH = 30;
+// Nomes que "a cliente" digita, um por volta; o PDF só muda depois do envio.
+const NAMES = ["Mariana", "Ana Clara", "Júlia"];
+const FIRST = NAMES[0] ?? "Mariana";
+const RINGS = Array.from({ length: 9 }, (_, i) => `ring-${i}`);
+
+type Phase = "type" | "press" | "send" | "done";
+
+interface SceneState {
+  typed: string;
+  printed: string;
+  phase: Phase;
+}
+
+// Tempos de uma volta: apagar, digitar, tocar em enviar, a seta desenhar, o PDF chegar.
+const ERASE_MS = 45;
+const TYPE_MS = 110;
+const BEFORE_PRESS_MS = 450;
+const PRESS_MS = 260;
+const SEND_MS = 750;
+const DONE_MS = 2800;
+
+/**
+ * A cliente digita, toca em "Enviar pedido" e o mesmo nome chega no PDF. Sem animação (e antes
+ * de hidratar), a cena fica no estado final com o primeiro nome.
+ */
+function useSceneLoop(): SceneState {
+  const [state, setState] = useState<SceneState>({
+    typed: FIRST,
+    printed: FIRST,
+    phase: "done",
+  });
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const wait = (ms: number) =>
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, ms);
+      });
+    const set = (patch: Partial<SceneState>) => {
+      if (alive) setState((s) => ({ ...s, ...patch }));
+    };
+
+    (async () => {
+      let typed = FIRST;
+      let index = 0;
+      await wait(DONE_MS);
+      while (alive) {
+        index = (index + 1) % NAMES.length;
+        const next = NAMES[index] ?? FIRST;
+        set({ phase: "type" });
+        while (typed.length > 0 && alive) {
+          typed = typed.slice(0, -1);
+          set({ typed });
+          await wait(ERASE_MS);
+        }
+        for (let n = 1; n <= next.length && alive; n++) {
+          typed = next.slice(0, n);
+          set({ typed });
+          await wait(TYPE_MS);
+        }
+        await wait(BEFORE_PRESS_MS);
+        set({ phase: "press" });
+        await wait(PRESS_MS);
+        set({ phase: "send" });
+        await wait(SEND_MS);
+        set({ phase: "done", printed: next });
+        await wait(DONE_MS);
+      }
+    })();
+
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, []);
+
+  return state;
+}
+
+/** Capa de agenda com espiral: a mesma no celular e impressa no PDF. */
+function AgendaCover({ name }: { name: string }) {
+  return (
+    <div className="scene-cover">
+      <div className="scene-cover-art">
+        <div className="scene-plate">
+          <span className="scene-plate-name font-display">{name || " "}</span>
+          <span className="scene-plate-year">2027</span>
+        </div>
+      </div>
+      <div className="scene-cover-rings">
+        {RINGS.map((ring) => (
+          <span key={ring} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Hero: antes → depois numa cena só. A cliente digita o nome no celular, envia, e o mesmo nome
+ * sai no PDF pronto; o adesivo mostra o tempo que a vendedora deixa de gastar.
+ */
+export function HeroScene() {
+  const { typed, printed, phase } = useSceneLoop();
+  const { hoursSaved } = estimateSavings({
+    productsPerMonth: EXAMPLE_PRODUCTS_PER_MONTH,
+    minutesPerProduct: SAVINGS_DEFAULT_MINUTES,
+  });
+
+  return (
+    <figure className="mx-auto w-full max-w-[30rem]">
+      <figcaption className="sr-only">
+        A cliente escreve o nome na capa pelo celular, envia o pedido e a
+        vendedora recebe o PDF pronto para imprimir, com o mesmo nome. Com{" "}
+        {EXAMPLE_PRODUCTS_PER_MONTH} produtos por mês, ela ganha{" "}
+        {formatNumber(hoursSaved)} horas.
+      </figcaption>
+      <div className="scene" data-phase={phase} aria-hidden="true">
+        {/* Folha do PDF: o que a vendedora recebe. */}
+        <div className="scene-sheet">
+          <span className="washi scene-sheet-tape" />
+          <div className="scene-sheet-head">
+            <FileCheck2 className="scene-sheet-icon" />
+            pedido-1043.pdf
+          </div>
+          <div className="scene-sheet-print">
+            <AgendaCover name={printed} />
+            <div className="scene-sheet-back">
+              <span className="font-display">Ana Papelaria</span>
+            </div>
+          </div>
+          <div className="scene-sheet-foot">
+            <span>Gabarito A5</span>
+            <span className="scene-stamp">Pronto para imprimir</span>
+          </div>
+        </div>
+
+        {/* Seta feita à mão: tracejada em repouso, desenha quando o pedido sai. */}
+        <svg
+          aria-hidden="true"
+          className="scene-arrow"
+          viewBox="0 0 100 90"
+          fill="none"
+        >
+          <path className="scene-arrow-rest" d="M47 74C53 72 50 52 52 41" />
+          <path
+            className="scene-arrow-ink"
+            d="M47 74C53 72 50 52 52 41"
+            pathLength={1}
+          />
+          <path className="scene-arrow-head" d="M49.9 43.1L52 41l1.2 2.7" />
+        </svg>
+
+        {/* Celular da cliente. */}
+        <div className="scene-phone">
+          <div className="scene-screen">
+            <span className="scene-island" />
+            <div className="scene-store">
+              <span className="scene-avatar font-display">AP</span>
+              <span>Ana Papelaria</span>
+            </div>
+            <p className="scene-product">Agenda 2027 · R$ 64,90</p>
+            <AgendaCover name={typed} />
+            <span className="scene-label">Nome na capa</span>
+            <span className="scene-field">
+              {typed}
+              <span className="scene-caret" />
+            </span>
+            <span className="scene-send">Enviar pedido</span>
+          </div>
+        </div>
+
+        {/* Adesivo do tempo economizado. */}
+        <div className="scene-sticker">
+          <span className="scene-sticker-label">Você ganha</span>
+          <span className="scene-sticker-value font-display">
+            {formatNumber(hoursSaved)} h
+          </span>
+          <span className="scene-sticker-note">
+            por mês com {EXAMPLE_PRODUCTS_PER_MONTH} produtos
+          </span>
+        </div>
+      </div>
+      <p className="mt-3 text-center text-sm text-pretty text-muted-foreground">
+        {SAVINGS_DEFAULT_MINUTES} min de arte por produto viram zero: a cliente
+        monta, você confere e imprime.
+      </p>
+    </figure>
+  );
+}
