@@ -17,6 +17,7 @@ import { ShareActions } from "@/components/panel/share-actions";
 import { buttonVariants } from "@/components/ui/button";
 import { requireSeller } from "@/lib/auth/session";
 import { APP_URL } from "@/lib/brand";
+import { chosenPackHref, readChosenPack } from "@/lib/credits/chosen-pack";
 import {
   firstPendingStep,
   isOnboardingComplete,
@@ -87,6 +88,7 @@ function StatCard({
 export default async function PanelHome() {
   const session = await requireSeller();
   const { store } = session;
+  const chosen = await readChosenPack();
   const [state, counts] = await Promise.all([
     getOnboardingState(store),
     orderCounts(store.id, [
@@ -130,10 +132,10 @@ export default async function PanelHome() {
           </p>
         </div>
         <Link
-          href="/painel/creditos"
+          href={chosen ? chosenPackHref(chosen.key) : "/painel/creditos"}
           className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-white px-4 text-sm font-semibold text-primary shadow-sm transition hover:bg-white/90"
         >
-          Comprar créditos
+          {chosen ? `Comprar o pacote ${chosen.name}` : "Comprar créditos"}
         </Link>
         {credits <= LOW_BALANCE_THRESHOLD ? (
           <p className="w-full rounded-xl bg-white/15 px-3 py-2 text-sm">

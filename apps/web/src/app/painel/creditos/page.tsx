@@ -2,6 +2,7 @@ import {
   CREDIT_PACKS,
   formatBrl,
   LOW_BALANCE_THRESHOLD,
+  packDiscountPercent,
   pricePerCreditCents,
 } from "@capaki/domain";
 import { getBalance, getPayment } from "@capaki/orders";
@@ -10,6 +11,7 @@ import { CheckCircle2, CircleAlert, Hourglass, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import { Button } from "@/components/ui/button";
 import { requireSeller } from "@/lib/auth/session";
+import { readChosenPack } from "@/lib/credits/chosen-pack";
 import { getStatement } from "@/lib/credits/statement";
 import { paymentSimulationEnabled } from "@/lib/payments";
 import { formatDateTime } from "../pedidos/_components/format";
@@ -54,6 +56,7 @@ export default async function CreditsPage(
     typeof sp.id === "string" && /^[0-9a-f-]{36}$/i.test(sp.id)
       ? sp.id
       : undefined;
+  const chosen = await readChosenPack(sp.pacote);
   const [balance, statement, payment] = await Promise.all([
     getBalance(store.id),
     getStatement(store.id),
@@ -150,21 +153,29 @@ export default async function CreditsPage(
           {CREDIT_PACKS.map((pack) => (
             <li
               key={pack.key}
+              id={`pacote-${pack.key}`}
               className={cn(
-                "relative flex flex-col gap-3 rounded-xl border bg-card p-4",
-                pack.highlighted &&
+                "relative flex scroll-mt-24 flex-col gap-3 rounded-xl border bg-card p-4",
+                (chosen ? chosen.key === pack.key : pack.highlighted) &&
                   "border-primary shadow-sm ring-1 ring-primary",
               )}
             >
-              {pack.highlighted && (
+              {chosen?.key === pack.key ? (
                 <span className="absolute -top-2.5 left-4 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">
-                  <Sparkles className="size-3" aria-hidden /> Mais vendido
+                  <Sparkles className="size-3" aria-hidden /> Você escolheu este
                 </span>
-              )}
+              ) : pack.highlighted && !chosen ? (
+                <span className="absolute -top-2.5 left-4 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">
+                  <Sparkles className="size-3" aria-hidden /> Melhor
+                  custo-benefício
+                </span>
+              ) : null}
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-xl font-semibold tabular-nums">
-                  {pack.credits.toLocaleString("pt-BR")}{" "}
-                  <span className="text-base font-normal">créditos</span>
+                <span className="flex flex-col">
+                  <span className="text-xl font-semibold">{pack.name}</span>
+                  <span className="text-sm text-muted-foreground tabular-nums">
+                    {pack.credits.toLocaleString("pt-BR")} créditos
+                  </span>
                 </span>
                 <span className="text-lg font-semibold tabular-nums">
                   {formatBrl(pack.priceCents)}
@@ -172,13 +183,22 @@ export default async function CreditsPage(
               </div>
               <span className="text-sm text-muted-foreground">
                 {formatBrl(Math.round(pricePerCreditCents(pack)))} por produto
+                {packDiscountPercent(pack) > 0 && (
+                  <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                    Economize {packDiscountPercent(pack)}%
+                  </span>
+                )}
               </span>
               <form action={purchaseAction}>
                 <input type="hidden" name="packKey" value={pack.key} />
                 <Button
                   type="submit"
                   size="lg"
-                  variant={pack.highlighted ? "default" : "outline"}
+                  variant={
+                    (chosen ? chosen.key === pack.key : pack.highlighted)
+                      ? "default"
+                      : "outline"
+                  }
                   className="h-11 w-full"
                 >
                   Comprar {pack.credits.toLocaleString("pt-BR")}
