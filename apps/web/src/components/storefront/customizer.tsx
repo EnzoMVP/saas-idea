@@ -43,6 +43,7 @@ import {
   changeDesignSize,
   defaultOptionIds,
   FALLBACK_SPEC,
+  insideLayersFor,
   optionSummary,
   reconcileOptionIds,
   spreadImageFor,
@@ -374,6 +375,7 @@ export function Customizer({
       backCover={state.design.backCover}
       wireColorHex={wireColorHex}
       spreadImageUrl={spreadImageFor(data.groups, state.optionIds)}
+      insideLayers={insideLayersFor(data.groups, state.optionIds)}
       className="aspect-square w-full"
     />
   );

@@ -25,6 +25,7 @@ import {
   changeDesignSize,
   DIY_PLACEHOLDER_COLOR,
   defaultOptionIds,
+  insideLayersFor,
   optionSummary,
   reconcileOptionIds,
   wireColorFor,
@@ -339,6 +340,47 @@ describe("opções", () => {
       { groupName: "Cor do arame", optionName: "Dourado", colorHex: "#c9a227" },
       { groupName: "Contracapa", optionName: "Bege", colorHex: null },
     ]);
+  });
+});
+
+describe("camadas do 3D", () => {
+  const info = (id: string, name: string, opts: string[]): OptionGroupView => ({
+    id,
+    name,
+    kind: "info",
+    defaultOptionId: null,
+    options: opts.map((n, i) => ({
+      id: `${id}${i}`,
+      name: n,
+      colorHex: null,
+      photoUrl: null,
+      backCover: null,
+      spreadImageUrl: null,
+    })),
+  });
+  const all = [
+    ...groups,
+    info("gc", "Calendário", ["Semanal", "Sem calendário"]),
+    info("gk", "Envelope canguru", ["Sim", "Não"]),
+  ];
+
+  it("ordem: envelope, contracapa, calendário", () => {
+    expect(insideLayersFor(all, { gc: "gc0", gk: "gk0" })).toEqual([
+      { kind: "envelope" },
+      { kind: "back_cover" },
+      { kind: "calendar" },
+    ]);
+  });
+
+  it("opções negativas ou não escolhidas ficam de fora", () => {
+    expect(insideLayersFor(all, { gc: "gc1", gk: "gk1" })).toEqual([
+      { kind: "back_cover" },
+    ]);
+    expect(insideLayersFor(all, {})).toEqual([{ kind: "back_cover" }]);
+  });
+
+  it("sem grupo de contracapa não há folha de contracapa", () => {
+    expect(insideLayersFor([], {})).toEqual([]);
   });
 });
 

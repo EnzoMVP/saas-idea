@@ -5,6 +5,7 @@ export type {
   EditorWarning,
   FontOption,
   ImageRef,
+  InsideLayer,
   Preview3DProps,
 } from "./contract";
 export { CoverEditor } from "./cover-editor";

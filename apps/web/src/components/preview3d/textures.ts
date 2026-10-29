@@ -5,7 +5,11 @@
 import type { CoverDesign, PieceSide, PrintSpec } from "@capaki/print-engine";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import type { FontOption, ImageRef } from "@/components/editor/contract";
+import type {
+  FontOption,
+  ImageRef,
+  InsideLayer,
+} from "@/components/editor/contract";
 import { loadImage } from "@/components/editor/images";
 import { renderCoverImage } from "@/components/editor/render";
 import type { BookDims } from "./book-geometry";
@@ -57,7 +61,7 @@ function toLocal(
   spec: PrintSpec,
   dims: BookDims,
   pxPerMm: number,
-  side: PieceSide,
+  mount: PieceSide,
   out: HTMLCanvasElement,
 ): HTMLCanvasElement {
   out.width = Math.round(dims.P * pxPerMm);
@@ -67,7 +71,7 @@ function toLocal(
   ctx.save();
   if (spec.bindingSide === "top") {
     // Frente: imagem girada 90° anti-horário. Contracapa (vista por trás, face −z): horário.
-    if (side === "front") {
+    if (mount === "front") {
       ctx.translate(0, out.height);
       ctx.rotate(-Math.PI / 2);
     } else {
@@ -79,7 +83,7 @@ function toLocal(
   ctx.restore();
   // Frente: lombada à esquerda da textura. Contracapa (face −z, u=0 em +x): a lombada fica à direita,
   // exatamente como a peça impressa vista por fora.
-  drawHoles(ctx, dims, pxPerMm, side === "front" ? "left" : "right");
+  drawHoles(ctx, dims, pxPerMm, mount === "front" ? "left" : "right");
   return out;
 }
 
@@ -94,6 +98,10 @@ export function useCoverTexture(input: {
   maxPx: number;
   onUpdate: () => void;
   delayMs?: number;
+  /** Montagem no livro (padrão: a própria peça). "front" = vista como folha, lombada à esquerda. */
+  mount?: PieceSide;
+  /** false: não renderiza (a peça não aparece). */
+  enabled?: boolean;
 }): THREE.CanvasTexture | null {
   const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
   const pieceCanvas = useRef<HTMLCanvasElement | null>(null);
@@ -101,9 +109,12 @@ export function useCoverTexture(input: {
   const textureRef = useRef<THREE.CanvasTexture | null>(null);
   const { spec, design, fonts, images, side, dims, maxPx, onUpdate } = input;
   const delay = input.delayMs ?? 250;
+  const mount = input.mount ?? side;
+  const enabled = input.enabled ?? true;
   const first = useRef(true);
 
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     const run = async () => {
       const pxPerMm = maxPx / Math.max(dims.P, dims.L);
@@ -131,7 +142,7 @@ export function useCoverTexture(input: {
         spec,
         dims,
         pxPerMm,
-        side,
+        mount,
         localCanvas.current ?? newCanvas(1, 1),
       );
       if (prev && sameSize) {
@@ -153,7 +164,19 @@ export function useCoverTexture(input: {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [spec, design, fonts, images, side, dims, maxPx, delay, onUpdate]);
+  }, [
+    spec,
+    design,
+    fonts,
+    images,
+    side,
+    mount,
+    enabled,
+    dims,
+    maxPx,
+    delay,
+    onUpdate,
+  ]);
 
   useEffect(
     () => () => {
@@ -299,4 +322,139 @@ export function pageEdgeTexture(vertical: boolean): THREE.CanvasTexture {
   t.wrapS = THREE.RepeatWrapping;
   t.wrapT = THREE.RepeatWrapping;
   return t;
+}
+
+/**
+ * Folha em pé (largura × altura como impressa) desenhada por `draw` e levada ao referencial local do
+ * livro (com arame no topo, girada como a capa), com os furos do arame.
+ */
+function pageCanvas(
+  dims: BookDims,
+  topBinding: boolean,
+  maxPx: number,
+  draw: (
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    k: number,
+  ) => void,
+): HTMLCanvasElement {
+  const k = maxPx / Math.max(dims.P, dims.L);
+  const wMm = topBinding ? dims.L : dims.P;
+  const hMm = topBinding ? dims.P : dims.L;
+  const src = newCanvas(wMm * k, hMm * k);
+  const sctx = src.getContext("2d");
+  if (sctx) draw(sctx, wMm, hMm, k);
+  const page = newCanvas(dims.P * k, dims.L * k);
+  const ctx = page.getContext("2d");
+  if (!ctx) return page;
+  ctx.save();
+  if (topBinding) {
+    ctx.translate(0, page.height);
+    ctx.rotate(-Math.PI / 2);
+  }
+  ctx.drawImage(src, 0, 0);
+  ctx.restore();
+  drawHoles(ctx, dims, k, "left");
+  return page;
+}
+
+/** Envelope canguru: folha kraft com o bolso na metade de baixo. */
+function drawEnvelope(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  k: number,
+) {
+  ctx.fillStyle = "#d9c3a0";
+  ctx.fillRect(0, 0, w * k, h * k);
+  const top = h * 0.5;
+  // Sombra que o bolso faz na folha.
+  ctx.fillStyle = "rgba(60,40,20,0.18)";
+  ctx.beginPath();
+  ctx.moveTo(0, (top - 2) * k);
+  ctx.quadraticCurveTo((w / 2) * k, (top + 14) * k, w * k, (top - 2) * k);
+  ctx.lineTo(w * k, h * k);
+  ctx.lineTo(0, h * k);
+  ctx.fill();
+  // Bolso, com a boca em curva.
+  ctx.fillStyle = "#cbb088";
+  ctx.beginPath();
+  ctx.moveTo(0, top * k);
+  ctx.quadraticCurveTo((w / 2) * k, (top + 16) * k, w * k, top * k);
+  ctx.lineTo(w * k, h * k);
+  ctx.lineTo(0, h * k);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.55)";
+  ctx.lineWidth = Math.max(1, 0.5 * k);
+  ctx.setLineDash([2.2 * k, 1.6 * k]);
+  ctx.beginPath();
+  ctx.moveTo(4 * k, (top + 3) * k);
+  ctx.quadraticCurveTo((w / 2) * k, (top + 19) * k, (w - 4) * k, (top + 3) * k);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+/**
+ * Calendário do ano, estilizado e sem texto (o texto do 3D/editor nunca usa o motor do navegador):
+ * faixa do ano, 12 meses em 3 × 4, cada um com a faixa do nome e os dias na posição real da semana.
+ */
+function drawCalendar(year: number) {
+  return (ctx: CanvasRenderingContext2D, w: number, h: number, k: number) => {
+    ctx.fillStyle = "#fffdf8";
+    ctx.fillRect(0, 0, w * k, h * k);
+    const left = 14; // margem junto ao arame
+    const right = 8;
+    const mid = (left + w - right) / 2;
+    ctx.fillStyle = "#3b3530";
+    ctx.fillRect((mid - 14) * k, 12 * k, 28 * k, 5 * k);
+    ctx.fillStyle = "#cdbfb2";
+    ctx.fillRect((mid - 20) * k, 21 * k, 40 * k, 1.6 * k);
+    const gridTop = 30;
+    const cols = 3;
+    const rows = 4;
+    const cw = (w - left - right) / cols;
+    const ch = (h - gridTop - 8) / rows;
+    for (let m = 0; m < 12; m++) {
+      const x0 = left + (m % cols) * cw;
+      const y0 = gridTop + Math.floor(m / cols) * ch;
+      ctx.fillStyle = "#b5546a";
+      ctx.fillRect((x0 + 2) * k, (y0 + 1) * k, cw * 0.45 * k, 2.2 * k);
+      const first = new Date(year, m, 1).getDay();
+      const days = new Date(year, m + 1, 0).getDate();
+      const dw = (cw - 4) / 7;
+      const dh = (ch - 7) / 6;
+      const r = Math.min(dw, dh) * 0.28;
+      for (let d = 1; d <= days; d++) {
+        const cell = first + d - 1;
+        ctx.fillStyle = cell % 7 === 0 ? "#d48a9b" : "#8f857b";
+        ctx.beginPath();
+        ctx.arc(
+          (x0 + 2 + (cell % 7) * dw + dw / 2) * k,
+          (y0 + 6 + Math.floor(cell / 7) * dh + dh / 2) * k,
+          r * k,
+          0,
+          Math.PI * 2,
+        );
+        ctx.fill();
+      }
+    }
+  };
+}
+
+/** Agenda vendida a partir de setembro já é a do ano seguinte. */
+function calendarYear(now: Date): number {
+  return now.getFullYear() + (now.getMonth() >= 8 ? 1 : 0);
+}
+
+/** Frente das folhas especiais desenhadas no 3D (envelope canguru e calendário). */
+export function layerTexture(
+  kind: Exclude<InsideLayer["kind"], "back_cover">,
+  dims: BookDims,
+  topBinding: boolean,
+  maxPx: number,
+): THREE.CanvasTexture {
+  const draw =
+    kind === "envelope" ? drawEnvelope : drawCalendar(calendarYear(new Date()));
+  return makeTexture(pageCanvas(dims, topBinding, maxPx, draw));
 }

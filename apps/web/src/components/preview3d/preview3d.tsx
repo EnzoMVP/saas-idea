@@ -2,13 +2,14 @@
 // Prévia 3D: decide entre a cena WebGL (carregada sob demanda) e o 2D (sem WebGL, aparelho fraco ou erro).
 
 import { cn } from "cn";
-import { BookOpen, Rotate3d } from "lucide-react";
+import { BookOpen, BookOpenText, Rotate3d, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { Component, type ReactNode, useEffect, useState } from "react";
 import type { Preview3DProps } from "@/components/editor/contract";
 import { CoverPreview2D } from "@/components/editor/cover-preview-2d";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { nextStep } from "./book-geometry";
 
 const Scene = dynamic(() => import("./scene"), {
   ssr: false,
@@ -89,13 +90,21 @@ function Fallback2D(props: Preview3DProps) {
 
 export function Preview3D(props: Preview3DProps & { forceFallback?: boolean }) {
   const [support, setSupport] = useState<Support>("checking");
-  const [open, setOpen] = useState(false);
+  // 0 fechado, 1 capa aberta, 1 + k com k folhas especiais viradas.
+  const [rawStep, setStep] = useState(0);
   const [maxPx, setMaxPx] = useState(1024);
 
   useEffect(() => {
     setSupport(props.forceFallback ? "fallback" : detect3DSupport());
     setMaxPx(window.matchMedia("(min-width: 768px)").matches ? 2048 : 1024);
   }, [props.forceFallback]);
+
+  const layers = props.insideLayers?.length ?? 0;
+  // A cliente pode tirar uma opção com o livro aberto: o passo nunca passa do último.
+  const step = Math.min(rawStep, layers + 1);
+  const last = step === layers + 1;
+  const advance = () => setStep(nextStep(step, layers));
+  const label = step === 0 ? "Abrir agenda" : last ? "Fechar" : "Virar página";
 
   const fallback = <Fallback2D {...props} />;
   return (
@@ -106,7 +115,8 @@ export function Preview3D(props: Preview3DProps & { forceFallback?: boolean }) {
       )}
       data-testid="preview3d"
       data-support={support}
-      data-open={open || undefined}
+      data-open={step > 0 || undefined}
+      data-step={step}
     >
       {support === "checking" ? (
         <Skeleton className="size-full rounded-2xl" />
@@ -117,8 +127,8 @@ export function Preview3D(props: Preview3DProps & { forceFallback?: boolean }) {
           <div className="size-full touch-none">
             <Scene
               {...props}
-              open={open}
-              onToggle={() => setOpen((o) => !o)}
+              step={step}
+              onAdvance={advance}
               maxTexturePx={maxPx}
             />
           </div>
@@ -130,11 +140,24 @@ export function Preview3D(props: Preview3DProps & { forceFallback?: boolean }) {
               size="sm"
               variant="secondary"
               className="pointer-events-auto h-9 rounded-full bg-background/90 px-3 shadow-sm"
-              onClick={() => setOpen((o) => !o)}
+              onClick={advance}
               data-testid="preview3d-toggle"
             >
-              <BookOpen /> {open ? "Fechar" : "Abrir agenda"}
+              {step === 0 ? <BookOpen /> : last ? <X /> : <BookOpenText />}{" "}
+              {label}
             </Button>
+            {step > 0 && !last && (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="pointer-events-auto size-9 rounded-full bg-background/90 p-0 shadow-sm"
+                onClick={() => setStep(0)}
+                aria-label="Fechar agenda"
+                data-testid="preview3d-close"
+              >
+                <X />
+              </Button>
+            )}
           </div>
         </ErrorBoundary>
       )}

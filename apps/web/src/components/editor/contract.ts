@@ -74,6 +74,9 @@ export interface CoverPreview2DProps {
   className?: string;
 }
 
+/** Folha especial do 3D (entre a capa e o miolo). */
+export type InsideLayer = { kind: "envelope" | "back_cover" | "calendar" };
+
 export interface Preview3DProps {
   spec: PrintSpec;
   design: CoverDesign;
@@ -83,5 +86,7 @@ export interface Preview3DProps {
   wireColorHex: string;
   /** Imagem da página dupla do miolo escolhido (genérica pautada se ausente). */
   spreadImageUrl?: string | null;
+  /** Folhas entre a capa e o miolo, na ordem em que a cliente vai virando no 3D. */
+  insideLayers?: InsideLayer[];
   className?: string;
 }

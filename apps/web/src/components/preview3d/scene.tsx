@@ -1,6 +1,8 @@
 "use client";
 // Cena 3D do caderno wire-o (carregada sob demanda). frameloop="demand": só redesenha ao interagir,
 // animar ou trocar textura. Unidade da cena: 1 = 100 mm.
+// Cada clique avança um passo: abre a capa, vira cada folha especial (envelope, contracapa, calendário)
+// até o miolo e, no fim, fecha o livro e volta a câmera para a capa.
 
 import {
   ContactShadows,
@@ -16,30 +18,45 @@ import {
 } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import type { Preview3DProps } from "@/components/editor/contract";
-import { bookDims, OPEN_ANGLE } from "./book-geometry";
+import type { InsideLayer, Preview3DProps } from "@/components/editor/contract";
 import {
+  type BookDims,
+  bookDims,
+  easeInOut,
+  OPEN_ANGLE,
+  SHEET_GAP_MM,
+  sheetFlipped,
+  sheetProfile,
+} from "./book-geometry";
+import {
+  layerTexture,
   pageEdgeTexture,
   useCoverTexture,
   useSpreadTextures,
 } from "./textures";
 
 const U = 0.01; // mm → unidades da cena
+/** Segmentos da folha ao longo da largura (curva da virada). */
+const SHEET_SEGMENTS = 24;
+/** Duração (s) de abrir/fechar a capa e de virar uma folha. */
+const COVER_SECONDS = 0.8;
+const SHEET_SECONDS = 0.9;
+/** Quanto a ponta da folha vai à frente da base no meio da virada (rad). */
+const CURL = 1.1;
 
 export interface SceneProps extends Preview3DProps {
-  open: boolean;
-  onToggle: () => void;
+  /** 0 fechado, 1 capa aberta, 1 + k com k folhas especiais viradas. */
+  step: number;
+  onAdvance: () => void;
   maxTexturePx: number;
 }
 
-function Rings({
-  dims,
-  color,
-}: {
-  dims: ReturnType<typeof bookDims>;
-  color: string;
-}) {
+/** Progresso (0..1, já suavizado) da capa abrindo, escrito pelo livro e lido pela câmera. */
+type Progress = { current: number };
+
+function Rings({ dims, color }: { dims: BookDims; color: string }) {
   const ref = useRef<THREE.InstancedMesh>(null);
+  const invalidate = useThree((s) => s.invalidate);
   const count = dims.loops.length * 2;
   const geometry = useMemo(() => {
     // Um laço (anel fechado) no plano xz, perpendicular à lombada.
@@ -52,15 +69,16 @@ function Rings({
     g.rotateX(Math.PI / 2);
     return g;
   }, [dims]);
+  // Material fixo; a cor muda no lugar. Trocar o material recriaria a malha sem as posições dos anéis.
   const material = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: new THREE.Color(color),
-        metalness: 0.85,
-        roughness: 0.28,
-      }),
-    [color],
+    () => new THREE.MeshStandardMaterial({ metalness: 0.85, roughness: 0.28 }),
+    [],
   );
+  useEffect(() => {
+    material.color.set(color);
+    invalidate();
+  }, [material, color, invalidate]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a malha é recriada quando geometry/count mudam.
   useEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
@@ -77,14 +95,11 @@ function Rings({
       }
     }
     mesh.instanceMatrix.needsUpdate = true;
-  }, [dims]);
-  useEffect(
-    () => () => {
-      geometry.dispose();
-      material.dispose();
-    },
-    [geometry, material],
-  );
+    mesh.computeBoundingSphere();
+    invalidate();
+  }, [dims, geometry, count, invalidate]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => () => material.dispose(), [material]);
   return (
     <instancedMesh
       ref={ref}
@@ -94,11 +109,62 @@ function Rings({
   );
 }
 
-function Book(props: SceneProps) {
-  const { spec } = props;
+/** Frente e verso de uma folha: o verso divide as posições/normais e tem o u espelhado. */
+function sheetGeometries(dims: BookDims) {
+  const front = new THREE.PlaneGeometry(
+    dims.blockP * U,
+    dims.blockL * U,
+    SHEET_SEGMENTS,
+    1,
+  );
+  const back = new THREE.BufferGeometry();
+  back.setIndex(front.index);
+  back.setAttribute("position", front.getAttribute("position"));
+  back.setAttribute("normal", front.getAttribute("normal"));
+  const uv = (front.getAttribute("uv") as THREE.BufferAttribute).clone();
+  for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
+  back.setAttribute("uv", uv);
+  return { front, back };
+}
+
+function bendSheet(
+  geometry: THREE.BufferGeometry,
+  dims: BookDims,
+  restZ: number,
+  angle: number,
+  curl: number,
+) {
+  const pos = geometry.getAttribute("position") as THREE.BufferAttribute;
+  const profile = sheetProfile(dims, restZ, angle, curl, SHEET_SEGMENTS);
+  const halfL = (dims.blockL / 2) * U;
+  profile.forEach(([x, z], ix) => {
+    pos.setXYZ(ix, x * U, halfL, z * U);
+    pos.setXYZ(SHEET_SEGMENTS + 1 + ix, x * U, -halfL, z * U);
+  });
+  pos.needsUpdate = true;
+  geometry.computeVertexNormals();
+}
+
+/** Aproxima de `target` a passo constante. */
+function approach(value: number, target: number, step: number): number {
+  return value < target
+    ? Math.min(target, value + step)
+    : Math.max(target, value - step);
+}
+
+function Book(props: SceneProps & { opened: Progress }) {
+  const { spec, step } = props;
   const invalidate = useThree((s) => s.invalidate);
   const dims = useMemo(() => bookDims(spec), [spec]);
+  const top = spec.bindingSide === "top";
   const onUpdate = useCallback(() => invalidate(), [invalidate]);
+  // A lista chega nova a cada render da tela; a chave evita refazer texturas à toa.
+  const layersKey = JSON.stringify(props.insideLayers ?? []);
+  const layers = useMemo(
+    () => JSON.parse(layersKey) as InsideLayer[],
+    [layersKey],
+  );
+  const hasLayers = layers.length > 0;
   const front = useCoverTexture({
     ...props,
     side: "front",
@@ -121,10 +187,21 @@ function Book(props: SceneProps) {
     maxPx: props.maxTexturePx,
     onUpdate,
   });
+  // Contracapa como folha de dentro: mesma arte, lombada à esquerda.
+  const backPage = useCoverTexture({
+    ...props,
+    design,
+    side: "back",
+    mount: "front",
+    enabled: layers.some((l) => l.kind === "back_cover"),
+    dims,
+    maxPx: props.maxTexturePx,
+    onUpdate,
+  });
   const spread = useSpreadTextures(
     props.spreadImageUrl,
     dims,
-    spec.bindingSide === "top",
+    top,
     props.maxTexturePx,
     onUpdate,
   );
@@ -138,6 +215,21 @@ function Book(props: SceneProps) {
       edges.h.dispose();
     },
     [edges],
+  );
+  const drawn = useMemo(
+    () =>
+      layers.map((l) =>
+        l.kind === "back_cover"
+          ? null
+          : layerTexture(l.kind, dims, top, props.maxTexturePx),
+      ),
+    [layers, dims, top, props.maxTexturePx],
+  );
+  useEffect(
+    () => () => {
+      for (const t of drawn) t?.dispose();
+    },
+    [drawn],
   );
 
   const coverEdge = spec.coverType === "flexible" ? "#e9e4dc" : "#d8cfc2";
@@ -158,14 +250,15 @@ function Book(props: SceneProps) {
         envMapIntensity: 0.2,
         color: front ? "#ffffff" : "#eeeeee",
       }),
+      // Com folhas especiais, a página da esquerda do miolo fica no verso da última folha.
       new THREE.MeshStandardMaterial({
-        map: spread?.left ?? null,
-        color: "#ffffff",
+        map: hasLayers ? null : (spread?.left ?? null),
+        color: hasLayers ? "#f4f1ea" : "#ffffff",
         roughness: 0.9,
         envMapIntensity: 0.2,
       }),
     ];
-  }, [front, spread, coverEdge]);
+  }, [front, spread, coverEdge, hasLayers]);
   const backMaterials = useMemo(() => {
     const side = new THREE.MeshStandardMaterial({
       color: coverEdge,
@@ -215,37 +308,131 @@ function Book(props: SceneProps) {
       }),
     ];
   }, [edges, spread]);
+  const sheetMaterials = useMemo(
+    () =>
+      layers.map((l, i) => {
+        const map = l.kind === "back_cover" ? backPage : (drawn[i] ?? null);
+        const last = i === layers.length - 1;
+        return {
+          front: new THREE.MeshStandardMaterial({
+            map,
+            color: map ? "#ffffff" : "#eeeeee",
+            roughness: 0.85,
+            envMapIntensity: 0.2,
+            side: THREE.FrontSide,
+          }),
+          back: new THREE.MeshStandardMaterial({
+            map: last ? (spread?.left ?? null) : null,
+            color: last ? "#ffffff" : "#fbf8f1",
+            roughness: 0.9,
+            envMapIntensity: 0.2,
+            side: THREE.BackSide,
+          }),
+        };
+      }),
+    [layers, drawn, backPage, spread],
+  );
   useEffect(
     () => () => {
-      for (const m of [...frontMaterials, ...backMaterials, ...blockMaterials])
+      for (const m of [
+        ...frontMaterials,
+        ...backMaterials,
+        ...blockMaterials,
+        ...sheetMaterials.flatMap((s) => [s.front, s.back]),
+      ])
         m.dispose();
     },
-    [frontMaterials, backMaterials, blockMaterials],
+    [frontMaterials, backMaterials, blockMaterials, sheetMaterials],
   );
 
-  // Animação de abrir: giro da capa em volta do eixo dos anéis + livro recentralizado.
+  const sheets = useMemo(
+    () => layers.map(() => sheetGeometries(dims)),
+    [layers, dims],
+  );
+  useEffect(
+    () => () => {
+      for (const s of sheets) {
+        s.front.dispose();
+        s.back.dispose();
+      }
+    },
+    [sheets],
+  );
+
+  // Progresso (0..1) da capa e de cada folha; a forma é refeita só quando muda.
+  const coverF = useRef(0);
+  const sheetF = useRef<number[]>([]);
+  const drawnState = useRef<string[]>([]);
+  const reducedMotion = useMemo(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    [],
+  );
+  // Geometria nova (troca de tamanho ou de folhas): redesenha na próxima volta.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: dispara só quando as folhas são refeitas.
+  useEffect(() => {
+    drawnState.current = [];
+    invalidate();
+  }, [sheets, invalidate]);
+
   const pivot = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
-  useFrame((_, delta) => {
+  useFrame((_, rawDelta) => {
     const p = pivot.current;
     const b = body.current;
     if (!p || !b) return;
-    const targetAngle = props.open ? OPEN_ANGLE : 0;
-    const targetShift = props.open ? (dims.P / 2) * U : 0;
-    p.rotation.y = THREE.MathUtils.damp(p.rotation.y, targetAngle, 5, delta);
-    b.position.x = THREE.MathUtils.damp(b.position.x, targetShift, 5, delta);
-    if (
-      Math.abs(p.rotation.y - targetAngle) > 1e-3 ||
-      Math.abs(b.position.x - targetShift) > 1e-4
-    )
-      invalidate();
+    const delta = Math.min(rawDelta, 0.1) * (reducedMotion ? 6 : 1);
+    let moving = false;
+
+    const coverTarget = step >= 1 ? 1 : 0;
+    coverF.current = approach(
+      coverF.current,
+      coverTarget,
+      delta / COVER_SECONDS,
+    );
+    if (coverF.current !== coverTarget) moving = true;
+    const coverEase = easeInOut(coverF.current);
+    props.opened.current = coverEase;
+    p.rotation.y = OPEN_ANGLE * coverEase;
+    b.position.x = (dims.P / 2) * U * coverEase;
+
+    const f = sheetF.current;
+    f.length = layers.length;
+    for (let i = 0; i < layers.length; i++) {
+      const cur = f[i] ?? 0;
+      let next: number;
+      let curl: number;
+      if (step === 0) {
+        // Fechando: as folhas viradas vão junto com a capa, retas.
+        next = Math.min(cur, coverF.current);
+        curl = 0;
+      } else {
+        const target = sheetFlipped(i, step) ? 1 : 0;
+        // Uma por vez: a capa já aberta e a anterior passando da metade.
+        const free =
+          target === 0 ||
+          (coverF.current > 0.95 && (i === 0 || (f[i - 1] ?? 0) > 0.55));
+        next = free ? approach(cur, target, delta / SHEET_SECONDS) : cur;
+        curl = CURL * Math.sin(Math.PI * next);
+        if (next !== target) moving = true;
+      }
+      f[i] = next;
+      const restZ = dims.block / 2 - (i + 0.5) * SHEET_GAP_MM;
+      const angle = OPEN_ANGLE * easeInOut(next);
+      const key = `${angle.toFixed(5)}:${curl.toFixed(5)}`;
+      const sheet = sheets[i];
+      if (sheet && drawnState.current[i] !== key) {
+        drawnState.current[i] = key;
+        bendSheet(sheet.front, dims, restZ, angle, curl);
+      }
+    }
+    if (moving) invalidate();
   });
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     // Clique de verdade (não fim de giro).
     if (e.delta > 6) return;
     e.stopPropagation();
-    props.onToggle();
+    props.onAdvance();
   };
 
   const coverSize: [number, number, number] = [
@@ -253,8 +440,10 @@ function Book(props: SceneProps) {
     dims.L * U,
     dims.board * U,
   ];
-  const bookRotationZ = spec.bindingSide === "top" ? -Math.PI / 2 : 0;
+  const bookRotationZ = top ? -Math.PI / 2 : 0;
   const bottom = -(dims.block / 2 + dims.board) * U;
+  // As folhas especiais ocupam o topo do miolo (não podem ficar acima, onde a capa fecha).
+  const layersMm = layers.length * SHEET_GAP_MM;
 
   return (
     <>
@@ -266,11 +455,33 @@ function Book(props: SceneProps) {
             <mesh position={[0, 0, dims.backZ * U]} material={backMaterials}>
               <boxGeometry args={coverSize} />
             </mesh>
-            <mesh position={[(1.5 / 2) * U, 0, 0]} material={blockMaterials}>
+            <mesh
+              position={[(1.5 / 2) * U, 0, (-layersMm / 2) * U]}
+              material={blockMaterials}
+            >
               <boxGeometry
-                args={[dims.blockP * U, dims.blockL * U, dims.block * U]}
+                args={[
+                  dims.blockP * U,
+                  dims.blockL * U,
+                  (dims.block - layersMm) * U,
+                ]}
               />
             </mesh>
+            {sheets.map((s, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: folhas na ordem fixa da lista.
+              <group key={i}>
+                <mesh
+                  geometry={s.front}
+                  material={sheetMaterials[i]?.front}
+                  frustumCulled={false}
+                />
+                <mesh
+                  geometry={s.back}
+                  material={sheetMaterials[i]?.back}
+                  frustumCulled={false}
+                />
+              </group>
+            ))}
             <group ref={pivot} position={[dims.ringCenterX * U, 0, 0]}>
               <mesh
                 position={[-dims.ringCenterX * U, 0, dims.frontZ * U]}
@@ -289,21 +500,29 @@ function Book(props: SceneProps) {
         blur={2.6}
         opacity={0.42}
         far={1}
-        frames={1}
         resolution={256}
       />
     </>
   );
 }
 
-/** Aproxima/afasta a câmera conforme o livro abre (o aberto tem o dobro da largura). */
+/** Direção inicial da câmera (de frente para a capa, um pouco de cima). */
+const HOME_DIR = new THREE.Vector3(0, 0.78, 0.62).normalize();
+
+/**
+ * Aproxima/afasta a câmera conforme o livro abre (o aberto tem o dobro da largura) e, ao fechar,
+ * volta a câmera para a capa (a menos que a cliente comece a girar).
+ */
 function CameraRig({
   open,
+  opened,
   width,
   depth,
   top,
 }: {
   open: boolean;
+  /** O enquadramento acompanha a capa (fechando, só aproxima quando o livro fecha). */
+  opened: Progress;
   /** Arame no topo: a capa abre para trás (a profundidade dobra). */
   top: boolean;
   /** Largura (x) e profundidade (z) do livro na mesa, fechado, em unidades da cena. */
@@ -311,25 +530,64 @@ function CameraRig({
   depth: number;
 }) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const controls = useThree((s) => s.controls) as THREE.EventDispatcher<{
+    start: object;
+  }> | null;
   const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
   const invalidate = useThree((s) => s.invalidate);
-  // Distância que enquadra o livro (aberto: largura dobra) com folga.
-  const w = open && !top ? width * 2.15 : width;
-  const d = open && top ? depth * 2.15 : depth;
   const vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
   const hHalf = Math.atan(Math.tan(vHalf) * aspect);
-  const target =
-    Math.max(w / 2 / Math.tan(hHalf), d / 2 / Math.tan(vHalf)) * 1.32;
+  // Distância que enquadra o livro (aberto: largura dobra) com folga.
+  const distance = (k: number) => {
+    const w = top ? width : width * (1 + 1.15 * k);
+    const d = top ? depth * (1 + 1.15 * k) : depth;
+    return Math.max(w / 2 / Math.tan(hHalf), d / 2 / Math.tan(vHalf)) * 1.32;
+  };
+  const initial = distance(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: posição inicial, só na montagem.
   useEffect(() => {
-    camera.position.set(0, target * 0.78, target * 0.62);
+    camera.position.set(0, initial * 0.78, initial * 0.62);
     camera.lookAt(0, 0, 0);
     invalidate();
   }, [camera]);
+
+  const goingHome = useRef(false);
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (wasOpen.current && !open) {
+      goingHome.current = true;
+      invalidate();
+    }
+    wasOpen.current = open;
+  }, [open, invalidate]);
+  useEffect(() => {
+    if (!controls) return;
+    const stop = () => {
+      goingHome.current = false;
+    };
+    controls.addEventListener("start", stop);
+    return () => controls.removeEventListener("start", stop);
+  }, [controls]);
+
+  const dir = useMemo(() => new THREE.Vector3(), []);
   useFrame((_, delta) => {
+    // Abrindo, já afasta para o livro aberto; fechando, segue a capa.
+    const target = distance(open ? 1 : opened.current);
     const len = camera.position.length();
     const next = THREE.MathUtils.damp(len, target, 4, delta);
-    if (Math.abs(next - len) > 1e-4) {
+    let moving = Math.abs(next - len) > 1e-4;
+    if (goingHome.current) {
+      dir.copy(camera.position).normalize();
+      dir.lerp(HOME_DIR, 1 - Math.exp(-3.5 * delta)).normalize();
+      if (dir.angleTo(HOME_DIR) < 1e-3) {
+        dir.copy(HOME_DIR);
+        goingHome.current = false;
+      }
+      camera.position.copy(dir);
+      camera.lookAt(0, 0, 0);
+      moving = true;
+    }
+    if (moving) {
       camera.position.setLength(next);
       invalidate();
     }
@@ -338,6 +596,7 @@ function CameraRig({
 }
 
 export default function Scene(props: SceneProps) {
+  const opened = useRef(0);
   const size = Math.max(props.spec.trimWidth, props.spec.trimHeight) * U;
   const top = props.spec.bindingSide === "top";
   return (
@@ -359,14 +618,16 @@ export default function Scene(props: SceneProps) {
         <Lightformer intensity={1.2} position={[-4, 1, -2]} scale={[3, 3, 1]} />
         <Lightformer intensity={0.8} position={[4, 1, 2]} scale={[3, 3, 1]} />
       </Environment>
-      <Book {...props} />
+      <Book {...props} opened={opened} />
       <CameraRig
-        open={props.open}
+        open={props.step >= 1}
+        opened={opened}
         width={props.spec.trimWidth * U}
         depth={props.spec.trimHeight * U}
         top={top}
       />
       <OrbitControls
+        makeDefault
         enablePan={false}
         enableDamping={false}
         minDistance={size * 1.1}
