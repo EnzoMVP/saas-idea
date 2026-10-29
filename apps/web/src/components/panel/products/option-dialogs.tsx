@@ -447,8 +447,8 @@ export function OptionDialog({
                   Arte do envelope estampado (aparece no 3D)
                 </p>
                 <p className="-mt-1 text-xs text-muted-foreground">
-                  A frente do bolso, de pé. Sem arte, o 3D mostra o envelope na
-                  cor escolhida.
+                  A frente do bolso, deitada: mais larga que alta (cerca de 3 ×
+                  2). Sem arte, o 3D mostra o envelope na cor escolhida.
                 </p>
                 <ImageUpload
                   target={{ kind: "optionPattern", optionId: option.id }}

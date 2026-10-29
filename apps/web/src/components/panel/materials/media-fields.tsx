@@ -267,7 +267,7 @@ export function EnvelopeFields({
               Arte do envelope (aparece no 3D)
             </p>
             <p className="-mt-1 text-xs text-muted-foreground">
-              A frente do bolso, de pé (mais largo que alto fica esticado).
+              A frente do bolso, deitada: mais larga que alta (cerca de 3 × 2).
             </p>
             <ImageUpload
               target={{ kind: "materialImage" }}

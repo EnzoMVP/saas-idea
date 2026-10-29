@@ -65,38 +65,37 @@ const nameBox = (over: Partial<NonNullable<Box>[number]> = {}) => ({
   ...over,
 });
 
+// ── Artes (SVG → PNG/WebP) ─────────────────────────────────────────────────────
+let seed = 11;
+const rnd = () => {
+  seed = (seed * 16807) % 2147483647;
+  return (seed - 1) / 2147483646;
+};
+const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)] as T;
+
+const W = 600;
+const H = 800;
+const svg = (bg1: string, bg2: string, body: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${bg1}"/><stop offset="1" stop-color="${bg2}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g)"/>${body}</svg>`;
+
+function flower(x: number, y: number, r: number, c: string): string {
+  const petals = Array.from({ length: 6 }, (_, i) => {
+    const a = (i / 6) * Math.PI * 2;
+    return `<circle cx="${x + Math.cos(a) * r}" cy="${y + Math.sin(a) * r}" r="${r * 0.75}" fill="${c}"/>`;
+  }).join("");
+  return `<g opacity=".9">${petals}<circle cx="${x}" cy="${y}" r="${r * 0.6}" fill="#ffd166"/></g>`;
+}
+
+function star(x: number, y: number, r: number, c: string): string {
+  const pts = Array.from({ length: 10 }, (_, i) => {
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    const rr = i % 2 === 0 ? r : r * 0.45;
+    return `${x + Math.cos(a) * rr},${y + Math.sin(a) * rr}`;
+  }).join(" ");
+  return `<polygon points="${pts}" fill="${c}"/>`;
+}
+
 async function seedCatalog() {
-  // ── Artes (SVG → PNG/WebP) ─────────────────────────────────────────────────────
-  let seed = 11;
-  const rnd = () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
-  const pick = <T>(xs: readonly T[]): T =>
-    xs[Math.floor(rnd() * xs.length)] as T;
-
-  const W = 600;
-  const H = 800;
-  const svg = (bg1: string, bg2: string, body: string) =>
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${bg1}"/><stop offset="1" stop-color="${bg2}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g)"/>${body}</svg>`;
-
-  function flower(x: number, y: number, r: number, c: string): string {
-    const petals = Array.from({ length: 6 }, (_, i) => {
-      const a = (i / 6) * Math.PI * 2;
-      return `<circle cx="${x + Math.cos(a) * r}" cy="${y + Math.sin(a) * r}" r="${r * 0.75}" fill="${c}"/>`;
-    }).join("");
-    return `<g opacity=".9">${petals}<circle cx="${x}" cy="${y}" r="${r * 0.6}" fill="#ffd166"/></g>`;
-  }
-
-  function star(x: number, y: number, r: number, c: string): string {
-    const pts = Array.from({ length: 10 }, (_, i) => {
-      const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
-      const rr = i % 2 === 0 ? r : r * 0.45;
-      return `${x + Math.cos(a) * rr},${y + Math.sin(a) * rr}`;
-    }).join(" ");
-    return `<polygon points="${pts}" fill="${c}"/>`;
-  }
-
   const COVER_THEMES: [string, (i: number) => string][] = [
     [
       "Flores",
@@ -339,6 +338,10 @@ async function seedCatalog() {
     size: r.size,
     wire: r.wire,
     coverType: r.coverType,
+    imageKey: r.imageKey,
+    imageUrl: null,
+    interiorLayout: r.interiorLayout,
+    themeId: r.themeId,
   }));
   const mat = (name: string) => {
     const m = materials.find((x) => x.name === name);
@@ -745,7 +748,257 @@ const stars = coverIds["Céu e estrelas"] ?? [];
 const flowers = coverIds.Flores ?? [];
 const minimal = coverIds.Minimalista ?? [];
 
-// Lido depois dos layouts próprios: o pedido de modelo pronto tem que mandar as mesmas caixas.
+// ── Imagens de miolo e envelopes estampados (aparecem no 3D) ───────────────────
+// Roda também em lojas já semeadas: só age se nenhum material ainda tem imagem.
+type Layout = NonNullable<typeof schema.materials.$inferInsert.interiorLayout>;
+const INTERIOR_MEDIA: Record<string, { layout: Layout; accent: string }> = {
+  "Datado 2027 (1 dia por página)": { layout: "one_day", accent: "#e79bb0" },
+  "Datado floral (2 dias por página)": {
+    layout: "two_days",
+    accent: "#b48ac9",
+  },
+  "Semanal 2027": { layout: "weekly", accent: "#7fb3a8" },
+  "Planner mensal": { layout: "monthly", accent: "#d9a35f" },
+  Pautado: { layout: "undated", accent: "#7d9cc4" },
+  Quadriculado: { layout: "undated", accent: "#7d9cc4" },
+  Pontilhado: { layout: "undated", accent: "#7d9cc4" },
+};
+const DAYS = [
+  "Segunda",
+  "Terça",
+  "Quarta",
+  "Quinta",
+  "Sexta",
+  "Sábado",
+  "Domingo",
+];
+
+/** Página dupla do miolo (310 × 215 mm em 1 px = 1/8 mm). */
+function interiorSpread(name: string, layout: Layout, accent: string): string {
+  const PW = 1240;
+  const PH = 1720;
+  const page = (x0: number, side: 0 | 1): string => {
+    let g = `<rect x="${x0}" y="0" width="${PW}" height="${PH}" fill="#fffdf8"/>`;
+    const left = x0 + (side === 0 ? 110 : 150);
+    const right = x0 + PW - (side === 0 ? 150 : 110);
+    const lines = (top: number, bottom: number) => {
+      let l = "";
+      for (let y = top; y < bottom; y += 58)
+        l += `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="#c9d6e6" stroke-width="3"/>`;
+      return l;
+    };
+    const title = (y: number, text: string) =>
+      `<rect x="${left}" y="${y - 52}" width="${right - left}" height="72" rx="18" fill="${accent}" opacity=".25"/><text x="${left + 24}" y="${y}" font-family="Georgia, serif" font-size="46" fill="#4a3b3b">${text}</text>`;
+    if (layout === "one_day") {
+      g += title(170, `${DAYS[side * 1]} · ${4 + side} de janeiro`);
+      g += lines(280, PH - 120);
+    } else if (layout === "two_days") {
+      for (const half of [0, 1]) {
+        const top = 120 + half * 800;
+        g += title(
+          top + 50,
+          `${DAYS[side * 2 + half]} · ${4 + side * 2 + half}/01`,
+        );
+        g += lines(top + 150, top + 740);
+      }
+      g += `<circle cx="${right - 60}" cy="${PH - 90}" r="34" fill="${accent}" opacity=".5"/>`;
+    } else if (layout === "weekly") {
+      const days = side === 0 ? DAYS.slice(0, 3) : DAYS.slice(3);
+      const h = (PH - 240) / days.length;
+      days.forEach((d, i) => {
+        const top = 120 + i * h;
+        g += `<rect x="${left}" y="${top}" width="${right - left}" height="${h - 30}" rx="16" fill="none" stroke="${accent}" stroke-width="4"/>`;
+        g += `<text x="${left + 24}" y="${top + 60}" font-family="Georgia, serif" font-size="42" fill="#4a3b3b">${d}</text>`;
+      });
+    } else if (layout === "monthly") {
+      g += title(170, side === 0 ? "Janeiro 2027" : "Metas do mês");
+      if (side === 0) {
+        const cw = (right - left) / 7;
+        for (let r = 0; r < 6; r++)
+          for (let c = 0; c < 7; c++)
+            g += `<rect x="${left + c * cw}" y="${280 + r * 220}" width="${cw}" height="220" fill="none" stroke="#d6cfc4" stroke-width="3"/><text x="${left + c * cw + 14}" y="${280 + r * 220 + 44}" font-family="Arial" font-size="30" fill="#9a8f80">${(r * 7 + c + 1) % 31 || 31}</text>`;
+      } else g += lines(280, PH - 120);
+    } else if (name === "Quadriculado") {
+      for (let x = left; x <= right; x += 50)
+        g += `<line x1="${x}" y1="100" x2="${x}" y2="${PH - 100}" stroke="#d3deea" stroke-width="2"/>`;
+      for (let y = 100; y <= PH - 100; y += 50)
+        g += `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="#d3deea" stroke-width="2"/>`;
+    } else if (name === "Pontilhado") {
+      for (let x = left; x <= right; x += 50)
+        for (let y = 100; y <= PH - 100; y += 50)
+          g += `<circle cx="${x}" cy="${y}" r="4" fill="#b9c6d6"/>`;
+    } else g += lines(160, PH - 100);
+    return g;
+  };
+  const shade = `<defs><linearGradient id="s" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".5" stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${2 * PW} ${PH}" width="${2 * PW}" height="${PH}">${shade}${page(0, 0)}${page(PW, 1)}<rect x="${PW - 90}" y="0" width="180" height="${PH}" fill="url(#s)"/></svg>`;
+}
+
+/** Frente do envelope estampado (3 × 2). */
+function envelopeArt(kind: "bears" | "flowers" | "stars"): string {
+  const W2 = 1500;
+  const H2 = 1000;
+  const bg = { bears: "#f3e1cf", flowers: "#fde2e4", stars: "#1e1b4b" }[kind];
+  let body = "";
+  for (let k = 0; k < 18; k++) {
+    const x = rnd() * W2;
+    const y = 120 + rnd() * (H2 - 160);
+    if (kind === "bears")
+      body += `<g opacity=".85"><circle cx="${x - 22}" cy="${y - 22}" r="14" fill="#b08968"/><circle cx="${x + 22}" cy="${y - 22}" r="14" fill="#b08968"/><circle cx="${x}" cy="${y}" r="32" fill="#c8a27a"/><circle cx="${x}" cy="${y + 8}" r="12" fill="#fff8f0"/></g>`;
+    else if (kind === "flowers")
+      body +=
+        Array.from({ length: 6 }, (_, i) => {
+          const a = (i / 6) * Math.PI * 2;
+          return `<circle cx="${x + Math.cos(a) * 26}" cy="${y + Math.sin(a) * 26}" r="20" fill="${pick(["#ffafcc", "#cdb4db", "#ffffff"])}"/>`;
+        }).join("") + `<circle cx="${x}" cy="${y}" r="15" fill="#ffd166"/>`;
+    else
+      body += star(
+        x,
+        y,
+        10 + rnd() * 16,
+        pick(["#fef3c7", "#c7d2fe", "#ffffff"]),
+      );
+  }
+  const band = kind === "stars" ? "#fef3c7" : "#ffffff";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W2} ${H2}" width="${W2}" height="${H2}"><rect width="100%" height="100%" fill="${bg}"/>${body}<rect x="0" y="0" width="${W2}" height="70" fill="${band}" opacity=".7"/></svg>`;
+}
+
+async function seedMedia() {
+  const mats = await db
+    .select()
+    .from(schema.materials)
+    .where(eq(schema.materials.storeId, storeId));
+  if (mats.some((m) => m.imageKey)) return;
+  const upload = async (image: string, width: number) => {
+    const key = keys.materialImage(storeId, crypto.randomUUID(), "webp");
+    const bytes = await sharp(Buffer.from(image), { density: 96 })
+      .resize({ width })
+      .webp({ quality: 85 })
+      .toBuffer();
+    await putObject(key, bytes, "image/webp");
+    return key;
+  };
+
+  // Miolos: cada um ganha imagem e categoria; o "2 dias por página" é novo.
+  let position = mats.filter((m) => m.kind === "interior").length;
+  if (!mats.some((m) => m.name === "Datado floral (2 dias por página)")) {
+    const [row] = await db
+      .insert(schema.materials)
+      .values({
+        storeId,
+        kind: "interior",
+        name: "Datado floral (2 dias por página)",
+        position: position++,
+      })
+      .returning();
+    if (row) mats.push(row);
+  }
+  const interiorKeys = new Map<string, { key: string; layout: Layout }>();
+  for (const m of mats.filter((x) => x.kind === "interior")) {
+    const media = INTERIOR_MEDIA[m.name];
+    if (!media) continue;
+    const key = await upload(
+      interiorSpread(m.name, media.layout, media.accent),
+      2048,
+    );
+    interiorKeys.set(m.name, { key, layout: media.layout });
+    await db
+      .update(schema.materials)
+      .set({ imageKey: key, interiorLayout: media.layout })
+      .where(eq(schema.materials.id, m.id));
+  }
+
+  // Envelopes estampados por tema.
+  const themes = await db
+    .select()
+    .from(schema.themes)
+    .where(eq(schema.themes.storeId, storeId));
+  const themeId = (name: string) =>
+    themes.find((t) => t.name === name)?.id ?? null;
+  const printed = [
+    {
+      name: "Envelope ursinhos",
+      art: "bears" as const,
+      theme: themeId("Urso"),
+    },
+    {
+      name: "Envelope floral",
+      art: "flowers" as const,
+      theme: themeId("Flores"),
+    },
+    {
+      name: "Envelope estrelas",
+      art: "stars" as const,
+      theme: themeId("Céu e estrelas"),
+    },
+  ];
+  const envelopeKeys: ((typeof printed)[number] & { key: string })[] = [];
+  for (const [i, p] of printed.entries()) {
+    const key = await upload(envelopeArt(p.art), 1500);
+    envelopeKeys.push({ ...p, key });
+    await db.insert(schema.materials).values({
+      storeId,
+      kind: "envelope",
+      name: p.name,
+      imageKey: key,
+      themeId: p.theme,
+      position: 10 + i,
+    });
+  }
+
+  // Produtos já criados: miolos ganham imagem e categoria; quem tem envelope ganha os estampados.
+  const groups = await db
+    .select()
+    .from(schema.optionGroups)
+    .where(eq(schema.optionGroups.storeId, storeId));
+  const opts = await db
+    .select()
+    .from(schema.options)
+    .where(eq(schema.options.storeId, storeId));
+  for (const o of opts) {
+    const media = interiorKeys.get(o.name);
+    const g = groups.find((x) => x.id === o.groupId);
+    if (media && g?.kind === "interior")
+      await db
+        .update(schema.options)
+        .set({ spreadImageKey: media.key, interiorLayout: media.layout })
+        .where(eq(schema.options.id, o.id));
+  }
+  for (const g of groups) {
+    const count = opts.filter((o) => o.groupId === g.id).length;
+    if (g.kind === "envelope")
+      for (const [i, e] of envelopeKeys.entries())
+        await db.insert(schema.options).values({
+          storeId,
+          groupId: g.id,
+          name: e.name,
+          colorHex: "#f7f7f7",
+          patternImageKey: e.key,
+          themeId: e.theme,
+          position: count + i,
+        });
+    const floral = interiorKeys.get("Datado floral (2 dias por página)");
+    if (
+      g.kind === "interior" &&
+      floral &&
+      opts.some((o) => o.groupId === g.id && o.name.startsWith("Datado"))
+    )
+      await db.insert(schema.options).values({
+        storeId,
+        groupId: g.id,
+        name: "Datado floral (2 dias por página)",
+        spreadImageKey: floral.key,
+        interiorLayout: floral.layout,
+        position: count,
+      });
+  }
+  console.log(
+    `imagens: ${interiorKeys.size} miolos e ${envelopeKeys.length} envelopes estampados (3D)`,
+  );
+}
+await seedMedia();
+
+// Lido depois dos layouts próprios (o pedido de modelo pronto parte deles).
 const designs = await db
   .select()
   .from(schema.designs)
