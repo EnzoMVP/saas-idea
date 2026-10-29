@@ -22,7 +22,12 @@ export function Pricing() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading
           id="precos-title"
-          title="Sem mensalidade. Você paga por produto."
+          title={
+            <>
+              Sem mensalidade. Você paga{" "}
+              <span className="text-primary italic">por produto</span>.
+            </>
+          }
           description={
             <>
               <strong className="font-semibold text-foreground">
@@ -50,7 +55,7 @@ export function Pricing() {
                 )}
               >
                 {highlighted ? (
-                  <span className="absolute -top-4 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-sm font-semibold whitespace-nowrap text-primary-foreground shadow-[0_6px_20px_-8px_var(--primary)]">
+                  <span className="washi absolute -top-4 left-1/2 inline-flex -translate-x-1/2 rotate-[-2deg] items-center gap-1.5 rounded-[2px] px-5 py-1.5 text-sm font-semibold whitespace-nowrap text-[var(--ink)]">
                     <Star
                       className="size-3.5 fill-current"
                       aria-hidden="true"
@@ -83,7 +88,7 @@ export function Pricing() {
                   {discount > 0 ? (
                     <span
                       className={cn(
-                        "flex shrink-0 flex-col items-center rounded-2xl px-3 py-1.5 leading-none",
+                        "price-sticker flex shrink-0 flex-col items-center rounded-2xl px-3.5 pt-2 pb-2.5 leading-none",
                         highlighted
                           ? "bg-primary text-primary-foreground"
                           : "bg-[var(--sage)]/40 text-[var(--sage-deep)]",
@@ -92,7 +97,7 @@ export function Pricing() {
                       <span className="text-[0.65rem] font-semibold tracking-wider uppercase">
                         Economize
                       </span>
-                      <span className="font-display text-3xl font-semibold tabular-nums">
+                      <span className="font-display text-4xl font-semibold tabular-nums">
                         {discount}%
                       </span>
                     </span>
@@ -103,33 +108,44 @@ export function Pricing() {
                   )}
                 </div>
 
-                <div>
-                  <p
-                    className={cn(
-                      "font-bold tracking-tight tabular-nums",
-                      highlighted ? "text-5xl" : "text-4xl",
-                    )}
-                  >
-                    {formatBRLShort(pack.priceCents)}
+                <div className="flex flex-col gap-2">
+                  <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span
+                      className={cn(
+                        "font-display leading-none font-semibold tracking-tight whitespace-nowrap tabular-nums",
+                        highlighted ? "text-6xl" : "text-5xl",
+                      )}
+                    >
+                      {formatBRL(Math.round(unit))}
+                    </span>
+                    <span
+                      className={cn(
+                        "font-display text-lg italic",
+                        highlighted
+                          ? "text-[var(--blush)]"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      por produto
+                    </span>
                   </p>
                   <p
                     className={cn(
-                      "mt-1 text-sm",
+                      "text-sm",
                       highlighted
                         ? "text-[var(--paper)]/75"
                         : "text-muted-foreground",
                     )}
                   >
+                    Pacote de {formatNumber(pack.credits, 0)} créditos por{" "}
                     <strong
                       className={cn(
-                        "font-semibold",
-                        highlighted ? "text-[var(--blush)]" : "text-foreground",
+                        "font-semibold tabular-nums",
+                        highlighted ? "text-[var(--paper)]" : "text-foreground",
                       )}
                     >
-                      {formatBRL(Math.round(unit))}
-                    </strong>{" "}
-                    por produto
-                    {discount > 0 ? ` · ${discount}% mais barato` : null}
+                      {formatBRLShort(pack.priceCents)}
+                    </strong>
                   </p>
                 </div>
 

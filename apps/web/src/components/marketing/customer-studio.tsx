@@ -69,7 +69,7 @@ function ChoiceButton({
       aria-label={label}
       onClick={onClick}
       className={cn(
-        "grid min-h-11 min-w-11 place-items-center rounded-xl border-2 bg-card transition-[border-color,box-shadow] outline-none focus-visible:ring-3 focus-visible:ring-primary",
+        "grid min-h-11 min-w-11 place-items-center rounded-xl border-2 bg-card transition-[border-color,box-shadow,scale] duration-150 outline-none active:scale-95 motion-reduce:active:scale-100 focus-visible:ring-3 focus-visible:ring-primary",
         selected
           ? "border-primary shadow-[0_4px_12px_-6px_oklch(0.56_0.155_12/0.6)]"
           : "border-[color-mix(in_oklch,var(--muted-foreground),var(--card)_45%)] hover:border-primary/60",
@@ -229,6 +229,7 @@ export function CustomerStudio() {
               </div>
               <div className={cn("studio-text", plate && "studio-text-plate")}>
                 <span
+                  key={`${font}-${mode}`}
                   className={cn("studio-name", fontClass)}
                   style={{ color: textColor }}
                 >

@@ -88,7 +88,7 @@ export function Faq({ items }: { items: FaqItem[] }) {
           {items.map((item) => (
             <details
               key={item.q}
-              className="group px-5 [&_summary::-webkit-details-marker]:hidden"
+              className="faq-item group px-5 [&_summary::-webkit-details-marker]:hidden"
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-4 font-medium outline-none focus-visible:text-primary focus-visible:ring-3 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background">
                 {item.q}

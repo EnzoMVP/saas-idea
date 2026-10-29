@@ -2,7 +2,7 @@
 
 import { estimateSavings, SAVINGS_DEFAULT_MINUTES } from "@capaki/domain";
 import { FileCheck2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { formatNumber } from "./money";
 
 // Exemplo do hero: volume típico da vendedora caseira (PRODUCT.md: 10 a 100 por mês).
@@ -18,6 +18,8 @@ interface SceneState {
   typed: string;
   printed: string;
   phase: Phase;
+  /** O ciclo já rodou uma vez (antes disso vale a animação de chegada). */
+  looping: boolean;
 }
 
 // Tempos de uma volta: apagar, digitar, tocar em enviar, a seta desenhar, o PDF chegar.
@@ -32,21 +34,43 @@ const DONE_MS = 2800;
  * A cliente digita, toca em "Enviar pedido" e o mesmo nome chega no PDF. Sem animação (e antes
  * de hidratar), a cena fica no estado final com o primeiro nome.
  */
-function useSceneLoop(): SceneState {
+function useSceneLoop(target: RefObject<HTMLElement | null>): SceneState {
   const [state, setState] = useState<SceneState>({
     typed: FIRST,
     printed: FIRST,
     phase: "done",
+    looping: false,
   });
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const wait = (ms: number) =>
-      new Promise<void>((resolve) => {
+    // Pausa quando a cena sai da tela ou a aba fica escondida: o ciclo espera aqui.
+    let onScreen = true;
+    let resume: (() => void) | null = null;
+    const running = () => onScreen && document.visibilityState === "visible";
+    const wake = () => {
+      if (running() && resume) {
+        resume();
+        resume = null;
+      }
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry?.isIntersecting ?? true;
+      wake();
+    });
+    if (target.current) observer.observe(target.current);
+    document.addEventListener("visibilitychange", wake);
+    const wait = async (ms: number) => {
+      await new Promise<void>((resolve) => {
         timer = setTimeout(resolve, ms);
       });
+      if (!running())
+        await new Promise<void>((resolve) => {
+          resume = resolve;
+        });
+    };
     const set = (patch: Partial<SceneState>) => {
       if (alive) setState((s) => ({ ...s, ...patch }));
     };
@@ -58,7 +82,7 @@ function useSceneLoop(): SceneState {
       while (alive) {
         index = (index + 1) % NAMES.length;
         const next = NAMES[index] ?? FIRST;
-        set({ phase: "type" });
+        set({ phase: "type", looping: true });
         while (typed.length > 0 && alive) {
           typed = typed.slice(0, -1);
           set({ typed });
@@ -82,8 +106,10 @@ function useSceneLoop(): SceneState {
     return () => {
       alive = false;
       clearTimeout(timer);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", wake);
     };
-  }, []);
+  }, [target]);
 
   return state;
 }
@@ -112,7 +138,8 @@ function AgendaCover({ name }: { name: string }) {
  * sai no PDF pronto; o adesivo mostra o tempo que a vendedora deixa de gastar.
  */
 export function HeroScene() {
-  const { typed, printed, phase } = useSceneLoop();
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const { typed, printed, phase, looping } = useSceneLoop(sceneRef);
   const { hoursSaved } = estimateSavings({
     productsPerMonth: EXAMPLE_PRODUCTS_PER_MONTH,
     minutesPerProduct: SAVINGS_DEFAULT_MINUTES,
@@ -126,7 +153,13 @@ export function HeroScene() {
         {EXAMPLE_PRODUCTS_PER_MONTH} produtos por mês, ela ganha{" "}
         {formatNumber(hoursSaved)} horas.
       </figcaption>
-      <div className="scene" data-phase={phase} aria-hidden="true">
+      <div
+        ref={sceneRef}
+        className="scene"
+        data-phase={phase}
+        data-looping={looping || undefined}
+        aria-hidden="true"
+      >
         {/* Folha do PDF: o que a vendedora recebe. */}
         <div className="scene-sheet">
           <span className="washi scene-sheet-tape" />

@@ -10,7 +10,7 @@ export function ctaClass(
   variant: CtaVariant = "primary",
 ) {
   return cn(
-    "inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-all outline-none focus-visible:ring-3 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px",
+    "inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-all outline-none [&_svg]:transition-transform [&_svg]:duration-200 hover:[&_svg]:translate-x-0.5 focus-visible:ring-3 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px",
     size === "sm" && "h-9 px-4 text-sm",
     size === "md" && "h-11 px-5 text-[0.95rem]",
     size === "lg" && "h-13 px-7 text-base",
@@ -64,7 +64,14 @@ export function SectionHeading({
 }
 
 /** Sublinhado "à mão" para destacar uma palavra do título. */
-export function Scribble({ children }: { children: ReactNode }) {
+export function Scribble({
+  children,
+  draw = false,
+}: {
+  children: ReactNode;
+  /** Desenha o traço na chegada (só no hero). */
+  draw?: boolean;
+}) {
   return (
     <span className="relative inline-block whitespace-nowrap">
       <span className="relative z-10">{children}</span>
@@ -75,6 +82,8 @@ export function Scribble({ children }: { children: ReactNode }) {
         className="absolute -bottom-1 left-0 z-0 h-3 w-full text-primary/45"
       >
         <path
+          className={draw ? "scribble-draw" : undefined}
+          pathLength={1}
           d="M3 11C40 5 92 3 197 8"
           fill="none"
           stroke="currentColor"

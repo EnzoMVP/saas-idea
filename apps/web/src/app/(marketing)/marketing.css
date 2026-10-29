@@ -936,3 +936,267 @@
 .marketing :focus-visible {
   outline-color: var(--primary);
 }
+
+/* ---------- Pequenos movimentos da página ----------
+   Tudo aqui só existe sem "reduzir movimento"; o estado parado é sempre o final. */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Hero: a caneta sublinha "só imprime." e os checks se marcam em sequência. */
+  .scribble-draw {
+    stroke-dasharray: 1;
+    animation: pen-draw 700ms cubic-bezier(0.65, 0, 0.35, 1) 450ms backwards;
+  }
+
+  .hero-checks svg path {
+    stroke-dasharray: 26;
+    animation: pen-draw-check 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .hero-checks li:nth-child(1) svg path {
+    animation-delay: 900ms;
+  }
+  .hero-checks li:nth-child(2) svg path {
+    animation-delay: 1050ms;
+  }
+  .hero-checks li:nth-child(3) svg path {
+    animation-delay: 1200ms;
+  }
+
+  /* Cena: o celular chega, a folha assenta, a fita é pressionada e o adesivo cola. */
+  .scene-phone {
+    animation: scene-phone-in 800ms cubic-bezier(0.16, 1, 0.3, 1) 100ms
+      backwards;
+  }
+  .scene:not([data-looping]) .scene-sheet {
+    animation: scene-sheet-in 800ms cubic-bezier(0.16, 1, 0.3, 1) 300ms
+      backwards;
+  }
+  .scene:not([data-looping]) .scene-stamp {
+    animation-delay: 1150ms;
+  }
+  .scene:not([data-looping]) .scene-arrow {
+    animation: fade-in 400ms ease-out 1100ms backwards;
+  }
+  .scene-sheet-tape {
+    animation: tape-press 420ms cubic-bezier(0.16, 1, 0.3, 1) 850ms backwards;
+  }
+  .scene-sticker {
+    animation: sticker-on 650ms cubic-bezier(0.16, 1, 0.3, 1) 1300ms backwards;
+  }
+
+  /* Demonstração: o nome troca de fonte com um cruzamento curto. */
+  .studio-name {
+    animation: studio-swap 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* FAQ: a resposta abre deslizando (navegadores sem suporte abrem direto). */
+  .marketing {
+    interpolate-size: allow-keywords;
+  }
+  .faq-item::details-content {
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      block-size 320ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 220ms ease-out,
+      content-visibility 320ms allow-discrete;
+  }
+  .faq-item[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+
+  /* Pacotes: o adesivo de economia cola ao entrar na tela. */
+  @supports (animation-timeline: view()) {
+    .price-sticker {
+      animation: sticker-stick linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 40%;
+    }
+  }
+}
+
+.price-sticker {
+  rotate: -3deg;
+}
+
+@keyframes pen-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pen-draw-check {
+  from {
+    stroke-dashoffset: 26;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes scene-phone-in {
+  from {
+    opacity: 0;
+    translate: 0 6cqw;
+    rotate: -7deg;
+  }
+}
+
+@keyframes scene-sheet-in {
+  from {
+    opacity: 0;
+    translate: 3cqw -5cqw;
+    rotate: 10deg;
+  }
+}
+
+@keyframes tape-press {
+  from {
+    opacity: 0;
+    scale: 1.35;
+  }
+}
+
+@keyframes sticker-on {
+  0% {
+    opacity: 0;
+    scale: 1.3;
+    rotate: -14deg;
+    box-shadow:
+      0 0 0 1.2cqw var(--card),
+      0 8cqw 10cqw -4cqw oklch(0.3 0.06 155 / 0.35);
+  }
+  70% {
+    opacity: 1;
+    scale: 0.97;
+  }
+}
+
+@keyframes studio-swap {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    scale: 0.94;
+  }
+}
+
+@keyframes sticker-stick {
+  from {
+    opacity: 0;
+    scale: 1.4;
+    rotate: -18deg;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    rotate: -3deg;
+  }
+}
+
+/* Passo a passo: marca-texto Manteiga nos passos já lidos, passado da esquerda para a direita. */
+.step-marker {
+  padding-inline: 0.15em;
+  margin-inline: -0.15em;
+  background-image: linear-gradient(
+    100deg,
+    transparent 0.2em,
+    color-mix(in oklch, var(--butter), transparent 15%) 0.35em,
+    var(--butter) 50%,
+    color-mix(in oklch, var(--butter), transparent 25%) calc(100% - 0.3em),
+    transparent
+  );
+  background-repeat: no-repeat;
+  background-position: 0 85%;
+  background-size: 0% 62%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.step-marker[data-done] {
+  background-size: 100% 62%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .step-marker {
+    transition: background-size 550ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+}
+
+/* ---------- Benefícios: folha do caderno ---------- */
+
+.benefits-sheet {
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background-color: var(--card);
+  background-image: radial-gradient(
+    circle,
+    oklch(0.8 0.03 40 / 0.55) 0 1px,
+    transparent 1.5px
+  );
+  background-size: 18px 18px;
+  background-position: 9px 9px;
+  padding: 1.75rem 1.25rem;
+  box-shadow: 0 30px 60px -36px oklch(0.3 0.06 15 / 0.45);
+}
+
+@media (min-width: 640px) {
+  .benefits-sheet {
+    padding: 2.5rem 2.75rem;
+  }
+}
+
+/* O mesmo marca-texto Manteiga do passo a passo: grifado por padrão, passado ao rolar. */
+.benefit-marker {
+  padding-inline: 0.15em;
+  margin-inline: -0.15em;
+  background-image: linear-gradient(
+    100deg,
+    transparent 0.2em,
+    color-mix(in oklch, var(--butter), transparent 15%) 0.35em,
+    var(--butter) 50%,
+    color-mix(in oklch, var(--butter), transparent 25%) calc(100% - 0.3em),
+    transparent
+  );
+  background-repeat: no-repeat;
+  background-position: 0 88%;
+  background-size: 100% 45%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .benefit-marker {
+      animation: marker-pass linear both;
+      animation-timeline: view();
+      animation-range: entry 60% cover 45%;
+    }
+  }
+}
+
+@keyframes marker-pass {
+  from {
+    background-size: 0% 45%;
+  }
+  to {
+    background-size: 100% 45%;
+  }
+}
+
+/* ---------- Preços: adesivo com recorte, como o do hero ---------- */
+
+.price-sticker {
+  box-shadow:
+    0 0 0 3px var(--card),
+    0 10px 18px -8px oklch(0.3 0.06 15 / 0.45);
+}

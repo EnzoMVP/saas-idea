@@ -3,7 +3,7 @@
 import { estimateSavings } from "@capaki/domain";
 import { ArrowRight, Clock, Minus, Plus } from "lucide-react";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 import { formatBRL, formatBRLShort, formatNumber } from "./money";
@@ -40,6 +40,30 @@ export function packDurationLabel(months: number, products: number): string {
   return `Dura cerca de ${formatNumber(Math.floor(months), 0)} meses no seu ritmo. Créditos não expiram.`;
 }
 
+/** Valor exibido que corre até o alvo (250ms); sem movimento, troca direto. */
+function useCountTo(target: number, ms = 250): number {
+  const [shown, setShown] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      from.current = target;
+      setShown(target);
+      return;
+    }
+    const start = performance.now();
+    const origin = from.current;
+    let frame = requestAnimationFrame(function step(now) {
+      const t = Math.min(1, (now - start) / ms);
+      const value = origin + (target - origin) * (1 - (1 - t) ** 3);
+      from.current = value;
+      setShown(t < 1 ? Math.round(value * 10) / 10 : target);
+      if (t < 1) frame = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [target, ms]);
+  return shown;
+}
+
 export function SavingsCalculator() {
   const productsId = useId();
   const minutesId = useId();
@@ -52,6 +76,7 @@ export function SavingsCalculator() {
     minutesPerProduct: minutes,
   });
   const workDays = result.hoursSaved / 8;
+  const hoursShown = useCountTo(result.hoursSaved);
 
   function stepMinutes(delta: number) {
     setMinutesText(String(Math.min(MAX_MINUTES, Math.max(1, minutes + delta))));
@@ -162,7 +187,7 @@ export function SavingsCalculator() {
               className="font-display text-6xl leading-none font-medium tabular-nums"
               data-testid="hours-saved"
             >
-              {formatNumber(result.hoursSaved)}
+              {formatNumber(hoursShown)}
               <span className="ml-2 text-2xl text-muted-foreground">horas</span>
             </p>
             {workDays >= 1 ? (

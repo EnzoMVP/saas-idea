@@ -1,6 +1,14 @@
 "use client";
 
-import { Bell, BookOpen, Camera, Check, Download, Link2 } from "lucide-react";
+import {
+  Bell,
+  BookOpen,
+  Camera,
+  Check,
+  Download,
+  Link2,
+  MessageCircle,
+} from "lucide-react";
 import {
   type CSSProperties,
   type ReactNode,
@@ -303,7 +311,13 @@ export function StoreTutorial() {
                             : "text-foreground",
                         )}
                       >
-                        {step.title}
+                        {/* Passo já lido: o marca-texto passa por cima do título. */}
+                        <span
+                          className="step-marker"
+                          data-done={state === "done" || undefined}
+                        >
+                          {step.title}
+                        </span>
                       </span>
                     </button>
                   </li>
@@ -414,17 +428,26 @@ function ProfileMock() {
           <Camera className="size-3.5" aria-hidden="true" />
         </span>
       </div>
-      <div className="flex items-center gap-3 px-3 pb-2">
-        <span className="-mt-5 grid size-11 shrink-0 place-items-center rounded-full border-2 border-card bg-[var(--sage)] font-display text-sm font-semibold">
+      <div className="flex items-end gap-3 px-3 pb-2">
+        <span className="relative -mt-5 grid size-11 shrink-0 place-items-center rounded-full border-2 border-card bg-[var(--sage)] font-display text-sm font-semibold">
           AP
         </span>
-        <div className="min-w-0 pt-1">
+        <div className="min-w-0">
           <p className="truncate text-sm font-semibold">Ana Papelaria</p>
           <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
             <Link2 className="size-3 shrink-0" aria-hidden="true" />
             {STORE_LINK}
           </p>
         </div>
+      </div>
+      <div className="mt-auto flex items-center gap-2 border-t border-border/70 px-3 py-2">
+        <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+          Agendas e cadernos feitos à mão
+        </p>
+        <span className="flex shrink-0 items-center gap-1 rounded-full bg-[var(--sage)]/45 px-2.5 py-1 text-xs font-medium text-[var(--sage-deep)]">
+          <MessageCircle className="size-3" aria-hidden="true" />
+          WhatsApp
+        </span>
       </div>
     </div>
   );

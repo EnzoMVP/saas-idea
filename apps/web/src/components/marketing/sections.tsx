@@ -1,13 +1,4 @@
-import {
-  ArrowRight,
-  Check,
-  Images,
-  Lock,
-  MessageCircleOff,
-  Ruler,
-  Smartphone,
-  Wallet,
-} from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import { HeroScene } from "./hero-scene";
 import { ctaClass, Scribble } from "./primitives";
@@ -27,7 +18,7 @@ export function Hero() {
           >
             Sua cliente monta a capa.{" "}
             <span className="text-primary italic">
-              Você <Scribble>só imprime.</Scribble>
+              Você <Scribble draw>só imprime.</Scribble>
             </span>
           </h1>
           <p className="max-w-xl text-lg text-pretty text-muted-foreground">
@@ -54,7 +45,7 @@ export function Hero() {
               </Link>
             )}
           </div>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+          <ul className="hero-checks flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
             {[
               "Sem mensalidade",
               "Crédito só ao aprovar o pedido",
@@ -78,32 +69,26 @@ export function Hero() {
 
 const BENEFITS = [
   {
-    icon: Images,
     title: "Chega de montar arte",
     text: "Cada pedido chega com a capa pronta. Seu tempo vai para o acabamento, não para o computador.",
   },
   {
-    icon: MessageCircleOff,
     title: "Sem troca infinita de mensagens",
     text: "A cliente vê como vai ficar e confere nome, fonte e opções sozinha. Nada de “é com acento?” às 23h.",
   },
   {
-    icon: Ruler,
     title: "PDF no gabarito certo",
     text: "Sangria, margem de segurança e área do arame calculadas em milímetros para cada tamanho. Imprime e corta sem surpresa.",
   },
   {
-    icon: Smartphone,
     title: "Funciona no celular",
     text: "Você e suas clientes usam pelo celular, sem instalar nada. No computador também.",
   },
   {
-    icon: Wallet,
     title: "O pagamento é com você",
     text: "Pix, cartão ou dinheiro: você combina direto com a cliente. Não ficamos com porcentagem das suas vendas.",
   },
   {
-    icon: Lock,
     title: "Suas capas são só suas",
     text: "Sua biblioteca é privada. Não existe vitrine de lojas: só chega na sua loja quem tem o seu link.",
   },
@@ -116,31 +101,44 @@ export function Benefits() {
       aria-labelledby="beneficios-title"
       className="py-16 sm:py-24"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="flex max-w-2xl flex-col gap-3">
-          <h2
-            id="beneficios-title"
-            className="font-display text-3xl leading-[1.1] font-medium text-balance sm:text-4xl"
-          >
-            Menos tela, mais{" "}
-            <span className="text-primary italic">papelaria</span>.
-          </h2>
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-[5fr_7fr] lg:gap-16">
+        <h2
+          id="beneficios-title"
+          className="font-display text-4xl leading-[1.02] font-medium tracking-tight text-balance sm:text-6xl lg:sticky lg:top-28 lg:self-start lg:text-7xl"
+        >
+          Menos tela,{" "}
+          <span className="block text-primary italic">mais papelaria.</span>
+        </h2>
+        {/* Folha do caderno: cada benefício é uma anotação, grifada ao passar. */}
+        <div className="benefits-sheet relative">
+          <div
+            className="washi absolute -top-3 left-8 h-6 w-28 rotate-[-3deg] rounded-[2px]"
+            aria-hidden="true"
+          />
+          <ol className="flex flex-col">
+            {BENEFITS.map((b, i) => (
+              <li
+                key={b.title}
+                className="grid grid-cols-[2.25rem_1fr] gap-x-4 border-b border-dashed border-border py-6 first:pt-2 last:border-b-0 last:pb-2 sm:grid-cols-[3rem_1fr] sm:py-7"
+              >
+                <span
+                  className="font-display text-4xl leading-none text-primary italic sm:text-5xl"
+                  aria-hidden="true"
+                >
+                  {i + 1}
+                </span>
+                <div className="flex flex-col gap-2">
+                  <h3 className="font-display text-xl leading-snug font-medium text-balance sm:text-2xl">
+                    <span className="benefit-marker">{b.title}</span>
+                  </h3>
+                  <p className="max-w-prose text-pretty leading-relaxed text-muted-foreground">
+                    {b.text}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
-        <ul className="mt-10 grid gap-x-8 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
-          {BENEFITS.map((b) => (
-            <li key={b.title} className="flex gap-4">
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--sage)]/45 text-[var(--sage-deep)]">
-                <b.icon className="size-5" aria-hidden="true" />
-              </span>
-              <div className="flex flex-col gap-1.5">
-                <h3 className="font-semibold">{b.title}</h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  {b.text}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );
