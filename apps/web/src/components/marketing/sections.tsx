@@ -16,14 +16,15 @@ export function Hero() {
             id="hero-title"
             className="font-display text-[2.6rem] leading-[1.02] font-medium text-balance sm:text-6xl lg:text-[4.1rem]"
           >
-            Sua cliente monta a capa.{" "}
+            Sua cliente monta o produto.{" "}
             <span className="text-primary italic">
               Você <Scribble draw>só imprime.</Scribble>
             </span>
           </h1>
           <p className="max-w-xl text-lg text-pretty text-muted-foreground">
             Para quem vende papelaria personalizada: crie sua loja, mande o link
-            no WhatsApp ou na bio do Instagram e receba cada pedido em PDF, no
+            no WhatsApp ou na bio do Instagram e a cliente escolhe capa,
+            tamanho, arame, miolo e o nome. Cada pedido chega em PDF, no
             gabarito certo, pronto para a impressora. Sem montar arte e sem vai
             e vem de mensagens.
           </p>
@@ -70,7 +71,7 @@ export function Hero() {
 const BENEFITS = [
   {
     title: "Chega de montar arte",
-    text: "Cada pedido chega com a capa pronta. Seu tempo vai para o acabamento, não para o computador.",
+    text: "Cada pedido chega com o produto montado: capa, tamanho e opções já escolhidos. Seu tempo vai para o acabamento, não para o computador.",
   },
   {
     title: "Sem troca infinita de mensagens",
@@ -89,7 +90,7 @@ const BENEFITS = [
     text: "Pix, cartão ou dinheiro: você combina direto com a cliente. Não ficamos com porcentagem das suas vendas.",
   },
   {
-    title: "Suas capas são só suas",
+    title: "Seus modelos são só seus",
     text: "Sua biblioteca é privada. Não existe vitrine de lojas: só chega na sua loja quem tem o seu link.",
   },
 ];
@@ -160,7 +161,7 @@ export function FinalCta() {
           <span className="text-primary italic">prontinha</span>.
         </h2>
         <p className="max-w-xl text-pretty text-muted-foreground sm:text-lg">
-          Crie a loja agora, suba algumas capas e mande o link para as suas
+          Crie a loja agora, cadastre seus materiais e mande o link para as suas
           clientes ainda hoje.
         </p>
         <Link href={SIGNUP_HREF} className={ctaClass("lg")}>

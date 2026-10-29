@@ -2,14 +2,55 @@
 
 import { estimateSavings, SAVINGS_DEFAULT_MINUTES } from "@capaki/domain";
 import { FileCheck2 } from "lucide-react";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { formatNumber } from "./money";
 
 // Exemplo do hero: volume típico da vendedora caseira (PRODUCT.md: 10 a 100 por mês).
 const EXAMPLE_PRODUCTS_PER_MONTH = 30;
-// Nomes que "a cliente" digita, um por volta; o PDF só muda depois do envio.
-const NAMES = ["Mariana", "Ana Clara", "Júlia"];
-const FIRST = NAMES[0] ?? "Mariana";
+// Uma volta por cliente: ela monta outro produto da loja (modelo de capa, arame, miolo) e
+// digita o nome. Cada modelo tem estampa, lugar do nome e lugar do ano próprios (CSS em
+// .scene-cover[data-model]); o PDF só muda depois do envio.
+const ORDERS = [
+  {
+    model: "bolinhas",
+    name: "Mariana",
+    wire: "Prata",
+    wireColor: "var(--wire)",
+    interior: "Semanal",
+  },
+  {
+    model: "listras",
+    name: "Beatriz",
+    wire: "Dourado",
+    wireColor: "oklch(0.76 0.11 85)",
+    interior: "Diário",
+  },
+  {
+    model: "xadrez",
+    name: "Ana Clara",
+    wire: "Rosa",
+    wireColor: "oklch(0.7 0.12 10)",
+    interior: "Mensal",
+  },
+  {
+    model: "ceu",
+    name: "Júlia",
+    wire: "Preto",
+    wireColor: "oklch(0.32 0.02 15)",
+    interior: "Diário",
+  },
+] as const;
+type Order = (typeof ORDERS)[number];
+type CoverModel = Order["model"];
+const FIRST = ORDERS[0];
+const orderOf = (model: CoverModel): Order =>
+  ORDERS.find((o) => o.model === model) ?? FIRST;
 const RINGS = Array.from({ length: 9 }, (_, i) => `ring-${i}`);
 
 type Phase = "type" | "press" | "send" | "done";
@@ -17,6 +58,9 @@ type Phase = "type" | "press" | "send" | "done";
 interface SceneState {
   typed: string;
   printed: string;
+  /** Modelo na tela do celular e modelo já impresso no PDF. */
+  model: CoverModel;
+  printedModel: CoverModel;
   phase: Phase;
   /** O ciclo já rodou uma vez (antes disso vale a animação de chegada). */
   looping: boolean;
@@ -28,6 +72,7 @@ const TYPE_MS = 110;
 const BEFORE_PRESS_MS = 450;
 const PRESS_MS = 260;
 const SEND_MS = 750;
+const SWAP_MS = 520;
 const DONE_MS = 2800;
 
 /**
@@ -36,8 +81,10 @@ const DONE_MS = 2800;
  */
 function useSceneLoop(target: RefObject<HTMLElement | null>): SceneState {
   const [state, setState] = useState<SceneState>({
-    typed: FIRST,
-    printed: FIRST,
+    typed: FIRST.name,
+    printed: FIRST.name,
+    model: FIRST.model,
+    printedModel: FIRST.model,
     phase: "done",
     looping: false,
   });
@@ -76,18 +123,22 @@ function useSceneLoop(target: RefObject<HTMLElement | null>): SceneState {
     };
 
     (async () => {
-      let typed = FIRST;
+      let typed: string = FIRST.name;
       let index = 0;
       await wait(DONE_MS);
       while (alive) {
-        index = (index + 1) % NAMES.length;
-        const next = NAMES[index] ?? FIRST;
+        index = (index + 1) % ORDERS.length;
+        const order = ORDERS[index] ?? FIRST;
+        const next = order.name;
         set({ phase: "type", looping: true });
         while (typed.length > 0 && alive) {
           typed = typed.slice(0, -1);
           set({ typed });
           await wait(ERASE_MS);
         }
+        // Com o campo vazio, ela troca de modelo e escreve o novo nome.
+        set({ model: order.model });
+        await wait(SWAP_MS);
         for (let n = 1; n <= next.length && alive; n++) {
           typed = next.slice(0, n);
           set({ typed });
@@ -98,7 +149,7 @@ function useSceneLoop(target: RefObject<HTMLElement | null>): SceneState {
         await wait(PRESS_MS);
         set({ phase: "send" });
         await wait(SEND_MS);
-        set({ phase: "done", printed: next });
+        set({ phase: "done", printed: next, printedModel: order.model });
         await wait(DONE_MS);
       }
     })();
@@ -115,10 +166,15 @@ function useSceneLoop(target: RefObject<HTMLElement | null>): SceneState {
 }
 
 /** Capa de agenda com espiral: a mesma no celular e impressa no PDF. */
-function AgendaCover({ name }: { name: string }) {
+function AgendaCover({ name, model }: { name: string; model: CoverModel }) {
   return (
-    <div className="scene-cover">
-      <div className="scene-cover-art">
+    <div
+      className="scene-cover"
+      data-model={model}
+      style={{ "--ring": orderOf(model).wireColor } as CSSProperties}
+    >
+      {/* A chave refaz a arte ao trocar de modelo, para a troca aparecer. */}
+      <div key={model} className="scene-cover-art">
         <div className="scene-plate">
           <span className="scene-plate-name font-display">{name || " "}</span>
           <span className="scene-plate-year">2027</span>
@@ -139,7 +195,8 @@ function AgendaCover({ name }: { name: string }) {
  */
 export function HeroScene() {
   const sceneRef = useRef<HTMLDivElement>(null);
-  const { typed, printed, phase, looping } = useSceneLoop(sceneRef);
+  const { typed, printed, model, printedModel, phase, looping } =
+    useSceneLoop(sceneRef);
   const { hoursSaved } = estimateSavings({
     productsPerMonth: EXAMPLE_PRODUCTS_PER_MONTH,
     minutesPerProduct: SAVINGS_DEFAULT_MINUTES,
@@ -148,8 +205,9 @@ export function HeroScene() {
   return (
     <figure className="mx-auto w-full max-w-[30rem]">
       <figcaption className="sr-only">
-        A cliente escreve o nome na capa pelo celular, envia o pedido e a
-        vendedora recebe o PDF pronto para imprimir, com o mesmo nome. Com{" "}
+        A cliente monta o produto pelo celular: escolhe o modelo de capa, o
+        arame e o miolo, escreve o nome e envia. A vendedora recebe o PDF pronto
+        para imprimir, com tudo o que ela escolheu. Com{" "}
         {EXAMPLE_PRODUCTS_PER_MONTH} produtos por mês, ela ganha{" "}
         {formatNumber(hoursSaved)} horas.
       </figcaption>
@@ -168,13 +226,13 @@ export function HeroScene() {
             pedido-1043.pdf
           </div>
           <div className="scene-sheet-print">
-            <AgendaCover name={printed} />
+            <AgendaCover name={printed} model={printedModel} />
             <div className="scene-sheet-back">
               <span className="font-display">Ana Papelaria</span>
             </div>
           </div>
           <div className="scene-sheet-foot">
-            <span>Gabarito A5</span>
+            <span>A5 · {orderOf(printedModel).interior}</span>
             <span className="scene-stamp">Pronto para imprimir</span>
           </div>
         </div>
@@ -204,7 +262,15 @@ export function HeroScene() {
               <span>Ana Papelaria</span>
             </div>
             <p className="scene-product">Agenda 2027 · R$ 64,90</p>
-            <AgendaCover name={typed} />
+            <AgendaCover name={typed} model={model} />
+            {/* Opções escolhidas: o produto é mais que a capa. */}
+            <div className="scene-options">
+              <span>
+                <i style={{ background: orderOf(model).wireColor }} />
+                Arame {orderOf(model).wire.toLowerCase()}
+              </span>
+              <span>Miolo {orderOf(model).interior.toLowerCase()}</span>
+            </div>
             <span className="scene-label">Nome na capa</span>
             <span className="scene-field">
               {typed}

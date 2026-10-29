@@ -19,7 +19,7 @@ web
 
 ## Product Purpose
 
-Cada vendedora ganha uma loja em `/{slug}`. A cliente monta a capa sozinha e a vendedora recebe um
+Cada vendedora ganha uma loja em `/{slug}`. A cliente monta o produto sozinha (capa, tamanho, opções e textos) e a vendedora recebe um
 **PDF pronto para imprimir**, no gabarito certo (sangria, margem de segurança, área do arame em mm).
 Sucesso é a vendedora parar de fazer arte e de trocar mensagens: ela só imprime, corta e monta.
 Objetivo da landing (spec §8): fazer a vendedora criar a loja e comprar créditos.

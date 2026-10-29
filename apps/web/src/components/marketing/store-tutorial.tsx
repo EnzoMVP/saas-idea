@@ -62,7 +62,7 @@ const STEPS: TutorialStep[] = [
   },
   {
     title: "Divulgue o link",
-    text: "Sua loja está no ar. Mande o link e a cliente monta a capa pelo celular, sem criar conta.",
+    text: "Sua loja está no ar. Mande o link e a cliente monta o produto pelo celular, sem criar conta.",
     bullets: [
       "Bio do Instagram e status do WhatsApp",
       "Grupo e lista de transmissão das clientes",

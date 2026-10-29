@@ -1,6 +1,6 @@
 ---
 name: Capaki
-description: Loja de capas personalizadas para papelarias; a cliente monta, a vendedora só imprime.
+description: Loja de papelaria personalizada; a cliente monta o produto, a vendedora só imprime.
 colors:
   primary: "oklch(0.56 0.155 12)"
   primary-foreground: "oklch(0.99 0.01 15)"

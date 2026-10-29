@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { BRAND_NAME } from "@/lib/brand";
 
-export const alt = `${BRAND_NAME}: sua cliente monta a capa, você só imprime`;
+export const alt = `${BRAND_NAME}: sua cliente monta o produto, você só imprime`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -110,7 +110,7 @@ export default function OpengraphImage() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div style={{ fontSize: 68, lineHeight: 1.05, fontWeight: 700 }}>
-            Sua cliente monta a capa.
+            Sua cliente monta o produto.
           </div>
           <div
             style={{

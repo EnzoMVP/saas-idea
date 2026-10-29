@@ -82,7 +82,7 @@ function ChoiceButton({
 }
 
 /**
- * Para a cliente: os dois caminhos da loja (modelo pronto ou do zero), numa capa que a visitante
+ * Para a cliente: os dois caminhos da loja (modelo pronto ou do zero), num produto que a visitante
  * edita de verdade. As escolhas ficam presas aos materiais da vendedora.
  */
 export function CustomerStudio() {
@@ -123,7 +123,7 @@ export function CustomerStudio() {
             id="para-a-cliente-title"
             className="font-display text-3xl leading-[1.08] font-medium text-balance sm:text-5xl"
           >
-            Ela cria a capa dela.{" "}
+            Ela monta o produto dela.{" "}
             <span className="text-primary italic">Com as suas peças.</span>
           </h2>
           <p className="max-w-xl text-lg text-pretty text-muted-foreground">
@@ -173,7 +173,7 @@ export function CustomerStudio() {
           })}
         </div>
 
-        {/* Demonstração: a visitante edita a capa como a cliente faria. */}
+        {/* Demonstração: a visitante monta o produto como a cliente faria. */}
         <div className="studio rounded-[1.75rem] border border-border bg-card p-4 shadow-[0_30px_60px_-40px_oklch(0.3_0.06_15/0.5)] sm:p-6 lg:col-start-1 lg:row-span-5 lg:row-start-1 lg:self-center">
           <div className="mb-4 flex items-center justify-between gap-3 text-xs">
             <span className="font-semibold">Ana Papelaria · Agenda 2027</span>

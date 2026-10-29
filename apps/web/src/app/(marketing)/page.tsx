@@ -10,9 +10,9 @@ import { absoluteUrl, socialMetadata } from "@/components/marketing/site";
 import { StoreTutorial } from "@/components/marketing/store-tutorial";
 import { BRAND_NAME } from "@/lib/brand";
 
-const TITLE = `${BRAND_NAME}: sua cliente monta a capa, você só imprime`;
+const TITLE = `${BRAND_NAME}: sua cliente monta o produto, você só imprime`;
 const DESCRIPTION =
-  "Loja online de capas personalizadas para papelarias: a cliente monta a agenda, o caderno ou o planner pelo seu link e você recebe o PDF pronto para imprimir. Sem mensalidade.";
+  "Loja online de papelaria personalizada: a cliente monta a agenda, o caderno ou o planner pelo seu link, com capa, tamanho e opções, e você recebe o PDF pronto para imprimir. Sem mensalidade.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

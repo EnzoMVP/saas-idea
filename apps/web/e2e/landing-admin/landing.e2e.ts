@@ -5,7 +5,10 @@ test.describe("landing", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await expect(
-      page.getByRole("heading", { level: 1, name: /Sua cliente monta a capa/ }),
+      page.getByRole("heading", {
+        level: 1,
+        name: /Sua cliente monta o produto/,
+      }),
     ).toBeVisible();
     const cta = page
       .getByRole("link", { name: /Criar minha loja grátis/ })

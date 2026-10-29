@@ -40,8 +40,8 @@ export function faqItems(brand: string): FaqItem[] {
       a: "Nada se perde. Os pedidos novos ficam em espera e, quando você recarrega, entram para aprovação na ordem em que chegaram. Para não acumular, a loja pausa novos pedidos depois de 10 itens em espera.",
     },
     {
-      q: "Minhas capas ficam visíveis para outras vendedoras?",
-      a: "Nunca. Suas capas e suas fontes são privadas da sua loja. Não existe vitrine de lojas: só vê os seus modelos quem recebe o seu link.",
+      q: "Meus modelos ficam visíveis para outras vendedoras?",
+      a: "Nunca. Seus modelos, capas, materiais e fontes são privados da sua loja. Não existe vitrine de lojas: só vê os seus modelos quem recebe o seu link.",
     },
     {
       q: "Funciona com Instagram?",

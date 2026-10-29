@@ -36,7 +36,7 @@ export function SiteFooter() {
         <div className="flex flex-col gap-3">
           <Logo brand={BRAND_NAME} />
           <p className="max-w-xs text-sm text-muted-foreground">
-            Loja de capas personalizadas para quem vende agenda, caderno e
+            Loja de produtos personalizados para quem vende agenda, caderno e
             planner. Sua cliente monta, você imprime.
           </p>
         </div>
