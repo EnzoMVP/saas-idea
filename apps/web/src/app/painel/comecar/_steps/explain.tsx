@@ -29,7 +29,7 @@ const FLOW: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: PencilLineIcon,
     title: "A cliente personaliza",
-    text: "Ela escolhe o modelo, troca só esses textos, escolhe tamanho e opções e vê tudo em 3D.",
+    text: "Ela escolhe o modelo e deixa do jeito dela (textos, fontes, cores, arame, miolo...), ou sobe a própria capa no “Faça você mesmo”. Vê tudo em 3D.",
   },
   {
     icon: PrinterIcon,
@@ -112,7 +112,7 @@ export function Explain({
   );
 }
 
-/** Exemplo visual: a vendedora põe "Seu nome aqui"; a cliente troca só as palavras. */
+/** Exemplo visual: a vendedora põe "Seu nome aqui"; a cliente personaliza a partir disso. */
 export function TextSwapExample() {
   const cover = (name: string, year: string, label: string, hint: string) => (
     <figure className="grid justify-items-center gap-1.5">
@@ -132,11 +132,11 @@ export function TextSwapExample() {
   );
   return (
     <div className="flex items-start justify-center gap-3 rounded-2xl border bg-background p-4">
-      {cover("Seu nome aqui", "2027", "Você monta", "fonte, cor e lugar")}
+      {cover("Seu nome aqui", "2027", "Você monta", "o ponto de partida")}
       <span aria-hidden className="mt-16 text-2xl text-primary">
         →
       </span>
-      {cover("Ana Clara", "2027", "A cliente troca", "só as palavras")}
+      {cover("Ana Clara", "2027", "A cliente muda", "o que quiser")}
     </div>
   );
 }

@@ -148,11 +148,13 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 2. Escolhe entre **Explorar modelos prontos** (customizáveis) ou **Faça você mesmo**.
 3. **Modelos prontos**: catálogo da vendedora por **temas**, com **destaques** do produto no topo.
    Cada modelo abre com textos já posicionados; selo/botão "Personalizar".
-   No modelo pronto a cliente **só troca as palavras** das caixas da vendedora: não adiciona nem apaga caixas,
-   não muda fonte, cor, tamanho, tarja, posição nem o enquadramento da capa (o servidor valida: mesmas caixas,
-   estilo da vendedora).
-4. **Faça você mesmo**: a cliente sobe **a própria imagem como fundo** (substitui a capa da vendedora),
-   ajusta zoom/enquadramento e adiciona textos.
+   O modelo pronto é **ponto de partida, totalmente personalizável**: a cliente troca, move, adiciona e apaga
+   textos, muda fonte, cor, tamanho e tarja, ajusta o enquadramento e escolhe todas as opções (arame, miolo,
+   envelope...). **A única diferença para o "Faça você mesmo" é a capa**: no modelo pronto a capa é a da
+   vendedora (o servidor confere que é a arte do modelo); só no "Faça você mesmo" a cliente sobe a própria imagem.
+   Painel e loja deixam essa diferença clara.
+4. **Faça você mesmo**: igual ao modelo pronto, mais a **própria imagem como fundo** (substitui a capa da
+   vendedora), com zoom/enquadramento.
 5. Escolhe **tamanho** e **opções** (arame, contracapa, miolo, calendário, ...). Padrões da vendedora pré-selecionados.
 6. Personaliza textos e vê prévia **2D** (edição) + **3D** (visualização ao vivo).
 7. Define **quantidade**, adiciona ao carrinho; pode montar vários itens.
@@ -163,8 +165,8 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 
 ### 4.3 Editor de capa
 
-- Até **5 caixas de texto** por capa (todas as ferramentas valem no "Faça você mesmo" e no painel; no modelo
-  pronto, só o texto — §4.2). Cada uma: texto, fonte, cor, tamanho, posição (arrastar), alinhamento,
+- Até **5 caixas de texto** por capa (todas as ferramentas valem no modelo pronto, no "Faça você mesmo" e no
+  painel — §4.2). Cada uma: texto, fonte, cor, tamanho, posição (arrastar), alinhamento,
   **tarja** opcional (com/sem, cor, opacidade, cantos arredondados).
 - Caixa presa à área segura (arrastar e redimensionar respeitam o limite).
 - Texto longo: fonte reduz sozinha até um mínimo legível; abaixo disso, aviso e não deixa extrapolar.
@@ -366,7 +368,8 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 - Só da vendedora (sem modelos da plataforma no MVP).
 - Cada capa vira modelo automaticamente com o **layout padrão do produto** (ex.: "Seu nome", "2027").
 - A vendedora ajusta o layout de um modelo específico quando precisar, usando o mesmo editor da cliente.
-- **A cliente só troca o texto** das caixas do modelo (§4.2). O painel do layout avisa isso.
+- O layout do modelo é o **ponto de partida**: a cliente personaliza tudo, menos a capa (§4.2). O painel do
+  layout e o primeiro uso explicam a diferença para o "Faça você mesmo" (que só acrescenta subir a própria capa).
 
 ### 6.7 Fontes
 

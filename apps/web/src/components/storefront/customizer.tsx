@@ -372,7 +372,6 @@ export function Customizer({
       fonts={data.fonts}
       images={images}
       mode="customer"
-      textOnly={mode === "ready_design"}
       allowBackgroundUpload={mode === "diy"}
       onUploadBackground={onUpload}
       onWarningsChange={onWarnings}
@@ -439,6 +438,23 @@ export function Customizer({
               </div>
             )}
           </div>
+          <p className="mb-3 rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+            {mode === "ready_design" ? (
+              <>
+                Mude o que quiser: textos, fontes, cores, posição, arame, miolo,
+                envelope. Só a capa é da loja; para usar a sua imagem,{" "}
+                <Link
+                  href={`/${store.slug}/${data.product.id}/personalizar?modo=diy`}
+                  className="font-medium text-foreground underline underline-offset-4"
+                >
+                  faça você mesmo
+                </Link>
+                .
+              </>
+            ) : (
+              "Envie a sua imagem como capa e mude o que quiser: textos, fontes, cores, posição, arame, miolo, envelope."
+            )}
+          </p>
 
           <div
             className={cn(
