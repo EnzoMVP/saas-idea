@@ -12,13 +12,14 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { createdAt, id, storeId, tenantPolicy, updatedAt } from "./_shared";
+import type { OptionGroupKind } from "./catalog";
 import { stores } from "./stores";
 
 /** Opção escolhida, copiada no momento do pedido (o catálogo pode mudar depois). */
 export interface ChosenOption {
   groupId: string;
   groupName: string;
-  groupKind: "wire" | "back_cover" | "interior" | "info";
+  groupKind: OptionGroupKind;
   optionId: string;
   optionName: string;
   colorHex?: string | null;

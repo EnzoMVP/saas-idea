@@ -152,9 +152,15 @@ export async function setStoreImage(
   return { ok: true };
 }
 
-/** Marca uma etapa do primeiro uso (capas, folha de teste, loja no ar). */
+/** Marca uma etapa do primeiro uso que não se detecta sozinha (capas, fontes, folha de teste, loja no ar). */
 export async function markOnboardingStep(
-  key: "coversDone" | "testSheetDone" | "publishedDone",
+  key:
+    | "materialsDone"
+    | "coversDone"
+    | "layoutDone"
+    | "fontsDone"
+    | "testSheetDone"
+    | "publishedDone",
 ): Promise<ActionResult> {
   const { store } = await requireSeller();
   await markOnboarding(store.id, { [key]: true });

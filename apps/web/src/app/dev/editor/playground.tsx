@@ -58,6 +58,8 @@ export function Playground({
   const [mode, setMode] = useState<"customer" | "seller">("customer");
   const [diy, setDiy] = useState(true);
   const [force2d, setForce2d] = useState(false);
+  const [wireStyle, setWireStyle] = useState<"wire_o" | "spiral">("wire_o");
+  const [extras, setExtras] = useState(false);
   const [samples, setSamples] = useState<Record<string, ImageRef>>({});
   const [art, setArt] = useState(SAMPLES[0]?.id ?? "");
   const [warnings, setWarnings] = useState<EditorWarning[]>([]);
@@ -161,6 +163,17 @@ export function Playground({
             ))}
           </select>
           <select
+            aria-label="Tipo de arame"
+            className={selectClass}
+            value={wireStyle}
+            onChange={(e) =>
+              setWireStyle(e.target.value as "wire_o" | "spiral")
+            }
+          >
+            <option value="wire_o">Wire-o 1" (2:1)</option>
+            <option value="spiral">Espiral 1/2" (4:1)</option>
+          </select>
+          <select
             aria-label="Contracapa"
             className={selectClass}
             value={backIdx}
@@ -197,6 +210,14 @@ export function Playground({
             />
             Forçar 2D
           </label>
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={extras}
+              onChange={(e) => setExtras(e.target.checked)}
+            />
+            Envelope, marca-página e elástico
+          </label>
         </div>
       </header>
 
@@ -224,7 +245,25 @@ export function Playground({
             images={samples}
             backCover={backCover}
             wireColorHex={wire}
-            insideLayers={PLAYGROUND_LAYERS}
+            insideLayers={
+              extras
+                ? PLAYGROUND_LAYERS.filter((l) => l.kind !== "envelope")
+                : PLAYGROUND_LAYERS
+            }
+            wire={
+              wireStyle === "spiral"
+                ? { style: "spiral", diameterMm: 12.7, pitchPerInch: 4 }
+                : { style: "wire_o", diameterMm: 25.4, pitchPerInch: 2 }
+            }
+            accessories={
+              extras
+                ? {
+                    envelopeHex: "#9cc3e6",
+                    bookmarkHex: "#c8102e",
+                    elasticHex: "#1f1f1f",
+                  }
+                : undefined
+            }
             forceFallback={force2d}
           />
           <div className="flex items-end gap-3" data-testid="thumbnails">

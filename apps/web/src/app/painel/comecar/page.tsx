@@ -1,4 +1,4 @@
-// Primeiro uso guiado (spec §6.2): 6 etapas que podem ser puladas. ?passo=N escolhe a etapa.
+// Primeiro uso guiado (spec §6.2): tutorial de ponta a ponta, etapas que podem ser puladas. ?passo=N escolhe a etapa.
 import { schema, withStore } from "@capaki/db";
 import { formatMm } from "@capaki/print-engine";
 import { cn } from "cn";
@@ -8,7 +8,10 @@ import {
   CheckIcon,
   DownloadIcon,
   ImagesIcon,
+  PackageIcon,
   PartyPopperIcon,
+  PencilLineIcon,
+  TypeIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -16,21 +19,24 @@ import { redirect } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
 import { getSellerSession } from "@/lib/auth/session";
 import { APP_URL } from "@/lib/brand";
+import { listFontsForPanel } from "@/lib/fonts/server";
+import { MATERIAL_SECTIONS } from "@/lib/panel/materials";
+import { loadMaterials } from "@/lib/panel/materials-server";
 import {
   EMPTY_ONBOARDING,
+  LAST_STEP,
   ONBOARDING_STEPS,
   onboardingDoneCount,
   resolveStep,
 } from "@/lib/panel/onboarding";
-import { suggestedGroups } from "@/lib/panel/option-suggestions";
 import { COVER_TYPE_OPTIONS } from "@/lib/panel/size-spec";
 import {
   getOnboardingState,
   imageUrl,
   signupWhatsapp,
 } from "@/lib/panel/store-data";
-import { OptionsSuggestionsForm } from "./_steps/options-step";
-import { FirstProductForm } from "./_steps/product-step";
+import { MaterialsProductForm } from "../produtos/novo/materials-product-form";
+import { Explain, HowItWorks, TextSwapExample } from "./_steps/explain";
 import { MarkDoneButton, PublishStep } from "./_steps/simple-steps";
 import { CreateStoreForm, StoreImagesForm } from "./_steps/store-step";
 
@@ -43,7 +49,7 @@ function Stepper({
   done,
 }: {
   current: number;
-  done: Record<string, boolean>;
+  done: Record<string, boolean | undefined>;
 }) {
   return (
     <ol className="flex items-center gap-1.5" aria-label="Etapas">
@@ -104,6 +110,9 @@ function StepShell({
   );
 }
 
+const linkButton = (variant: "default" | "outline" = "default") =>
+  cn(buttonVariants({ variant }), "h-12 rounded-xl text-base font-semibold");
+
 export default async function OnboardingPage({
   searchParams,
 }: PageProps<"/painel/comecar">) {
@@ -112,18 +121,19 @@ export default async function OnboardingPage({
   const { passo } = await searchParams;
   const store = session.store;
 
-  // Sem loja: a etapa 1 é obrigatória.
+  // Sem loja: a etapa 1 é obrigatória. Antes, o caminho todo da plataforma.
   if (!store) {
     return (
-      <div className="grid gap-5">
+      <div className="mx-auto grid max-w-2xl grid-cols-1 gap-5">
         <div>
           <p className="text-sm text-muted-foreground">
             Olá, {session.name.split(" ")[0]}! 👋
           </p>
           <p className="text-lg font-semibold">
-            Vamos deixar sua loja pronta em poucos minutos.
+            Vamos montar sua loja juntas, passo a passo.
           </p>
         </div>
+        <HowItWorks open />
         <Stepper current={1} done={{ ...EMPTY_ONBOARDING }} />
         <StepShell
           number={1}
@@ -146,28 +156,32 @@ export default async function OnboardingPage({
   if (!info) return null;
   const done = onboardingDoneCount(state);
 
-  const firstProduct = await withStore(store.id, async (tx) => {
-    const [product] = await tx
-      .select()
-      .from(schema.products)
-      .orderBy(asc(schema.products.position), asc(schema.products.createdAt))
-      .limit(1);
-    if (!product) return null;
-    const sizes = await tx
-      .select()
-      .from(schema.productSizes)
-      .where(eq(schema.productSizes.productId, product.id))
-      .orderBy(asc(schema.productSizes.position));
-    const groups = await tx
-      .select({ id: schema.optionGroups.id, name: schema.optionGroups.name })
-      .from(schema.optionGroups)
-      .where(eq(schema.optionGroups.productId, product.id));
-    const size = sizes.find((s) => s.isDefault) ?? sizes[0] ?? null;
-    return { product, size, groups };
-  });
+  const [firstProduct, materials, fonts] = await Promise.all([
+    withStore(store.id, async (tx) => {
+      const [product] = await tx
+        .select()
+        .from(schema.products)
+        .orderBy(asc(schema.products.position), asc(schema.products.createdAt))
+        .limit(1);
+      if (!product) return null;
+      const sizes = await tx
+        .select()
+        .from(schema.productSizes)
+        .where(eq(schema.productSizes.productId, product.id))
+        .orderBy(asc(schema.productSizes.position));
+      const size = sizes.find((s) => s.isDefault) ?? sizes[0] ?? null;
+      return { product, size };
+    }),
+    loadMaterials(store.id),
+    step === 6 ? listFontsForPanel(store.id) : null,
+  ]);
+  const hasBaseMaterials =
+    materials.some((m) => m.kind === "size") &&
+    materials.some((m) => m.kind === "cover_type");
 
   let body: React.ReactNode;
-  let skipHref: string | undefined = step < 6 ? next(step + 1) : undefined;
+  let skipHref: string | undefined =
+    step < LAST_STEP ? next(step + 1) : undefined;
 
   switch (step) {
     case 1:
@@ -193,79 +207,120 @@ export default async function OnboardingPage({
       );
       skipHref = undefined;
       break;
-    case 2:
-      body = firstProduct ? (
-        <AlreadyDone
-          text={`Você já criou “${firstProduct.product.name}”.`}
-          next={next(3)}
-          extra={
-            <Link
-              href="/painel/produtos/novo"
-              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Criar outro produto
-            </Link>
-          }
-        />
-      ) : (
-        <FirstProductForm />
-      );
-      if (firstProduct) skipHref = undefined;
-      break;
-    case 3:
-      if (!firstProduct) {
-        body = (
-          <AlreadyDone
-            text="Crie o primeiro produto antes de configurar as opções."
-            next={next(2)}
-            cta="Criar produto"
-            muted
+    case 2: {
+      const counts = MATERIAL_SECTIONS.map((sec) => ({
+        ...sec,
+        n: materials.filter((m) => m.kind === sec.kind).length,
+      })).filter((c) => c.n > 0);
+      body = (
+        <div className="grid gap-4">
+          <Explain
+            tone="important"
+            title="Importante"
+            items={[
+              "Seus produtos só podem ser montados com os materiais que você cadastrar aqui.",
+              "Para criar um produto, você precisa de pelo menos um tamanho e um tipo de capa.",
+              "Arames, envelopes, marca-páginas e elásticos com as cores que você tem viram as opções que a cliente escolhe (e aparecem no 3D).",
+            ]}
           />
-        );
-      } else if (firstProduct.groups.length > 0) {
+          {counts.length > 0 ? (
+            <ul className="flex flex-wrap gap-2 text-sm">
+              {counts.map((c) => (
+                <li
+                  key={c.kind}
+                  className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-900"
+                >
+                  {c.title}: {c.n}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <Link
+            href="/painel/produtos/materiais"
+            className={linkButton(hasBaseMaterials ? "outline" : "default")}
+          >
+            <PackageIcon />
+            {counts.length > 0
+              ? "Cadastrar mais materiais"
+              : "Cadastrar meus materiais"}
+          </Link>
+          {hasBaseMaterials ? (
+            <MarkDoneButton
+              step="materialsDone"
+              next={next(3)}
+              label="Continuar"
+            />
+          ) : (
+            <p className="text-center text-xs text-muted-foreground">
+              Depois de cadastrar, volte aqui pela faixa “Sua loja está pronta”
+              no topo do painel.
+            </p>
+          )}
+        </div>
+      );
+      if (hasBaseMaterials) skipHref = undefined;
+      break;
+    }
+    case 3: {
+      const explain = (
+        <Explain
+          items={[
+            "Você dá um nome, marca os tamanhos (cada um com seu preço) e os materiais e cores que o produto leva.",
+            "Só aparecem os materiais que você cadastrou. Faltou algo? Cadastre em “Meus materiais” e volte.",
+            "Cada tamanho vira uma escolha para a cliente; cada material com cores vira uma opção (ex.: cor do arame).",
+          ]}
+        />
+      );
+      if (firstProduct) {
         body = (
           <AlreadyDone
-            text={`“${firstProduct.product.name}” já tem opções: ${firstProduct.groups.map((g) => g.name).join(", ")}.`}
+            text={`Você já criou “${firstProduct.product.name}”.`}
             next={next(4)}
             extra={
               <Link
-                href={`/painel/produtos/${firstProduct.product.id}`}
+                href="/painel/produtos/novo"
                 className="text-sm font-medium text-primary underline-offset-4 hover:underline"
               >
-                Editar opções
+                Criar outro produto
               </Link>
             }
           />
         );
         skipHref = undefined;
+      } else if (!hasBaseMaterials) {
+        body = (
+          <div className="grid gap-4">
+            {explain}
+            <AlreadyDone
+              text="Para montar um produto, cadastre antes pelo menos um tamanho e um tipo de capa em “Meus materiais”."
+              next={next(2)}
+              cta="Voltar para os materiais"
+              muted
+            />
+          </div>
+        );
       } else {
         body = (
-          <OptionsSuggestionsForm
-            productId={firstProduct.product.id}
-            productName={firstProduct.product.name}
-            suggestions={suggestedGroups(firstProduct.product.kind)}
-          />
+          <div className="grid gap-6">
+            {explain}
+            <MaterialsProductForm materials={materials} nextHref={next(4)} />
+          </div>
         );
       }
       break;
+    }
     case 4:
       body = (
         <div className="grid gap-4">
-          <div className="flex gap-3 rounded-2xl border bg-muted/30 p-4 text-sm">
-            <ImagesIcon className="size-5 shrink-0 text-primary" />
-            <p>
-              Suba as artes de capa (sem texto) e organize em temas, como
-              “Ursinhos” ou “Flores”. Dá para enviar várias de uma vez, até um
-              arquivo .zip.
-            </p>
-          </div>
-          <Link
-            href="/painel/capas"
-            className={cn(
-              buttonVariants(),
-              "h-12 rounded-xl text-base font-semibold",
-            )}
-          >
+          <Explain
+            items={[
+              "Suba as artes de capa sem texto: os textos você coloca na próxima etapa.",
+              "Dá para enviar várias de uma vez, até um arquivo .zip.",
+              "Organize em temas (ex.: “Ursinhos”, “Flores”): é assim que a cliente navega na loja.",
+              "Cada capa aparece em todos os seus produtos; se quiser, você escolhe em quais.",
+            ]}
+          />
+          <Link href="/painel/capas" className={linkButton()}>
             <ImagesIcon />
             Ir para Capas
           </Link>
@@ -279,6 +334,87 @@ export default async function OnboardingPage({
       );
       break;
     case 5:
+      body = (
+        <div className="grid gap-4">
+          <TextSwapExample />
+          <Explain
+            tone="important"
+            title="Importante: a cliente só troca os textos"
+            items={[
+              "Cada capa vira um modelo pronto em cada produto, com as caixas de texto que você colocar (ex.: “Seu nome aqui” e “2027”).",
+              "No modelo pronto, a cliente só troca as palavras dessas caixas. A fonte, a cor, o lugar e a capa ficam como você fez.",
+              "Ela não consegue adicionar nem apagar textos: coloque todas as caixas que ela pode precisar.",
+              "Quer dar liberdade total? Na loja também existe o “Faça você mesmo”, onde a cliente sobe a própria imagem e cria os textos.",
+            ]}
+          />
+          <Explain
+            items={[
+              "Os textos que você colocar valem para todas as capas do produto.",
+              "Se uma capa precisar do nome em outro lugar, ajuste só aquele modelo em Capas, abrindo a capa.",
+            ]}
+          />
+          {firstProduct ? (
+            <>
+              <Link
+                href={`/painel/produtos/${firstProduct.product.id}/layout`}
+                className={linkButton(state.layoutDone ? "outline" : "default")}
+              >
+                <PencilLineIcon />
+                Colocar os textos de “{firstProduct.product.name}”
+              </Link>
+              <MarkDoneButton
+                step="layoutDone"
+                next={next(6)}
+                label={state.layoutDone ? "Continuar" : "Já coloquei os textos"}
+                variant={state.layoutDone ? "default" : "outline"}
+              />
+            </>
+          ) : (
+            <AlreadyDone
+              text="Os textos ficam no produto. Crie o primeiro produto antes."
+              next={next(3)}
+              cta="Criar produto"
+              muted
+            />
+          )}
+        </div>
+      );
+      break;
+    case 6: {
+      const platformCount = fonts?.platform.filter((f) => !f.hidden).length;
+      body = (
+        <div className="grid gap-4">
+          <Explain
+            items={[
+              <>
+                A plataforma já tem{" "}
+                <strong>
+                  {platformCount ? `${platformCount} fontes` : "as fontes"}
+                </strong>{" "}
+                mais usadas em papelaria (manuscritas, delicadas, divertidas,
+                elegantes e modernas), todas com acentos e cedilha e livres para
+                uso comercial.
+              </>,
+              "Se elas te atendem, você não precisa fazer nada aqui.",
+              "Tem uma fonte que é a cara da sua loja? Adicione pelo nome do Google Fonts ou envie o arquivo (.ttf ou .otf). Ela fica só na sua loja.",
+              "Você também pode esconder as fontes que não combinam com você.",
+            ]}
+          />
+          <MarkDoneButton
+            step="fontsDone"
+            next={next(7)}
+            label="As fontes da plataforma me atendem"
+          />
+          <Link href="/painel/loja/fontes" className={linkButton("outline")}>
+            <TypeIcon />
+            Ver fontes e adicionar as minhas
+          </Link>
+        </div>
+      );
+      skipHref = undefined;
+      break;
+    }
+    case 7:
       body = firstProduct?.size ? (
         <div className="grid gap-4">
           <ol className="grid gap-2 text-sm">
@@ -298,10 +434,7 @@ export default async function OnboardingPage({
           </ol>
           <a
             href={`/painel/produtos/${firstProduct.product.id}/tamanhos/${firstProduct.size.id}/folha-de-teste`}
-            className={cn(
-              buttonVariants(),
-              "h-12 rounded-xl text-base font-semibold",
-            )}
+            className={linkButton()}
             target="_blank"
             rel="noreferrer"
           >
@@ -314,7 +447,7 @@ export default async function OnboardingPage({
           </p>
           <MarkDoneButton
             step="testSheetDone"
-            next={next(6)}
+            next={next(8)}
             label="Imprimi e as medidas bateram"
             variant="outline"
           />
@@ -322,7 +455,7 @@ export default async function OnboardingPage({
       ) : (
         <AlreadyDone
           text="A folha de teste usa as medidas de um produto. Crie o primeiro produto antes."
-          next={next(2)}
+          next={next(3)}
           cta="Criar produto"
           muted
         />
@@ -331,7 +464,7 @@ export default async function OnboardingPage({
     default:
       body = (
         <div className="grid grid-cols-1 gap-5">
-          {done >= 5 ? (
+          {done >= LAST_STEP - 1 ? (
             <div className="flex items-center gap-3 rounded-2xl bg-primary/10 p-4 text-sm">
               <PartyPopperIcon className="size-6 shrink-0 text-primary" />
               <p>
@@ -340,6 +473,14 @@ export default async function OnboardingPage({
               </p>
             </div>
           ) : null}
+          <Explain
+            title="Quando chegar um pedido"
+            items={[
+              "Você recebe um aviso e o pedido aparece em Pedidos, com a prévia e o arquivo de impressão.",
+              "Cada produto personalizado usa 1 crédito. Sem créditos, o pedido fica em espera até você recarregar.",
+              "Pagamento e entrega você combina com a cliente pelo WhatsApp (o botão já abre a conversa).",
+            ]}
+          />
           <PublishStep
             storeName={store.name}
             url={`${APP_URL}/${store.slug}`}
@@ -366,6 +507,7 @@ export default async function OnboardingPage({
           Sua loja está {done}/{ONBOARDING_STEPS.length} pronta
         </span>
       </div>
+      <HowItWorks />
       <Stepper current={step} done={{ ...state }} />
       <StepShell
         number={step}
@@ -403,13 +545,7 @@ function AlreadyDone({
         {muted ? null : <CheckIcon className="size-5 shrink-0" />}
         <p>{text}</p>
       </div>
-      <Link
-        href={next}
-        className={cn(
-          buttonVariants(),
-          "h-12 rounded-xl text-base font-semibold",
-        )}
-      >
+      <Link href={next} className={linkButton()}>
         {cta}
       </Link>
       {extra ? <div className="text-center">{extra}</div> : null}

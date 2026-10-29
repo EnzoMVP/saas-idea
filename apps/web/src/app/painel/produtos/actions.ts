@@ -11,10 +11,16 @@ import { requireSeller } from "@/lib/auth/session";
 import { syncDesigns } from "@/lib/catalog/designs";
 import { type ActionResult, fail } from "@/lib/panel/action-result";
 import {
+  buildProductFromMaterials,
+  productFromMaterialsSchema,
+} from "@/lib/panel/materials";
+import { selectMaterials } from "@/lib/panel/materials-server";
+import {
   type BackCoverInput,
   firstIssue,
   type GroupInput,
   groupInputSchema,
+  hasColor,
   type OptionInput,
   optionInputSchema,
   type ProductDetailsInput,
@@ -117,8 +123,7 @@ async function insertOption(
   input: OptionInput,
   position: number,
 ): Promise<ActionResult<{ optionId: string }>> {
-  if (group.kind === "wire" && !input.colorHex)
-    return fail("Escolha a cor do arame.");
+  if (hasColor(group.kind) && !input.colorHex) return fail("Escolha a cor.");
   let backCover: BackCover | null = null;
   if (group.kind === "back_cover") {
     const resolved = await resolveBackCover(
@@ -134,7 +139,8 @@ async function insertOption(
       storeId,
       groupId: group.id,
       name: input.name,
-      colorHex: group.kind === "wire" ? (input.colorHex ?? null) : null,
+      colorHex: hasColor(group.kind) ? (input.colorHex ?? null) : null,
+      wire: group.kind === "wire" ? (input.wire ?? null) : null,
       backCover,
       position,
     })
@@ -145,57 +151,71 @@ async function insertOption(
 
 // ── Produto ────────────────────────────────────────────────────────────────────
 
-export async function createProduct(input: {
+/** Grava produto + tamanhos (o primeiro é o padrão) + grupos de opções. */
+async function insertProduct(
+  tx: Tx,
+  storeId: string,
+  details: ProductDetailsInput,
+  sizes: SizeInput[],
+  groups: (GroupInput & { options: OptionInput[] })[],
+): Promise<ActionResult<{ productId: string }>> {
+  const [product] = await tx
+    .insert(products)
+    .values({
+      storeId,
+      name: details.name,
+      kind: details.kind,
+      description: details.description || null,
+      position: await nextPosition(tx, products),
+    })
+    .returning({ id: products.id });
+  if (!product) return fail("Não deu para criar o produto.");
+  for (const [position, size] of sizes.entries()) {
+    await tx.insert(productSizes).values({
+      storeId,
+      productId: product.id,
+      label: size.label,
+      presetKey: size.presetKey,
+      printSpec: size.spec,
+      priceCents: size.priceCents,
+      isDefault: position === 0,
+      position,
+    });
+  }
+  if (groups.length > 0) {
+    const created = await insertGroups(tx, storeId, product.id, groups);
+    if (!created.ok) return created;
+  }
+  return { ok: true, productId: product.id };
+}
+
+/** Produto montado a partir dos materiais da vendedora (spec §6.4.1). */
+export async function createProductFromMaterials(input: {
   details: ProductDetailsInput;
-  size: SizeInput;
-  /** Grupos sugeridos (arame, contracapa...) criados junto. */
-  groups?: unknown;
+  selection: unknown;
+  /** Grupos sugeridos que não vêm de materiais (contracapa, calendário...). */
+  extraGroups?: unknown;
 }): Promise<ActionResult<{ productId: string }>> {
   const { store } = await requireSeller();
   const details = productDetailsSchema.safeParse(input.details);
   if (!details.success) return fail(firstIssue(details.error));
-  const size = prepareSize(input.size);
-  if (!size.ok) return size;
-  const groups = input.groups
-    ? suggestedGroupsSchema.safeParse(input.groups)
-    : null;
-  if (groups && !groups.success) return fail(firstIssue(groups.error));
+  const selection = productFromMaterialsSchema.safeParse(input.selection);
+  if (!selection.success) return fail(firstIssue(selection.error));
+  const extra = suggestedGroupsSchema.safeParse(input.extraGroups ?? []);
+  if (!extra.success) return fail(firstIssue(extra.error));
 
   const result = await withStore(store.id, async (tx) => {
-    const [product] = await tx
-      .insert(products)
-      .values({
-        storeId: store.id,
-        name: details.data.name,
-        kind: details.data.kind,
-        description: details.data.description || null,
-        position: await nextPosition(tx, products),
-      })
-      .returning({ id: products.id });
-    if (!product) return fail("Não deu para criar o produto.");
-    await tx.insert(productSizes).values({
-      storeId: store.id,
-      productId: product.id,
-      label: size.size.label,
-      presetKey: size.size.presetKey,
-      printSpec: size.size.spec,
-      priceCents: size.size.priceCents,
-      isDefault: true,
-      position: 0,
-    });
-    if (groups?.success) {
-      const created = await insertGroups(tx, store.id, product.id, groups.data);
-      if (!created.ok) return created;
-    }
-    return { ok: true as const, productId: product.id };
+    const built = buildProductFromMaterials(
+      await selectMaterials(tx),
+      selection.data,
+    );
+    if (!built.ok) return built;
+    const groups = [...built.groups, ...extra.data];
+    if (groups.length > 10) return fail("Até 10 grupos de opções por produto.");
+    return insertProduct(tx, store.id, details.data, built.sizes, groups);
   });
   if (result.ok) {
-    await markOnboarding(store.id, {
-      productDone: true,
-      ...(groups?.success && groups.data.length > 0
-        ? { optionsDone: true }
-        : {}),
-    });
+    await markOnboarding(store.id, { productDone: true, optionsDone: true });
     await afterCatalogChange(store.id);
     refresh();
   }
@@ -658,8 +678,8 @@ export async function updateOption(
       .where(eq(options.id, optionId));
     const group = opt ? await ownGroup(tx, opt.groupId) : null;
     if (!group) return fail("Opção não encontrada.");
-    if (group.kind === "wire" && !parsed.data.colorHex)
-      return fail("Escolha a cor do arame.");
+    if (hasColor(group.kind) && !parsed.data.colorHex)
+      return fail("Escolha a cor.");
     let backCover: BackCover | null = null;
     if (group.kind === "back_cover") {
       const resolved = await resolveBackCover(
@@ -673,7 +693,11 @@ export async function updateOption(
       .update(options)
       .set({
         name: parsed.data.name,
-        colorHex: group.kind === "wire" ? (parsed.data.colorHex ?? null) : null,
+        colorHex: hasColor(group.kind) ? (parsed.data.colorHex ?? null) : null,
+        // Arame: mantém o desenho 3D atual quando a tela não manda outro.
+        ...(group.kind === "wire" && parsed.data.wire !== undefined
+          ? { wire: parsed.data.wire }
+          : {}),
         backCover,
       })
       .where(eq(options.id, optionId));

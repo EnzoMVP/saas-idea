@@ -19,7 +19,9 @@ import { type FeaturedDesign, getProductDesigns } from "@/lib/catalog/library";
 
 const { coverArts, coverArtThemes, designs, productSizes, themes } = schema;
 
-export type ActionResult = { ok: true } | { ok: false; message: string };
+export type ActionResult<T extends object = object> =
+  | ({ ok: true } & T)
+  | { ok: false; message: string };
 
 const ids = z.array(z.uuid()).min(1).max(1000);
 
@@ -154,35 +156,116 @@ const themeName = z
   .min(1, "Dê um nome ao tema")
   .max(40, "Nome muito longo");
 
+/** Cria o tema e devolve o id (a tela já abre a escolha de capas dele). */
 export async function createTheme(input: {
   name: string;
-}): Promise<ActionResult> {
+}): Promise<ActionResult<{ themeId?: string }>> {
   const parser = z.object({ name: themeName });
-  return run(input, parser, async (storeId, d: z.output<typeof parser>) =>
-    withStore(storeId, async (tx) => {
-      const [max] = await tx
-        .select({ p: sql<number>`coalesce(max(${themes.position}), -1)::int` })
-        .from(themes);
-      await tx
-        .insert(themes)
-        .values({ storeId, name: d.name, position: (max?.p ?? -1) + 1 });
-    }),
+  let themeId: string | undefined;
+  const result = await run(
+    input,
+    parser,
+    async (storeId, d: z.output<typeof parser>) =>
+      withStore(storeId, async (tx) => {
+        const [max] = await tx
+          .select({
+            p: sql<number>`coalesce(max(${themes.position}), -1)::int`,
+          })
+          .from(themes);
+        const [row] = await tx
+          .insert(themes)
+          .values({ storeId, name: d.name, position: (max?.p ?? -1) + 1 })
+          .returning({ id: themes.id });
+        themeId = row?.id;
+      }),
   );
+  return result.ok ? { ok: true, themeId } : result;
 }
 
-export async function renameTheme(input: {
-  themeId: string;
-  name: string;
-}): Promise<ActionResult> {
-  const parser = z.object({ themeId: z.uuid(), name: themeName });
-  return run(input, parser, async (storeId, d: z.output<typeof parser>) =>
-    withStore(storeId, async (tx) => {
-      await tx
-        .update(themes)
-        .set({ name: d.name })
-        .where(eq(themes.id, d.themeId));
-    }),
+const saveThemeInput = z.object({
+  /** null = tema novo. */
+  themeId: z.uuid().nullable(),
+  name: themeName,
+  artIds: z.array(z.uuid()).max(5000),
+});
+
+/**
+ * Painel do tema: cria ou renomeia o tema e define exatamente quais capas (frente) estão nele,
+ * tudo numa transação. Vínculos de contracapas com o tema não são tocados.
+ */
+export async function saveTheme(
+  input: z.input<typeof saveThemeInput>,
+): Promise<ActionResult<{ themeId?: string }>> {
+  let themeId: string | undefined;
+  const result = await run(
+    input,
+    saveThemeInput,
+    async (storeId, d: z.output<typeof saveThemeInput>) =>
+      withStore(storeId, async (tx) => {
+        if (d.themeId) {
+          const [row] = await tx
+            .update(themes)
+            .set({ name: d.name })
+            .where(eq(themes.id, d.themeId))
+            .returning({ id: themes.id });
+          if (!row) throw new Error("tema não encontrado");
+          themeId = row.id;
+        } else {
+          const [max] = await tx
+            .select({
+              p: sql<number>`coalesce(max(${themes.position}), -1)::int`,
+            })
+            .from(themes);
+          const [row] = await tx
+            .insert(themes)
+            .values({ storeId, name: d.name, position: (max?.p ?? -1) + 1 })
+            .returning({ id: themes.id });
+          if (!row) throw new Error("tema não criado");
+          themeId = row.id;
+        }
+        // Só capas da loja (RLS) e de frente.
+        const valid = d.artIds.length
+          ? (
+              await tx
+                .select({ id: coverArts.id })
+                .from(coverArts)
+                .where(
+                  and(
+                    inArray(coverArts.id, d.artIds),
+                    eq(coverArts.usage, "cover"),
+                  ),
+                )
+            ).map((r) => r.id)
+          : [];
+        const coverIds = tx
+          .select({ id: coverArts.id })
+          .from(coverArts)
+          .where(eq(coverArts.usage, "cover"));
+        await tx
+          .delete(coverArtThemes)
+          .where(
+            and(
+              eq(coverArtThemes.themeId, themeId),
+              inArray(coverArtThemes.coverArtId, coverIds),
+              valid.length
+                ? notInArray(coverArtThemes.coverArtId, valid)
+                : sql`true`,
+            ),
+          );
+        if (valid.length)
+          await tx
+            .insert(coverArtThemes)
+            .values(
+              valid.map((coverArtId) => ({
+                storeId,
+                coverArtId,
+                themeId: themeId as string,
+              })),
+            )
+            .onConflictDoNothing();
+      }),
   );
+  return result.ok ? { ok: true, themeId } : result;
 }
 
 export async function deleteTheme(input: {

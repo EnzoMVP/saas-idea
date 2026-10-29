@@ -1,0 +1,26 @@
+// Meus materiais: tamanhos, tipos de capa, arames, envelopes... Os produtos novos são montados a partir deles.
+import type { Metadata } from "next";
+import { MaterialsBoard } from "@/components/panel/materials/materials-board";
+import { ProductsTabs } from "@/components/panel/materials/products-tabs";
+import { requireSeller } from "@/lib/auth/session";
+import { loadMaterials } from "@/lib/panel/materials-server";
+
+export const metadata: Metadata = { title: "Meus materiais" };
+
+export default async function MaterialsPage() {
+  const { store } = await requireSeller();
+  const materials = await loadMaterials(store.id);
+  return (
+    <div className="grid grid-cols-1 gap-5">
+      <ProductsTabs current="/painel/produtos/materiais" />
+      <header>
+        <h1 className="text-2xl font-bold tracking-tight">Meus materiais</h1>
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Cadastre aqui tudo o que você tem: tamanhos, tipos de capa, arames e
+          cores. Quando criar um produto, é só escolher o que ele leva.
+        </p>
+      </header>
+      <MaterialsBoard materials={materials} />
+    </div>
+  );
+}

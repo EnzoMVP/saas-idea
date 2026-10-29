@@ -147,6 +147,9 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 2. Escolhe entre **Explorar modelos prontos** (customizáveis) ou **Faça você mesmo**.
 3. **Modelos prontos**: catálogo da vendedora por **temas**, com **destaques** do produto no topo.
    Cada modelo abre com textos já posicionados; selo/botão "Personalizar".
+   No modelo pronto a cliente **só troca as palavras** das caixas da vendedora: não adiciona nem apaga caixas,
+   não muda fonte, cor, tamanho, tarja, posição nem o enquadramento da capa (o servidor valida: mesmas caixas,
+   estilo da vendedora).
 4. **Faça você mesmo**: a cliente sobe **a própria imagem como fundo** (substitui a capa da vendedora),
    ajusta zoom/enquadramento e adiciona textos.
 5. Escolhe **tamanho** e **opções** (arame, contracapa, miolo, calendário, ...). Padrões da vendedora pré-selecionados.
@@ -159,7 +162,8 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 
 ### 4.3 Editor de capa
 
-- Até **5 caixas de texto** por capa. Cada uma: texto, fonte, cor, tamanho, posição (arrastar), alinhamento,
+- Até **5 caixas de texto** por capa (todas as ferramentas valem no "Faça você mesmo" e no painel; no modelo
+  pronto, só o texto — §4.2). Cada uma: texto, fonte, cor, tamanho, posição (arrastar), alinhamento,
   **tarja** opcional (com/sem, cor, opacidade, cantos arredondados).
 - Caixa presa à área segura (arrastar e redimensionar respeitam o limite).
 - Texto longo: fonte reduz sozinha até um mínimo legível; abaixo disso, aviso e não deixa extrapolar.
@@ -173,16 +177,25 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 ### 4.4 Prévia 3D
 
 - 3D básico de site: modelo **paramétrico** gerado das medidas do gabarito (capa, contracapa, espessura do
-  miolo, espiral wire-o na cor do arame escolhido).
+  miolo) e do que a cliente escolheu:
+  - **Arame**: wire-o (dois fios por laço) ou espiral (um fio), com o diâmetro e o passo do arame cadastrado,
+    na cor escolhida, passando pelo centro dos furos da capa e da contracapa. Arame fino demais para o miolo
+    cresce até envolver capas + páginas.
+  - **Envelope canguru** (grupo próprio, com cor): bolso por dentro da capa da frente (aparece ao abrir), na
+    cor escolhida.
+  - **Marca-página**: fita saindo por baixo do miolo, na cor escolhida.
+  - **Elástico**: faixa paralela à lombada, perto da borda de abertura; fechado abraça o caderno.
+  - Tipo de capa muda a espessura da capa (flexível × papelão).
 - A cliente gira com o dedo/mouse. **Cada toque avança uma camada**, com animação de folha virando:
-  1. abre a capa; 2. **envelope canguru** (se escolhido); 3. **contracapa** (se o produto tem o grupo
-  contracapa; mostra a arte escolhida); 4. **calendário** (se escolhido); 5. página dupla com a imagem
+  1. abre a capa; 2. **envelope canguru informativo** (se escolhido); 3. **contracapa** (se o produto tem o
+  grupo contracapa; mostra a arte escolhida); 4. **calendário** (se escolhido); 5. página dupla com a imagem
   "página aberta" do miolo escolhido (genérica pautada se a vendedora não subiu). O toque seguinte
   **fecha** o livro (as folhas voltam junto com a capa) e a câmera volta para a capa. Botão "x" fecha a
   qualquer momento.
-- Envelope e calendário são grupos **informativos** reconhecidos pelo nome do grupo ("canguru"/"envelope",
-  "calend..."); opção cujo nome começa com "Sem", "Não" ou "Nenhum" conta como não escolhida. O envelope
-  e o calendário do 3D são ilustrativos (genéricos), não o conteúdo impresso.
+- Calendário (e o envelope de produtos antigos, sem o grupo próprio de envelope) são grupos **informativos**
+  reconhecidos pelo nome do grupo ("canguru"/"envelope", "calend..."); opção cujo nome começa com "Sem",
+  "Não" ou "Nenhum" conta como não escolhida. Essas folhas do 3D são ilustrativas (genéricas), não o
+  conteúdo impresso. Se o produto tem o grupo próprio de envelope, o envelope aparece só como o bolso.
 - Texturas atualizadas ao vivo a partir da prévia 2D.
 - Sem WebGL ou aparelho fraco: mostra só o 2D.
 - Fora do MVP: folhear as páginas do miolo uma a uma.
@@ -260,15 +273,21 @@ envio ──► aguardando_creditos ──(recarga, FIFO)──► aguardando_ap
 - Painel funciona completo no **celular e no computador**, desenhado primeiro para o celular.
   Instalável na tela inicial (PWA).
 
-### 6.2 Primeiro uso guiado (pode pular etapas; barra "Sua loja está 4/6 pronta")
+### 6.2 Primeiro uso guiado (tutorial de ponta a ponta; pode pular etapas; barra "Sua loja está 4/8 pronta")
+
+No topo, "Como a sua loja funciona" (aberto no primeiro acesso): materiais → produtos → capas e modelos prontos →
+a cliente personaliza (só os textos) → a vendedora recebe o arquivo pronto. Cada etapa explica a regra que importa.
 
 1. Loja: nome, link (`slug`), foto de perfil, banner, WhatsApp.
-2. Primeiro produto a partir de um preset de gabarito; medidas preenchidas; só confirma e põe preço.
-   Medidas em "ajustes avançados".
-3. Opções do produto com sugestões editáveis.
-4. Subir capas e organizar em temas.
-5. Folha de teste de impressão (§3.6).
-6. Loja no ar: copiar link, compartilhar no WhatsApp, copiar para a bio do Instagram.
+2. **Materiais** (§6.4.1). Aviso: produtos só podem ser montados com os materiais cadastrados (mínimo: um tamanho e
+   um tipo de capa). Feita quando existem os dois.
+3. **Primeiro produto** montado com os materiais (sem materiais, manda voltar à etapa 2).
+4. Capas e temas.
+5. **Modelos prontos**: exemplo visual "Seu nome aqui" → "Ana Clara"; aviso de que a cliente só troca as palavras
+   (§4.2) e que existe o "Faça você mesmo"; botão para o layout de textos do produto. Feita quando há layout.
+6. **Fontes** (§6.7): a plataforma já traz as mais usadas; adicionar as próprias é opcional.
+7. Folha de teste de impressão (§3.6).
+8. Loja no ar: copiar link, compartilhar; resumo de como chega um pedido (crédito, WhatsApp).
 
 ### 6.3 Slug da loja
 
@@ -279,15 +298,43 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 
 - Produto → tamanhos (cada um com gabarito, `coverType` fixo e preço).
 - Grupos de opções por produto; cada item com nome e foto opcional.
-  - Grupo **arame**: itens com cor (hex) usada no 3D.
+  - Grupo **arame**: itens com cor (hex) e desenho do arame (tipo, diâmetro, passo) usados no 3D.
+  - Grupos **envelope canguru**, **marca-página** e **elástico**: itens com cor (hex) usada no 3D.
   - Grupo **contracapa**: imagem / igual à capa / cor sólida.
   - Grupo **miolo**: item pode ter imagem "página aberta" para o 3D.
   - Demais grupos (calendário, tipo de página...): só informativos, vão na ficha.
 - Padrões pré-selecionados por grupo.
 
+### 6.4.1 Meus materiais
+
+- Tela **"Meus materiais"** (aba ao lado de Produtos): o que a vendedora tem, em seções separadas, cada uma com o
+  seu botão "Adicionar": **Meus tamanhos**, **Meus tipos de capa**, **Meus arames**, **Meus envelopes canguru**,
+  **Meus marca-páginas**, **Meus elásticos**, **Meus miolos** (`Material`, tabela `materials`).
+  - Tamanho: nome + largura × altura (mm); os presets de §3.1 aparecem prontos e dá para escolher vários de uma vez.
+  - Tipo de capa: capa mole (flexível), capa dura rente, capa dura com dobra (`coverType`).
+  - Arame: nome + **medidas** + cores. Medidas: tipo (wire-o duplo ou espiral), diâmetro (polegadas comuns ou mm),
+    passo (3:1, 2:1, 4:1; ajusta sozinho pelo tipo/diâmetro) e **área que o arame ocupa na capa** (mm, 3–40).
+  - Arame, envelope, marca-página, elástico: cores (nome + hex). As **cores mais comuns** de cada material
+    já aparecem para tocar; "Outra cor" inclui qualquer uma. Tudo aparece no 3D (§4.4).
+  - Miolo: só o nome; os mais comuns aparecem prontos.
+- **Novo produto é montado em cima dos materiais** quando há ao menos um tamanho e um tipo de capa: a vendedora marca
+  as combinações tamanho × tipo de capa (cada uma vira um `ProductSize` com preço próprio; com mais de um tipo de capa
+  o nome fica "A5 · Capa dura") e escolhe as cores/miolos que a cliente verá.
+  - **Um tipo de arame por produto**: a área dele vira o `bindingZone` de todos os tamanhos (PDF); as cores
+    escolhidas viram o grupo `wire`, cada item com o desenho 3D do arame.
+  - Envelope, marca-página e elástico viram grupos `envelope`, `bookmark`, `elastic` (cor no 3D);
+    os miolos viram um grupo "Miolo".
+  Contracapa e calendário continuam vindo das sugestões. **Sem materiais não se cria produto**: a tela manda
+  cadastrar pelo menos um tamanho e um tipo de capa.
+- O produto guarda uma **cópia**: editar ou apagar um material não muda produtos já criados.
+
 ### 6.5 Biblioteca de capas
 
 - **Biblioteca única** por loja; capa em um ou mais **temas**; marca em quais produtos aparece (padrão: todos).
+- **Painel do tema**: "Novo tema" abre um painel com o **nome e as capas** da biblioteca (toca para pôr/tirar;
+  busca por nome; filtros "Sem tema" / "Escolhidas"; "Marcar todas estas"), salvos juntos. Tocar num tema da
+  lista abre o mesmo painel para editar nome e capas ou apagar o tema (as capas continuam na biblioteca).
+  Também dá para fazer pelo outro lado: selecionar capas na aba "Capas" e tocar em "Temas".
 - Enquadramento automático por tamanho de produto + DPI efetivo por tamanho (pode estar ok no A5 e baixo no A4);
   ajuste manual onde precisar.
 - **Destaques por produto** (ordem definida pela vendedora).
@@ -306,6 +353,7 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 - Só da vendedora (sem modelos da plataforma no MVP).
 - Cada capa vira modelo automaticamente com o **layout padrão do produto** (ex.: "Seu nome", "2027").
 - A vendedora ajusta o layout de um modelo específico quando precisar, usando o mesmo editor da cliente.
+- **A cliente só troca o texto** das caixas do modelo (§4.2). O painel do layout avisa isso.
 
 ### 6.7 Fontes
 
@@ -313,6 +361,7 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
   divertidas/infantis, elegantes, modernas).
 - A vendedora adiciona qualquer fonte do Google Fonts pelo nome ou **sobe .ttf/.otf** (verificação de glifos
   `ãâáàçéêíóôõú` e maiúsculas; caixa de confirmação de licença). Fonte enviada é **privada da loja**.
+- Tela "Fontes" (Minha loja → Fontes, e etapa 6 do primeiro uso) deixa claro que as fontes comuns já vêm prontas.
 
 ### 6.8 Pedidos
 

@@ -1,8 +1,8 @@
 // Formas de dados que a página do produto (servidor) passa para os editores (cliente).
 import type { BackCover, PrintSpec } from "@capaki/print-engine";
-import type { ProductKind } from "@/lib/panel/product-input";
+import type { GroupKind, ProductKind } from "@/lib/panel/product-input";
 
-export type GroupKind = "wire" | "back_cover" | "interior" | "info";
+export type { GroupKind };
 
 export interface EditorProduct {
   id: string;

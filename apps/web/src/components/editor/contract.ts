@@ -4,6 +4,7 @@
 // Exportações esperadas:
 //   import { CoverEditor, CoverPreview2D } from "@/components/editor";
 //   import { Preview3D } from "@/components/preview3d";   // client-only, carregar com next/dynamic({ ssr: false })
+import type { WireSpec } from "@capaki/db/schema";
 import type {
   BackCover,
   CoverDesign,
@@ -45,6 +46,11 @@ export interface CoverEditorProps {
    * "seller": painel (layout padrão / ajuste de modelo / correção de pedido) — mesmas ferramentas.
    */
   mode: "customer" | "seller";
+  /**
+   * Modelo pronto na loja (§6.6): a cliente só troca o texto das caixas da vendedora
+   * (sem adicionar, apagar, mover, mudar fonte/cor/tamanho nem ajustar a capa).
+   */
+  textOnly?: boolean;
   /** "Faça você mesmo": permite enviar a própria imagem como fundo. */
   allowBackgroundUpload?: boolean;
   /** Recebe o arquivo escolhido e devolve a referência após o upload/processamento. */
@@ -77,6 +83,12 @@ export interface CoverPreview2DProps {
 /** Folha especial do 3D (entre a capa e o miolo). */
 export type InsideLayer = { kind: "envelope" | "back_cover" | "calendar" };
 
+export interface Accessories3D {
+  envelopeHex: string | null;
+  bookmarkHex: string | null;
+  elasticHex: string | null;
+}
+
 export interface Preview3DProps {
   spec: PrintSpec;
   design: CoverDesign;
@@ -84,6 +96,10 @@ export interface Preview3DProps {
   images: Record<string, ImageRef>;
   backCover?: BackCover;
   wireColorHex: string;
+  /** Tipo e diâmetro do arame escolhido (null/ausente = wire-o padrão). */
+  wire?: WireSpec | null;
+  /** Envelope canguru, marca-página e elástico escolhidos (cor; null = o produto não tem). */
+  accessories?: Accessories3D;
   /** Imagem da página dupla do miolo escolhido (genérica pautada se ausente). */
   spreadImageUrl?: string | null;
   /** Folhas entre a capa e o miolo, na ordem em que a cliente vai virando no 3D. */

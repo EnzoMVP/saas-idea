@@ -321,6 +321,7 @@ async function toGroupViews(
             name: o.name,
             photoUrl: mediaUrl(o.photoKey),
             colorHex: o.colorHex,
+            wire: o.wire,
             backCover: o.backCover,
             spreadImageUrl: mediaUrl(o.spreadImageKey),
           })),

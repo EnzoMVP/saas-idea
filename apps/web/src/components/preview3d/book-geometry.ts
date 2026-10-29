@@ -1,11 +1,12 @@
-// Medidas do caderno 3D (mm), geradas do gabarito. Puro e testável.
+// Medidas do caderno 3D (mm), geradas do gabarito e do arame escolhido. Puro e testável.
 // Referencial "local" (como se o arame fosse sempre à esquerda):
 //   x = atravessa a capa (lombada em x = -P/2), y = ao longo da lombada, z = espessura (capa da frente em +z).
 // Arame no topo: o mesmo livro local é girado -90° em z (a lombada vai para cima).
 
+import type { WireSpec } from "@capaki/db/schema";
 import type { PrintSpec } from "@capaki/print-engine";
 
-/** Passo do wire-o 3:1 (furos por polegada). */
+/** Passo do wire-o 3:1 (furos por polegada), o padrão quando o produto não diz o arame. */
 export const WIRE_PITCH_MM = 25.4 / 3;
 
 export interface BookDims {
@@ -21,14 +22,20 @@ export interface BookDims {
   blockL: number;
   /** Distância do furo até a borda da lombada. */
   holeInset: number;
+  /** Wire-o (dois fios por laço) ou espiral (um fio inclinado). */
+  wireStyle: WireSpec["style"];
   ringRadius: number;
   wireRadius: number;
+  /** Distância entre laços (mm). */
+  pitch: number;
   /** Centro dos anéis (eixo de giro da capa), em x local; z = 0. */
   ringCenterX: number;
-  /** Posições y (centro de cada par de laços). */
+  /** Posições y (centro de cada laço). */
   loops: number[];
-  /** Afastamento entre os dois fios de cada laço (wire-o é duplo). */
+  /** Afastamento entre os dois fios de cada laço (wire-o; 0 na espiral). */
   strandGap: number;
+  /** Inclinação de cada volta da espiral (rad; 0 no wire-o). */
+  coilTilt: number;
   /** z do centro de cada peça. */
   frontZ: number;
   backZ: number;
@@ -38,15 +45,22 @@ export function boardThickness(spec: PrintSpec): number {
   return spec.coverType === "flexible" ? 0.6 : 2.2;
 }
 
-export function bookDims(spec: PrintSpec): BookDims {
+export function bookDims(spec: PrintSpec, wire?: WireSpec | null): BookDims {
   const top = spec.bindingSide === "top";
   const P = top ? spec.trimHeight : spec.trimWidth;
   const L = top ? spec.trimWidth : spec.trimHeight;
   const board = boardThickness(spec);
   const block = Math.max(2, spec.blockThickness);
-  const holeInset = 5;
   const stack = block + 2 * board;
-  const ringRadius = stack / 2 + 3;
+  const style = wire?.style ?? "wire_o";
+  // Furo no meio da área do arame (limitado para caber em capas com área pequena ou grande).
+  const holeInset = Math.min(7, Math.max(3, spec.bindingZone * 0.35));
+  // O anel tem o diâmetro do arame, mas nunca menor que o necessário para envolver capas + miolo.
+  const minRadius = stack / 2 + 1.5;
+  const ringRadius = wire
+    ? Math.max(wire.diameterMm / 2, minRadius)
+    : stack / 2 + 3;
+  const pitch = wire ? 25.4 / wire.pitchPerInch : WIRE_PITCH_MM;
   // O laço passa pelo centro dos furos da capa e da contracapa (x = furo, z = ±meio da capa); o trecho
   // que sobra entra no miolo (escondido), como o arame de verdade atravessa as folhas.
   const coverMidZ = block / 2 + board / 2;
@@ -54,12 +68,13 @@ export function bookDims(spec: PrintSpec): BookDims {
     -P / 2 + holeInset - Math.sqrt(ringRadius ** 2 - coverMidZ ** 2);
   const margin = 6;
   const usable = L - 2 * margin;
-  const count = Math.max(2, Math.floor(usable / WIRE_PITCH_MM) + 1);
-  const span = (count - 1) * WIRE_PITCH_MM;
-  const loops = Array.from(
-    { length: count },
-    (_, i) => -span / 2 + i * WIRE_PITCH_MM,
-  );
+  const count = Math.max(2, Math.floor(usable / pitch) + 1);
+  const span = (count - 1) * pitch;
+  const loops = Array.from({ length: count }, (_, i) => -span / 2 + i * pitch);
+  const wireRadius =
+    style === "spiral"
+      ? Math.min(1.4, Math.max(0.7, ringRadius * 0.08))
+      : Math.min(0.9, Math.max(0.45, ringRadius * 0.045));
   return {
     P,
     L,
@@ -68,13 +83,72 @@ export function bookDims(spec: PrintSpec): BookDims {
     blockP: P - 3,
     blockL: L - 4,
     holeInset,
+    wireStyle: style,
     ringRadius,
-    wireRadius: 0.55,
+    wireRadius,
+    pitch,
     ringCenterX,
     loops,
-    strandGap: 2.4,
+    strandGap: style === "spiral" ? 0 : Math.min(2.4, pitch * 0.3),
+    coilTilt:
+      style === "spiral" ? Math.atan(pitch / (2 * Math.PI * ringRadius)) : 0,
     frontZ: block / 2 + board / 2,
     backZ: -(block / 2 + board / 2),
+  };
+}
+
+/** Envelope canguru: bolso colado por dentro da capa da frente (aparece ao abrir), na parte de baixo. */
+export function envelopeDims(d: BookDims) {
+  // Fora da área do arame: de (furo + 6 mm) até 5 mm da borda de abertura.
+  const left = -d.P / 2 + d.holeInset + 6;
+  const right = d.P / 2 - 5;
+  const height = d.L * 0.4;
+  return {
+    width: right - left,
+    height,
+    thickness: 0.8,
+    /** Centro, em coordenadas locais da capa da frente (x a partir do centro da capa). */
+    x: (left + right) / 2,
+    y: -d.L / 2 + height / 2 + 5,
+  };
+}
+
+/** Elástico: faixa paralela à lombada, perto da borda de abertura, abraçando o caderno fechado. */
+export function elasticDims(d: BookDims) {
+  const width = 7;
+  const thickness = 1;
+  const outer = d.block / 2 + d.board + thickness / 2;
+  return {
+    width,
+    thickness,
+    x: d.P / 2 - 16,
+    /** z da faixa da frente (+) e de trás (−). */
+    z: outer,
+    /** Comprimento das faixas (passa um pouco das bordas de cima e de baixo). */
+    length: d.L + 2 * thickness,
+    /** Altura das partes que dobram nas bordas de cima e de baixo. */
+    edgeHeight: 2 * outer + thickness,
+  };
+}
+
+/** Marca-página: fita que sai da borda de baixo do miolo e cai até a mesa. */
+export function bookmarkDims(d: BookDims) {
+  const width = 6;
+  const outside = 30;
+  const startY = -d.blockL / 2;
+  const startZ = 0;
+  const endY = startY - outside;
+  const endZ = -(d.block / 2 + d.board) + 0.3;
+  const length = Math.hypot(endY - startY, endZ - startZ);
+  return {
+    width,
+    thickness: 0.4,
+    x: d.P * 0.18,
+    /** Centro e inclinação (giro em x) do trecho que fica para fora. */
+    y: (startY + endY) / 2,
+    z: (startZ + endZ) / 2,
+    length,
+    tilt: Math.atan2(endZ - startZ, endY - startY),
   };
 }
 

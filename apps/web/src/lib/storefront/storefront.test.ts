@@ -281,6 +281,7 @@ const groups: OptionGroupView[] = [
         id: "w1",
         name: "Dourado",
         colorHex: "#c9a227",
+        wire: null,
         photoUrl: null,
         backCover: null,
         spreadImageUrl: null,
@@ -289,6 +290,7 @@ const groups: OptionGroupView[] = [
         id: "w2",
         name: "Rosa",
         colorHex: "#e8a0b4",
+        wire: null,
         photoUrl: null,
         backCover: null,
         spreadImageUrl: null,
@@ -305,6 +307,7 @@ const groups: OptionGroupView[] = [
         id: "b1",
         name: "Bege",
         colorHex: null,
+        wire: null,
         photoUrl: null,
         backCover: { kind: "solid", colorHex: "#efe6d8" },
         spreadImageUrl: null,
@@ -356,6 +359,7 @@ describe("camadas do 3D", () => {
       photoUrl: null,
       backCover: null,
       spreadImageUrl: null,
+      wire: null,
     })),
   });
   const all = [
@@ -381,6 +385,16 @@ describe("camadas do 3D", () => {
 
   it("sem grupo de contracapa não há folha de contracapa", () => {
     expect(insideLayersFor([], {})).toEqual([]);
+  });
+
+  it("com o grupo próprio de envelope (bolso colorido) o envelope informativo não vira folha", () => {
+    const envelope: OptionGroupView = {
+      ...info("ge", "Envelope", ["Azul"]),
+      kind: "envelope",
+    };
+    expect(
+      insideLayersFor([...all, envelope], { gc: "gc0", gk: "gk0", ge: "ge0" }),
+    ).toEqual([{ kind: "back_cover" }, { kind: "calendar" }]);
   });
 });
 

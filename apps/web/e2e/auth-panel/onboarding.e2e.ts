@@ -30,8 +30,9 @@ test("cadastro e primeiro uso", async ({ page }) => {
   await shot(page, "02-cadastro");
   await page.getByRole("button", { name: "Criar minha conta" }).click();
 
-  // Etapa 1: loja
+  // Etapa 1: loja, com o caminho todo da plataforma explicado
   await expect(page).toHaveURL(/\/painel\/comecar/);
+  await expect(page.getByText("Como a sua loja funciona")).toBeVisible();
   await expect(page.getByLabel("WhatsApp")).toHaveValue("(11) 98888-7777");
   await page.getByLabel("Nome da loja").fill("Loja E2E Ateliê");
   await expect(page.getByLabel("Link da loja")).toHaveValue("loja-e2e-atelie");
@@ -45,29 +46,73 @@ test("cadastro e primeiro uso", async ({ page }) => {
   await shot(page, "04-etapa1-imagens");
   await page.getByRole("link", { name: "Continuar" }).click();
 
-  // Etapa 2: produto (universitário vai para A3)
+  // Etapa 2: materiais (produtos só saem deles)
   await expect(
-    page.getByRole("heading", { name: "Primeiro produto" }),
+    page.getByRole("heading", { name: "Seus materiais" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: /Universitário/ }).click();
-  await expect(page.getByText(/não cabe numa folha A4/)).toBeVisible();
-  await page.getByRole("button", { name: /^A5/ }).click();
-  await page.getByLabel("Preço").fill("59,90");
+  await expect(
+    page.getByText(/só podem ser montados com os materiais/),
+  ).toBeVisible();
   await shot(page, "05-etapa2");
-  await page.getByRole("button", { name: "Salvar produto" }).click();
-
-  // Etapa 3: opções sugeridas
+  // Sem materiais, a etapa do produto manda voltar.
+  await page.goto("/painel/comecar?passo=3");
   await expect(
-    page.getByRole("heading", { name: "Opções do produto" }),
+    page.getByText(/cadastre antes pelo menos um tamanho/),
   ).toBeVisible();
-  await shot(page, "06-etapa3");
-  await page.getByRole("button", { name: "Salvar opções" }).click();
+  await page.getByRole("link", { name: "Voltar para os materiais" }).click();
+  await page.getByRole("link", { name: "Cadastrar meus materiais" }).click();
+  const dialog = page.getByRole("dialog");
+  await page.getByRole("button", { name: "Adicionar tamanho" }).click();
+  await dialog.getByRole("button", { name: /^A5/ }).click();
+  await dialog.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole("button", { name: "Adicionar tipo de capa" }).click();
+  await dialog.getByRole("button", { name: /^Capa dura com dobra/ }).click();
+  await dialog.getByRole("button", { name: "Adicionar", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await page.goto("/painel/comecar?passo=2");
+  await expect(page.getByText("Meus tamanhos: 1")).toBeVisible();
+  await page.getByRole("button", { name: "Continuar" }).click();
 
-  // Etapa 4: capas
-  await expect(page.getByRole("heading", { name: "Suas capas" })).toBeVisible();
+  // Etapa 3: produto montado com os materiais
+  await expect(
+    page.getByRole("heading", { name: "Seu primeiro produto" }),
+  ).toBeVisible();
+  await page.getByLabel(/^Preço A5/).fill("59,90");
+  await shot(page, "06-etapa3");
+  await page.getByRole("button", { name: "Criar produto" }).click();
+
+  // Etapa 4: capas e temas
+  await expect(
+    page.getByRole("heading", { name: "Capas e temas" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Já subi minhas capas" }).click();
 
-  // Etapa 5: folha de teste
+  // Etapa 5: modelos prontos (a cliente só troca os textos)
+  await expect(
+    page.getByRole("heading", { name: "Modelos prontos" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Importante: a cliente só troca os textos"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Colocar os textos de/ }),
+  ).toHaveAttribute("href", /\/painel\/produtos\/[0-9a-f-]{36}\/layout$/);
+  await shot(page, "07-etapa5");
+  await page.getByRole("button", { name: "Já coloquei os textos" }).click();
+
+  // Etapa 6: fontes (a plataforma já tem as mais usadas)
+  await expect(page.getByRole("heading", { name: "Fontes" })).toBeVisible();
+  await expect(page.getByText(/A plataforma já tem/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Ver fontes e adicionar as minhas" }),
+  ).toHaveAttribute("href", "/painel/loja/fontes");
+  await shot(page, "08-etapa6");
+  await page
+    .getByRole("button", { name: "As fontes da plataforma me atendem" })
+    .click();
+
+  // Etapa 7: folha de teste
   await expect(
     page.getByRole("heading", { name: "Folha de teste" }),
   ).toBeVisible();
@@ -79,15 +124,14 @@ test("cadastro e primeiro uso", async ({ page }) => {
   expect(pdf.status()).toBe(200);
   expect(pdf.headers()["content-type"]).toBe("application/pdf");
   expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
-  await shot(page, "07-etapa5");
   await page
     .getByRole("button", { name: "Imprimi e as medidas bateram" })
     .click();
 
-  // Etapa 6: loja no ar
+  // Etapa 8: loja no ar
   await expect(page.getByRole("heading", { name: "Loja no ar" })).toBeVisible();
   await expect(page.getByText(slug)).toBeVisible();
-  await shot(page, "08-etapa6");
+  await shot(page, "09-etapa8");
   await page.getByRole("button", { name: "Ir para o início" }).click();
 
   // Início
@@ -95,5 +139,5 @@ test("cadastro e primeiro uso", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Olá, Maria!" }),
   ).toBeVisible();
-  await shot(page, "09-inicio");
+  await shot(page, "10-inicio");
 });

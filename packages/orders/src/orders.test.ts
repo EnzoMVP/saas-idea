@@ -333,12 +333,31 @@ describe("envio do pedido", () => {
       ok: false,
       error: "item_unavailable",
     });
-    // fonte inexistente
+    // fonte inexistente (faça você mesmo: a cliente escolhe a fonte)
     const bad = f.artDesign(s.artId);
     const box = bad.textBoxes[0];
     if (box) box.fontId = "platform:nao-existe";
+    bad.background = { kind: "solid", colorHex: "#ffffff" };
     expect(
-      (await submit(s, [f.cartItem(s, { design: bad })])).result,
+      (
+        await submit(s, [
+          f.cartItem(s, { mode: "diy", designId: undefined, design: bad }),
+        ])
+      ).result,
+    ).toMatchObject({ ok: false, error: "invalid_input" });
+    // modelo pronto: não dá para pôr caixa a mais nem tirar a da vendedora
+    const extra = f.artDesign(s.artId);
+    extra.textBoxes.push({
+      ...(extra.textBoxes[0] as (typeof extra.textBoxes)[number]),
+      id: "extra",
+    });
+    expect(
+      (await submit(s, [f.cartItem(s, { design: extra })])).result,
+    ).toMatchObject({ ok: false, error: "invalid_input" });
+    const none = f.artDesign(s.artId);
+    none.textBoxes = [];
+    expect(
+      (await submit(s, [f.cartItem(s, { design: none })])).result,
     ).toMatchObject({ ok: false, error: "invalid_input" });
     // mais de 5 caixas
     const six = f.artDesign(s.artId);
@@ -360,6 +379,26 @@ describe("envio do pedido", () => {
     expect(await f.storeCredits(s.storeId)).toEqual({
       balance: 5,
       reserved: 0,
+    });
+  });
+
+  it("modelo pronto: a cliente troca só o texto; fonte, cor e alinhamento são os da vendedora", async () => {
+    const s = await f.createTestStore({ credits: 5 });
+    const design = f.artDesign(s.artId, "Maria Luiza");
+    const box = design.textBoxes[0];
+    if (!box) throw new Error("caixa");
+    box.colorHex = "#ff0000";
+    box.align = "left";
+    const order = await okOrder(s, [f.cartItem(s, { design })]);
+    const [item] = await db
+      .select()
+      .from(schema.orderItems)
+      .where(eq(schema.orderItems.orderId, order.orderId));
+    expect(item?.design.textBoxes[0]).toMatchObject({
+      text: "Maria Luiza",
+      colorHex: "#3b2f2f",
+      align: "center",
+      fontId: f.TEST_FONT_ID,
     });
   });
 

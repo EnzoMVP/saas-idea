@@ -1,5 +1,5 @@
 "use client";
-// Etapas 4 (capas), 5 (folha de teste) e 6 (loja no ar): só marcam a etapa como feita.
+// Etapas que só marcam a etapa como feita (capas, modelos prontos, fontes, folha de teste) e a loja no ar.
 import { ArrowRightIcon, CheckIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -13,7 +13,7 @@ export function MarkDoneButton({
   label,
   variant = "default",
 }: {
-  step: "coversDone" | "testSheetDone" | "publishedDone";
+  step: Parameters<typeof markOnboardingStep>[0];
   next: string;
   label: string;
   variant?: "default" | "outline";

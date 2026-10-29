@@ -1,5 +1,5 @@
 // Minha loja: nome, foto, banner, WhatsApp e link (troca 1x a cada 30 dias). Mostra como a loja aparece.
-import { ExternalLinkIcon, UserCogIcon } from "lucide-react";
+import { ExternalLinkIcon, TypeIcon, UserCogIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -118,6 +118,18 @@ export default async function StoreSettingsPage() {
           </Card>
           <Card title="Divulgar">
             <ShareActions storeName={store.name} url={publicUrl} />
+          </Card>
+          <Card
+            title="Fontes"
+            description="A plataforma já traz as fontes mais usadas. Adicione as suas ou esconda as que não combinam com a loja."
+          >
+            <Link
+              href="/painel/loja/fontes"
+              className="inline-flex h-10 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              <TypeIcon className="size-4" />
+              Ver e adicionar fontes
+            </Link>
           </Card>
           <Card
             title="Conta e dados"

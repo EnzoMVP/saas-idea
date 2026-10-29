@@ -1,4 +1,6 @@
 // Montagem da capa inicial e efeitos das opções sobre a capa (puro; usado pela tela de personalização).
+
+import type { WireSpec } from "@capaki/db/schema";
 import {
   type BackCover,
   type BackgroundAdjust,
@@ -8,7 +10,10 @@ import {
   pieceSize,
   type TextBox,
 } from "@capaki/print-engine";
-import type { InsideLayer } from "../../components/editor/contract";
+import type {
+  Accessories3D,
+  InsideLayer,
+} from "../../components/editor/contract";
 import type { OptionGroupView, OptionView } from "./types";
 
 /** Fundo neutro do "faça você mesmo" enquanto a cliente não envia a imagem. */
@@ -115,6 +120,28 @@ export function wireColorFor(
   );
 }
 
+/** Tipo e diâmetro do arame escolhido (null = wire-o padrão). */
+export function wireSpecFor(
+  groups: readonly OptionGroupView[],
+  optionIds: Record<string, string>,
+): WireSpec | null {
+  return selectedOption(groups, optionIds, "wire")?.wire ?? null;
+}
+
+/** Cores do envelope canguru, marca-página e elástico escolhidos (só os que o produto tem). */
+export function accessoriesFor(
+  groups: readonly OptionGroupView[],
+  optionIds: Record<string, string>,
+): Accessories3D {
+  const color = (kind: OptionGroupView["kind"]) =>
+    selectedOption(groups, optionIds, kind)?.colorHex ?? null;
+  return {
+    envelopeHex: color("envelope"),
+    bookmarkHex: color("bookmark"),
+    elasticHex: color("elastic"),
+  };
+}
+
 export function spreadImageFor(
   groups: readonly OptionGroupView[],
   optionIds: Record<string, string>,
@@ -137,14 +164,18 @@ function chosenInfo(
 
 /**
  * Folhas que a cliente vira no 3D antes do miolo: envelope canguru (se escolhido), contracapa (se o
- * produto tem o grupo) e calendário (se escolhido).
+ * produto tem o grupo) e calendário (se escolhido). O envelope do grupo próprio (com cor) é o bolso
+ * dentro da capa (`accessoriesFor`); só o envelope informativo antigo vira folha.
  */
 export function insideLayersFor(
   groups: readonly OptionGroupView[],
   optionIds: Record<string, string>,
 ): InsideLayer[] {
   const out: InsideLayer[] = [];
-  if (chosenInfo(groups, optionIds, /canguru|envelope/i))
+  if (
+    !groups.some((g) => g.kind === "envelope") &&
+    chosenInfo(groups, optionIds, /canguru|envelope/i)
+  )
     out.push({ kind: "envelope" });
   if (groups.some((g) => g.kind === "back_cover" && g.options.length > 0))
     out.push({ kind: "back_cover" });

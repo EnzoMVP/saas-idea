@@ -22,7 +22,10 @@ import type { InsideLayer, Preview3DProps } from "@/components/editor/contract";
 import {
   type BookDims,
   bookDims,
+  bookmarkDims,
   easeInOut,
+  elasticDims,
+  envelopeDims,
   OPEN_ANGLE,
   SHEET_GAP_MM,
   sheetFlipped,
@@ -57,7 +60,12 @@ type Progress = { current: number };
 function Rings({ dims, color }: { dims: BookDims; color: string }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const invalidate = useThree((s) => s.invalidate);
-  const count = dims.loops.length * 2;
+  // Wire-o: dois fios por laço; espiral: um fio por volta, inclinado.
+  const strands = useMemo(
+    () => (dims.wireStyle === "spiral" ? [0] : [-1, 1]),
+    [dims.wireStyle],
+  );
+  const count = dims.loops.length * strands.length;
   const geometry = useMemo(() => {
     // Um laço (anel fechado) no plano xz, perpendicular à lombada.
     const g = new THREE.TorusGeometry(
@@ -85,8 +93,9 @@ function Rings({ dims, color }: { dims: BookDims; color: string }) {
     const m = new THREE.Matrix4();
     let i = 0;
     for (const y of dims.loops) {
-      for (const s of [-1, 1]) {
-        m.makeTranslation(
+      for (const s of strands) {
+        m.makeRotationX(dims.coilTilt);
+        m.setPosition(
           dims.ringCenterX * U,
           (y + (s * dims.strandGap) / 2) * U,
           0,
@@ -97,7 +106,7 @@ function Rings({ dims, color }: { dims: BookDims; color: string }) {
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
     invalidate();
-  }, [dims, geometry, count, invalidate]);
+  }, [dims, strands, geometry, count, invalidate]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
   return (
@@ -152,10 +161,122 @@ function approach(value: number, target: number, step: number): number {
     : Math.max(target, value - step);
 }
 
+/** Material simples de cor sólida (descartado ao trocar a cor). */
+function useColorMaterial(
+  color: string | null | undefined,
+  params: THREE.MeshStandardMaterialParameters,
+) {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: params são constantes de cada acessório.
+  const material = useMemo(
+    () =>
+      color
+        ? new THREE.MeshStandardMaterial({
+            ...params,
+            color: new THREE.Color(color),
+          })
+        : null,
+    [color],
+  );
+  useEffect(() => () => material?.dispose(), [material]);
+  return material;
+}
+
+/** Envelope canguru por dentro da capa da frente: bolso com a borda de cima marcada. */
+function Envelope({ dims, color }: { dims: BookDims; color: string }) {
+  const e = envelopeDims(dims);
+  const pocket = useColorMaterial(color, {
+    roughness: 0.25,
+    metalness: 0,
+    transparent: true,
+    opacity: 0.82,
+    envMapIntensity: 0.5,
+  });
+  const lip = useColorMaterial(color, { roughness: 0.5 });
+  if (!pocket || !lip) return null;
+  // Coordenadas da capa da frente; a face de dentro fica em -z.
+  const z = (dims.frontZ - dims.board / 2 - e.thickness / 2) * U;
+  return (
+    <group position={[e.x * U, e.y * U, z]}>
+      <mesh material={pocket}>
+        <boxGeometry args={[e.width * U, e.height * U, e.thickness * U]} />
+      </mesh>
+      <mesh position={[0, (e.height / 2 - 1) * U, -0.3 * U]} material={lip}>
+        <boxGeometry args={[e.width * U, 2 * U, (e.thickness + 0.6) * U]} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Elástico paralelo à lombada: fechado abraça o caderno; aberto fica só na contracapa. */
+function Elastic({
+  dims,
+  color,
+  open,
+}: {
+  dims: BookDims;
+  color: string;
+  open: boolean;
+}) {
+  const e = elasticDims(dims);
+  const material = useColorMaterial(color, { roughness: 0.75 });
+  if (!material) return null;
+  const strip: [number, number, number] = [
+    e.width * U,
+    e.length * U,
+    e.thickness * U,
+  ];
+  const edge: [number, number, number] = [
+    e.width * U,
+    e.thickness * U,
+    e.edgeHeight * U,
+  ];
+  const edgeY = (e.length / 2 - e.thickness / 2) * U;
+  return (
+    <group position={[e.x * U, 0, 0]}>
+      <mesh position={[0, 0, -e.z * U]} material={material}>
+        <boxGeometry args={strip} />
+      </mesh>
+      {open ? null : (
+        <>
+          <mesh position={[0, 0, e.z * U]} material={material}>
+            <boxGeometry args={strip} />
+          </mesh>
+          <mesh position={[0, edgeY, 0]} material={material}>
+            <boxGeometry args={edge} />
+          </mesh>
+          <mesh position={[0, -edgeY, 0]} material={material}>
+            <boxGeometry args={edge} />
+          </mesh>
+        </>
+      )}
+    </group>
+  );
+}
+
+/** Marca-página: fita de cetim saindo por baixo do miolo até a mesa. */
+function Bookmark({ dims, color }: { dims: BookDims; color: string }) {
+  const b = bookmarkDims(dims);
+  const material = useColorMaterial(color, {
+    roughness: 0.35,
+    envMapIntensity: 0.6,
+  });
+  if (!material) return null;
+  return (
+    <mesh
+      position={[b.x * U, b.y * U, b.z * U]}
+      rotation={[b.tilt, 0, 0]}
+      material={material}
+    >
+      <boxGeometry args={[b.width * U, b.length * U, b.thickness * U]} />
+    </mesh>
+  );
+}
+
 function Book(props: SceneProps & { opened: Progress }) {
   const { spec, step } = props;
   const invalidate = useThree((s) => s.invalidate);
-  const dims = useMemo(() => bookDims(spec), [spec]);
+  const dims = useMemo(() => bookDims(spec, props.wire), [spec, props.wire]);
+  const accessories = props.accessories;
   const top = spec.bindingSide === "top";
   const onUpdate = useCallback(() => invalidate(), [invalidate]);
   // A lista chega nova a cada render da tela; a chave evita refazer texturas à toa.
@@ -489,8 +610,23 @@ function Book(props: SceneProps & { opened: Progress }) {
               >
                 <boxGeometry args={coverSize} />
               </mesh>
+              {accessories?.envelopeHex ? (
+                <group position={[-dims.ringCenterX * U, 0, 0]}>
+                  <Envelope dims={dims} color={accessories.envelopeHex} />
+                </group>
+              ) : null}
             </group>
             <Rings dims={dims} color={props.wireColorHex} />
+            {accessories?.elasticHex ? (
+              <Elastic
+                dims={dims}
+                color={accessories.elasticHex}
+                open={step >= 1}
+              />
+            ) : null}
+            {accessories?.bookmarkHex ? (
+              <Bookmark dims={dims} color={accessories.bookmarkHex} />
+            ) : null}
           </group>
         </group>
       </group>

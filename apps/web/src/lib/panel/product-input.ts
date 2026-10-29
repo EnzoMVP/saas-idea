@@ -1,5 +1,10 @@
 // Validação das entradas de produto/tamanho/opção (compartilhada entre telas e Server Actions).
-import type { PRODUCT_KINDS as DB_PRODUCT_KINDS } from "@capaki/db/schema";
+import type {
+  COLOR_GROUP_KINDS as DB_COLOR_GROUP_KINDS,
+  OPTION_GROUP_KINDS as DB_GROUP_KINDS,
+  PRODUCT_KINDS as DB_PRODUCT_KINDS,
+  WireSpec,
+} from "@capaki/db/schema";
 import { z } from "zod";
 import { printSpecSchema } from "./size-spec";
 
@@ -59,16 +64,51 @@ export const backCoverInputSchema = z.discriminatedUnion("kind", [
 ]);
 export type BackCoverInput = z.infer<typeof backCoverInputSchema>;
 
+/** Mesma lista de `option_groups.kind` (cópia leve para o navegador). */
+export const GROUP_KINDS = [
+  "wire",
+  "back_cover",
+  "interior",
+  "envelope",
+  "bookmark",
+  "elastic",
+  "info",
+] as const satisfies typeof DB_GROUP_KINDS;
+export type GroupKind = (typeof GROUP_KINDS)[number];
+
+/** Grupos cujos itens têm cor (hex) usada no 3D. */
+export const COLOR_GROUP_KINDS = [
+  "wire",
+  "envelope",
+  "bookmark",
+  "elastic",
+] as const satisfies typeof DB_COLOR_GROUP_KINDS;
+
+export function hasColor(kind: GroupKind): boolean {
+  return (COLOR_GROUP_KINDS as readonly string[]).includes(kind);
+}
+
+export const wireSpecSchema = z.object({
+  style: z.enum(["wire_o", "spiral"]),
+  diameterMm: z
+    .number()
+    .finite()
+    .min(4, "Diâmetro pequeno demais.")
+    .max(60, "Diâmetro grande demais."),
+  pitchPerInch: z.union([z.literal(2), z.literal(3), z.literal(4)]),
+}) satisfies z.ZodType<WireSpec>;
+
 export const optionInputSchema = z.object({
   name: z.string().trim().min(1, "Dê um nome à opção.").max(60),
   colorHex: hex.nullable().optional(),
+  wire: wireSpecSchema.nullable().optional(),
   backCover: backCoverInputSchema.nullable().optional(),
 });
 export type OptionInput = z.infer<typeof optionInputSchema>;
 
 export const groupInputSchema = z.object({
   name: z.string().trim().min(1, "Dê um nome ao grupo.").max(60),
-  kind: z.enum(["wire", "back_cover", "interior", "info"]),
+  kind: z.enum(GROUP_KINDS),
 });
 export type GroupInput = z.infer<typeof groupInputSchema>;
 

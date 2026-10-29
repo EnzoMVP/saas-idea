@@ -20,11 +20,20 @@ import {
   GROUP_KIND_LABELS,
 } from "@/lib/panel/option-suggestions";
 import type { BackCoverInput } from "@/lib/panel/product-input";
+import { hasColor } from "@/lib/panel/product-input";
 import { ColorInput } from "./color-input";
 import type { BackArt, EditorGroup, EditorOption, GroupKind } from "./types";
 import { useRun } from "./use-run";
 
-const GROUP_KINDS: GroupKind[] = ["wire", "back_cover", "interior", "info"];
+const GROUP_KINDS: GroupKind[] = [
+  "wire",
+  "back_cover",
+  "interior",
+  "envelope",
+  "bookmark",
+  "elastic",
+  "info",
+];
 
 export function GroupDialog({
   productId,
@@ -160,7 +169,7 @@ export function OptionDialog({
   async function save() {
     const input = {
       name,
-      colorHex: group.kind === "wire" ? colorHex : null,
+      colorHex: hasColor(group.kind) ? colorHex : null,
       backCover: backInput(),
     };
     const result = await run(
@@ -214,22 +223,16 @@ export function OptionDialog({
       <div className="grid gap-5">
         <TextField
           label="Nome"
-          placeholder={group.kind === "wire" ? "Ex.: Dourado" : "Ex.: Floral"}
+          placeholder={hasColor(group.kind) ? "Ex.: Dourado" : "Ex.: Floral"}
           value={name}
           maxLength={60}
           onChange={(e) => setName(e.target.value)}
         />
 
-        {group.kind === "wire" ? (
+        {hasColor(group.kind) ? (
           <div className="grid gap-2">
-            <p className="text-sm font-semibold">
-              Cor do arame (para a prévia 3D)
-            </p>
-            <ColorInput
-              label="Cor do arame"
-              value={colorHex}
-              onChange={setColorHex}
-            />
+            <p className="text-sm font-semibold">Cor (para a prévia 3D)</p>
+            <ColorInput label="Cor" value={colorHex} onChange={setColorHex} />
           </div>
         ) : null}
 
