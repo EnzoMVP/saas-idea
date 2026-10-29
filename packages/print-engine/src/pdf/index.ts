@@ -4,7 +4,6 @@
 import type { PrintSpec } from "../types";
 import { loadBundledUiFonts } from "./assets";
 import { createCanvas } from "./canvas";
-import { drawOrderSheet } from "./order-sheet";
 import { createFontResolver, type PreparedItem, prepareItem } from "./prepare";
 import { drawItemSheets } from "./print-sheets";
 import { drawTestSheet } from "./test-sheet";
@@ -12,7 +11,6 @@ import type { OrderPdfInput, UiFonts } from "./types";
 
 export { loadBundledUiFonts } from "./assets";
 export { jpegComponents, normalizeHex } from "./canvas";
-export { formatBrl, formatDateTime } from "./order-sheet";
 export {
   createFontResolver,
   type PreparedBackground,
@@ -54,7 +52,7 @@ function drawSheets(
   });
 }
 
-/** PDF do pedido: ficha do pedido + folhas de impressão de todos os itens. */
+/** PDF do pedido: só as folhas de impressão (capa e contracapa) de todos os itens. */
 export async function renderOrderPdf(
   input: OrderPdfInput,
 ): Promise<Uint8Array> {
@@ -64,7 +62,6 @@ export async function renderOrderPdf(
     uiFonts: input.uiFonts ?? loadBundledUiFonts(),
     images: input.assets.images,
   });
-  drawOrderSheet(canvas, input.order, prepared);
   drawSheets(canvas, input, prepared);
   return canvas.finish();
 }

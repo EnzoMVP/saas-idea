@@ -187,7 +187,7 @@ describe("dados da cliente", () => {
     expect((await f.orderStatus(id)).customerName).toBe("Ana Clara");
   });
 
-  it("refaz o PDF de pedido aprovado (a ficha tinha o nome)", async () => {
+  it("refaz o PDF de pedido aprovado (a legenda tinha o nome)", async () => {
     const s = await f.createTestStore({ credits: 10 });
     const id = await order(s, f.nextPhone());
     await changeOrderStatus({

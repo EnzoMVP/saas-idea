@@ -106,9 +106,10 @@ Opções da vendedora (grupo especial de opções): imagem da biblioteca de cont
 
 ### 3.5 Arquivo de impressão (um PDF por pedido)
 
-- **Página 1 – Ficha do pedido**: número, data, cliente, WhatsApp, total, e por item: produto, tamanho,
-  tipo de capa, quantidade, todas as opções (miolo, calendário, arame, contracapa...), textos, avisos.
-- **Páginas seguintes – folhas de impressão** no tamanho da folha do gabarito:
+- **O PDF tem só as folhas de impressão** (capa e contracapa montadas pela cliente), sem ficha do pedido.
+  Os dados do pedido — cliente, total e, por item, produto, tamanho, tipo de capa, quantidade, todas as opções
+  (miolo, arame, marca-página, calendário, contracapa...), textos e avisos — ficam no detalhe do pedido no painel.
+- **Folhas de impressão** no tamanho da folha do gabarito:
   - peças impostas automaticamente (aproveita a folha quando cabe mais de uma; rotação 90° permitida);
   - cada item gera `quantidade × (frente + contracapa)` peças;
   - **marcas de corte** (afastamento 3 mm, comprimento 5 mm, fio fino preto) fora da `printBox`;
@@ -302,7 +303,7 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
   - Grupos **envelope canguru**, **marca-página** e **elástico**: itens com cor (hex) usada no 3D.
   - Grupo **contracapa**: imagem / igual à capa / cor sólida.
   - Grupo **miolo**: item pode ter imagem "página aberta" para o 3D.
-  - Demais grupos (calendário, tipo de página...): só informativos, vão na ficha.
+  - Demais grupos (calendário, tipo de página...): só informativos, aparecem no detalhe do pedido no painel.
 - Padrões pré-selecionados por grupo.
 
 ### 6.4.1 Meus materiais

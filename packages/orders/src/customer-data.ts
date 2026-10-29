@@ -67,7 +67,7 @@ async function eraseWhere(
       actor: actorUserId,
       note: CUSTOMER_DATA_ERASED_NOTE,
     });
-    // O PDF existente tem o nome e o WhatsApp na ficha: refaz sem eles.
+    // A legenda das folhas do PDF tem o nome da cliente: refaz sem ele.
     if (o.pdfKey && isPrintableStatus(o.status))
       jobs.push(job("order.render-pdf", { storeId, orderId: o.id }));
   }

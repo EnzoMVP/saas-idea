@@ -43,7 +43,7 @@ export interface PdfAssets {
   fonts: Record<string, Bytes | PrintFont>;
 }
 
-/** Fontes da interface do PDF (ficha, legendas). Padrão: Noto Sans embutida em `assets/fonts`. */
+/** Fontes da interface do PDF (legendas). Padrão: Noto Sans embutida em `assets/fonts`. */
 export interface UiFonts {
   regular: Bytes;
   bold: Bytes;
