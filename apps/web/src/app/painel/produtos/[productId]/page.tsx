@@ -99,10 +99,14 @@ export default async function ProductPage({
         ),
       )
       .orderBy(asc(schema.coverArts.createdAt));
-    return { product, sizes, groups, options, backArts };
+    const themes = await tx
+      .select({ id: schema.themes.id, name: schema.themes.name })
+      .from(schema.themes)
+      .orderBy(asc(schema.themes.position), asc(schema.themes.name));
+    return { product, sizes, groups, options, backArts, themes };
   });
   if (!data) notFound();
-  const { product, sizes, groups, options, backArts } = data;
+  const { product, sizes, groups, options, backArts, themes } = data;
 
   const editorGroups: EditorGroup[] = await Promise.all(
     groups.map(async (group) => ({
@@ -120,6 +124,9 @@ export default async function ProductPage({
             backCover: o.backCover,
             photoUrl: await imageUrl(o.photoKey),
             spreadUrl: await imageUrl(o.spreadImageKey),
+            patternUrl: await imageUrl(o.patternImageKey),
+            interiorLayout: o.interiorLayout,
+            themeId: o.themeId,
           })),
       ),
     })),
@@ -200,6 +207,7 @@ export default async function ProductPage({
             productId={product.id}
             groups={editorGroups}
             backArts={arts}
+            themes={themes}
           />
         </Card>
       </div>

@@ -127,7 +127,7 @@ export function Customizer({
 
   const defaults = useCallback((): State => {
     const sizeId = data.layoutSizeId || data.sizes[0]?.id || "";
-    const optionIds = defaultOptionIds(data.groups);
+    const optionIds = defaultOptionIds(data.groups, data.design?.themeIds);
     const spec = specOf(sizeId);
     const layoutSpec = specOf(data.layoutSizeId);
     const art = data.design ? data.images[data.design.artId] : undefined;
@@ -164,7 +164,11 @@ export function Customizer({
           sizeId: data.sizes.some((s) => s.id === it.productSizeId)
             ? it.productSizeId
             : base.sizeId,
-          optionIds: reconcileOptionIds(data.groups, it.optionIds),
+          optionIds: reconcileOptionIds(
+            data.groups,
+            it.optionIds,
+            data.design?.themeIds,
+          ),
           design: it.design,
           quantity: it.quantity,
           uploads: found.display.images,
@@ -181,7 +185,11 @@ export function Customizer({
     if (draft && sameArt && data.sizes.some((s) => s.id === draft.sizeId)) {
       setState({
         sizeId: draft.sizeId,
-        optionIds: reconcileOptionIds(data.groups, draft.optionIds),
+        optionIds: reconcileOptionIds(
+          data.groups,
+          draft.optionIds,
+          data.design?.themeIds,
+        ),
         design: draft.design,
         quantity: clampQuantity(draft.quantity),
         uploads: draft.images ?? {},
@@ -212,6 +220,7 @@ export function Customizer({
     data.groups,
     data.sizes,
     store.id,
+    data.design?.themeIds,
   ]);
 
   // Rascunho automático (não ao editar item do carrinho).
@@ -511,6 +520,7 @@ export function Customizer({
               group={g}
               value={state.optionIds[g.id]}
               onChange={(id) => changeOption(g.id, id)}
+              themeIds={data.design?.themeIds}
             />
           ))}
           <Section

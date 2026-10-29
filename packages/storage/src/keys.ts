@@ -24,6 +24,11 @@ export const keys = {
     `${store(storeId)}/options/${optionId}/photo.${ext}`,
   optionSpread: (storeId: string, optionId: string, ext: string) =>
     `${store(storeId)}/options/${optionId}/spread.${ext}`,
+  optionPattern: (storeId: string, optionId: string, ext: string) =>
+    `${store(storeId)}/options/${optionId}/pattern.${ext}`,
+  /** Imagem de material (miolo, envelope estampado). Id novo a cada envio: produtos guardam a chave. */
+  materialImage: (storeId: string, imageId: string, ext: string) =>
+    `${store(storeId)}/materials/${imageId}.${ext}`,
 
   font: (storeId: string | null, fontId: string, ext: string) =>
     storeId

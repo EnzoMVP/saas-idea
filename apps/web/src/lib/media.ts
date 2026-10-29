@@ -23,6 +23,10 @@ const RULES: { re: RegExp; policy: CachePolicy }[] = [
     policy: "immutable",
   },
   {
+    re: new RegExp(`^stores/${UUID}/materials/${UUID}\\.${IMG}$`),
+    policy: "immutable",
+  },
+  {
     re: new RegExp(`^stores/${UUID}/profile/(?:avatar|banner)\\.${IMG}$`),
     policy: "versioned",
   },
@@ -32,7 +36,7 @@ const RULES: { re: RegExp; policy: CachePolicy }[] = [
   },
   {
     re: new RegExp(
-      `^stores/${UUID}/options/${UUID}/(?:photo|spread)\\.${IMG}$`,
+      `^stores/${UUID}/options/${UUID}/(?:photo|spread|pattern)\\.${IMG}$`,
     ),
     policy: "versioned",
   },

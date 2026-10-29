@@ -1,6 +1,8 @@
 // Tipos de visualização da loja pública (serializáveis: atravessam servidor → cliente e vão ao localStorage).
+
 import type { OptionGroupKind, WireSpec } from "@capaki/db/schema";
 import type { BackCover, PrintSpec, TextBox } from "@capaki/print-engine";
+import type { InteriorLayout } from "@/lib/interior-layouts";
 import type { FontOption, ImageRef } from "../../components/editor/contract";
 import type { CartItem } from "../orders/contract";
 
@@ -47,7 +49,14 @@ export interface OptionView {
   /** Grupo `wire`: desenho do arame no 3D. */
   wire: WireSpec | null;
   backCover: BackCover | null;
+  /** Miolo: imagem do miolo aberto (3D). */
   spreadImageUrl: string | null;
+  /** Miolo: categoria (1 dia por página...). */
+  interiorLayout: InteriorLayout | null;
+  /** Envelope estampado: arte da frente do bolso (3D). */
+  patternImageUrl: string | null;
+  /** Envelope: tema das capas com que combina (null = todos). */
+  themeId: string | null;
 }
 
 export interface OptionGroupView {
@@ -69,6 +78,8 @@ export interface CustomizeData {
     id: string;
     name: string;
     artId: string;
+    /** Temas da capa (o envelope do mesmo tema vem marcado). */
+    themeIds: string[];
     textLayout: TextBox[];
     adjustBySize: Record<
       string,

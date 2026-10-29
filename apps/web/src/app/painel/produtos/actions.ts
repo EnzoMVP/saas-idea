@@ -11,6 +11,7 @@ import { requireSeller } from "@/lib/auth/session";
 import { syncDesigns } from "@/lib/catalog/designs";
 import { type ActionResult, fail } from "@/lib/panel/action-result";
 import {
+  type BuiltOption,
   buildProductFromMaterials,
   productFromMaterialsSchema,
 } from "@/lib/panel/materials";
@@ -33,7 +34,8 @@ import { resolveSheet } from "@/lib/panel/size-spec";
 import { isStoreImageKey } from "@/lib/panel/storage-keys";
 import { markOnboarding } from "@/lib/panel/store-data";
 
-const { products, productSizes, optionGroups, options, coverArts } = schema;
+const { products, productSizes, optionGroups, options, coverArts, themes } =
+  schema;
 
 function refresh(productId?: string) {
   revalidatePath("/painel", "layout");
@@ -116,14 +118,26 @@ async function resolveBackCover(
   };
 }
 
+/** O tema escolhido para o envelope tem que ser desta loja (RLS: só enxerga os dela). */
+async function ownTheme(tx: Tx, themeId: string | null | undefined) {
+  if (!themeId) return true;
+  const [row] = await tx
+    .select({ id: themes.id })
+    .from(themes)
+    .where(eq(themes.id, themeId));
+  return !!row;
+}
+
 async function insertOption(
   tx: Tx,
   storeId: string,
   group: { id: string; kind: GroupInput["kind"] },
-  input: OptionInput,
+  input: BuiltOption,
   position: number,
 ): Promise<ActionResult<{ optionId: string }>> {
   if (hasColor(group.kind) && !input.colorHex) return fail("Escolha a cor.");
+  if (group.kind === "envelope" && !(await ownTheme(tx, input.themeId)))
+    return fail("Tema não encontrado.");
   let backCover: BackCover | null = null;
   if (group.kind === "back_cover") {
     const resolved = await resolveBackCover(
@@ -142,6 +156,14 @@ async function insertOption(
       colorHex: hasColor(group.kind) ? (input.colorHex ?? null) : null,
       wire: group.kind === "wire" ? (input.wire ?? null) : null,
       backCover,
+      // Imagens vindas dos materiais (chaves já gravadas no servidor, nunca do navegador).
+      spreadImageKey:
+        group.kind === "interior" ? (input.spreadImageKey ?? null) : null,
+      patternImageKey:
+        group.kind === "envelope" ? (input.patternImageKey ?? null) : null,
+      interiorLayout:
+        group.kind === "interior" ? (input.interiorLayout ?? null) : null,
+      themeId: group.kind === "envelope" ? (input.themeId ?? null) : null,
       position,
     })
     .returning({ id: options.id });
@@ -157,7 +179,7 @@ async function insertProduct(
   storeId: string,
   details: ProductDetailsInput,
   sizes: SizeInput[],
-  groups: (GroupInput & { options: OptionInput[] })[],
+  groups: (GroupInput & { options: BuiltOption[] })[],
 ): Promise<ActionResult<{ productId: string }>> {
   const [product] = await tx
     .insert(products)
@@ -462,7 +484,7 @@ async function insertGroups(
   tx: Tx,
   storeId: string,
   productId: string,
-  groups: (GroupInput & { options: OptionInput[] })[],
+  groups: (GroupInput & { options: BuiltOption[] })[],
 ): Promise<ActionResult> {
   let position = await nextPosition(
     tx,
@@ -680,6 +702,8 @@ export async function updateOption(
     if (!group) return fail("Opção não encontrada.");
     if (hasColor(group.kind) && !parsed.data.colorHex)
       return fail("Escolha a cor.");
+    if (group.kind === "envelope" && !(await ownTheme(tx, parsed.data.themeId)))
+      return fail("Tema não encontrado.");
     let backCover: BackCover | null = null;
     if (group.kind === "back_cover") {
       const resolved = await resolveBackCover(
@@ -699,6 +723,13 @@ export async function updateOption(
           ? { wire: parsed.data.wire }
           : {}),
         backCover,
+        ...(group.kind === "interior" &&
+        parsed.data.interiorLayout !== undefined
+          ? { interiorLayout: parsed.data.interiorLayout }
+          : {}),
+        ...(group.kind === "envelope" && parsed.data.themeId !== undefined
+          ? { themeId: parsed.data.themeId }
+          : {}),
       })
       .where(eq(options.id, optionId));
     return { ok: true as const, productId: group.productId };
@@ -760,7 +791,7 @@ export async function moveOption(
 
 export async function setOptionImage(
   optionId: string,
-  kind: "optionPhoto" | "optionSpread",
+  kind: "optionPhoto" | "optionSpread" | "optionPattern",
   key: string | null,
 ): Promise<ActionResult> {
   const { store } = await requireSeller();
@@ -769,7 +800,13 @@ export async function setOptionImage(
   const productId = await withStore(store.id, async (tx) => {
     const [opt] = await tx
       .update(options)
-      .set(kind === "optionPhoto" ? { photoKey: key } : { spreadImageKey: key })
+      .set(
+        kind === "optionPhoto"
+          ? { photoKey: key }
+          : kind === "optionSpread"
+            ? { spreadImageKey: key }
+            : { patternImageKey: key },
+      )
       .where(eq(options.id, optionId))
       .returning({ groupId: options.groupId });
     if (!opt) return null;

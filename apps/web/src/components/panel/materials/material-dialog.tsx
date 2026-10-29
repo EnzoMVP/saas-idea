@@ -16,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   COMMON_COLORS,
-  COMMON_INTERIORS,
   COVER_TYPE_HINTS,
   COVER_TYPE_NAMES,
   formatSizeCm,
@@ -31,14 +30,22 @@ import {
 import { COVER_TYPES } from "@/lib/panel/size-spec";
 import { ColorPicker } from "./color-picker";
 import {
+  type EnvelopeDraft,
+  EnvelopeFields,
+  envelopeDraftFrom,
+  envelopeDraftToInput,
+  type InteriorDraft,
+  InteriorFields,
+  interiorDraftFrom,
+  interiorDraftToInput,
+  type Theme,
+} from "./media-fields";
+import {
   type WireDraft,
   WireFields,
   wireDraftFrom,
   wireDraftToInput,
 } from "./wire-fields";
-
-const same = (a: string, b: string) =>
-  a.trim().toLowerCase() === b.trim().toLowerCase();
 
 function Pick({
   selected,
@@ -176,10 +183,12 @@ function customSizeInput(
 export function AddMaterialDialog({
   kind,
   existing,
+  themes,
   open,
   onOpenChange,
 }: {
   kind: MaterialKind;
+  themes: Theme[];
   /** Materiais já cadastrados desta seção (sugestões repetidas ficam marcadas como "já tem"). */
   existing: Material[];
   open: boolean;
@@ -199,6 +208,12 @@ export function AddMaterialDialog({
   const [name, setName] = useState(section.defaultName ?? "");
   const [colors, setColors] = useState<MaterialColor[]>([]);
   const [wire, setWire] = useState<WireDraft>(() => wireDraftFrom(null));
+  const [interior, setInterior] = useState<InteriorDraft>(() =>
+    interiorDraftFrom(null),
+  );
+  const [envelope, setEnvelope] = useState<EnvelopeDraft>(() =>
+    envelopeDraftFrom(null, section.defaultName ?? ""),
+  );
 
   function reset() {
     setError(null);
@@ -207,6 +222,8 @@ export function AddMaterialDialog({
     setName(section.defaultName ?? "");
     setColors([]);
     setWire(wireDraftFrom(null));
+    setInterior(interiorDraftFrom(null));
+    setEnvelope(envelopeDraftFrom(null, section.defaultName ?? ""));
   }
 
   function inputs(): MaterialInput[] | string {
@@ -243,13 +260,12 @@ export function AddMaterialDialog({
       return list.length ? list : "Escolha pelo menos um tipo de capa.";
     }
     if (kind === "interior") {
-      const names = [
-        ...picked,
-        ...(custom.on && custom.name.trim() ? [custom.name.trim()] : []),
-      ];
-      return names.length
-        ? names.map((n): MaterialInput => ({ kind: "interior", name: n }))
-        : "Escolha pelo menos um miolo.";
+      const one = interiorDraftToInput(interior);
+      return typeof one === "string" ? one : [one];
+    }
+    if (kind === "envelope") {
+      const one = envelopeDraftToInput(envelope);
+      return typeof one === "string" ? one : [one];
     }
     if (!name.trim()) return "Dê um nome ao material.";
     if (colors.length === 0) return "Escolha pelo menos uma cor.";
@@ -289,11 +305,11 @@ export function AddMaterialDialog({
       }}
       title={section.addLabel}
       description={
-        kind === "size" || kind === "cover_type" || kind === "interior"
+        kind === "size" || kind === "cover_type"
           ? "Pode escolher vários de uma vez."
           : undefined
       }
-      wide={isColoredKind(kind)}
+      wide={isColoredKind(kind) || kind === "interior"}
       footer={
         <>
           <Button
@@ -383,41 +399,23 @@ export function AddMaterialDialog({
         ) : null}
 
         {kind === "interior" ? (
-          <>
-            <ul className="grid grid-cols-2 gap-2">
-              {COMMON_INTERIORS.map((interior) => {
-                const already = has((m) => same(m.name, interior));
-                return (
-                  <li key={interior}>
-                    <Pick
-                      selected={picked.includes(interior)}
-                      disabled={already}
-                      onClick={() => setPicked(toggle(picked, interior))}
-                    >
-                      <span className="block font-semibold">{interior}</span>
-                      {already ? (
-                        <span className="block text-xs text-muted-foreground">
-                          Você já tem
-                        </span>
-                      ) : null}
-                    </Pick>
-                  </li>
-                );
-              })}
-            </ul>
-            <TextField
-              label="Outro miolo"
-              placeholder={section.namePlaceholder}
-              value={custom.name}
-              maxLength={60}
-              onChange={(e) =>
-                setCustom({ ...custom, on: true, name: e.target.value })
-              }
-            />
-          </>
+          <InteriorFields
+            value={interior}
+            onChange={setInterior}
+            suggestNames
+          />
         ) : null}
 
-        {isColoredKind(kind) ? (
+        {kind === "envelope" ? (
+          <EnvelopeFields
+            value={envelope}
+            onChange={setEnvelope}
+            themes={themes}
+            placeholder={section.namePlaceholder}
+          />
+        ) : null}
+
+        {isColoredKind(kind) && kind !== "envelope" ? (
           <>
             <TextField
               label="Nome"
@@ -453,9 +451,11 @@ function sizeText(
 
 export function EditMaterialDialog({
   material,
+  themes,
   onOpenChange,
 }: {
   material: Material;
+  themes: Theme[];
   onOpenChange: (open: boolean) => void;
 }) {
   const { run, pending } = useRun();
@@ -471,9 +471,17 @@ export function EditMaterialDialog({
   const [wire, setWire] = useState<WireDraft>(() =>
     wireDraftFrom(material.wire),
   );
+  const [interior, setInterior] = useState<InteriorDraft>(() =>
+    interiorDraftFrom(material),
+  );
+  const [envelope, setEnvelope] = useState<EnvelopeDraft>(() =>
+    envelopeDraftFrom(material, material.name),
+  );
   const { kind } = material;
 
   function input(): MaterialInput | string {
+    if (kind === "interior") return interiorDraftToInput(interior);
+    if (kind === "envelope") return envelopeDraftToInput(envelope);
     if (kind === "size") {
       const one = customSizeInput(name, width, height);
       if (typeof one === "string" || one.kind !== "size") return one;
@@ -492,7 +500,6 @@ export function EditMaterialDialog({
     }
     if (!name.trim()) return "Dê um nome.";
     if (kind === "cover_type") return { kind, name: name.trim(), coverType };
-    if (kind === "interior") return { kind, name: name.trim() };
     if (colors.length === 0) return "Escolha pelo menos uma cor.";
     if (kind === "wire") {
       const measures = wireDraftToInput(wire);
@@ -528,7 +535,7 @@ export function EditMaterialDialog({
       onOpenChange={onOpenChange}
       title={`Editar ${material.name}`}
       description="Produtos que você já criou não mudam."
-      wide={isColoredKind(kind)}
+      wide={isColoredKind(kind) || kind === "interior"}
       footer={
         <>
           <Button
@@ -562,6 +569,15 @@ export function EditMaterialDialog({
               if (patch.height !== undefined) setHeight(patch.height);
             }}
           />
+        ) : kind === "interior" ? (
+          <InteriorFields value={interior} onChange={setInterior} />
+        ) : kind === "envelope" ? (
+          <EnvelopeFields
+            value={envelope}
+            onChange={setEnvelope}
+            themes={themes}
+            placeholder={material.name}
+          />
         ) : (
           <TextField
             label="Nome"
@@ -592,7 +608,7 @@ export function EditMaterialDialog({
         {kind === "wire" ? (
           <WireFields value={wire} onChange={setWire} />
         ) : null}
-        {isColoredKind(kind) ? (
+        {isColoredKind(kind) && kind !== "envelope" ? (
           <ColorPicker
             common={COMMON_COLORS[kind]}
             value={colors}

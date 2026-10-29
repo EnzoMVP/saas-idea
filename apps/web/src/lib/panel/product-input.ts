@@ -6,6 +6,7 @@ import type {
   WireSpec,
 } from "@capaki/db/schema";
 import { z } from "zod";
+import { INTERIOR_LAYOUTS } from "../interior-layouts";
 import { printSpecSchema } from "./size-spec";
 
 /** Mesma lista de `products.kind` (cópia leve para não levar o schema ao navegador). */
@@ -103,6 +104,10 @@ export const optionInputSchema = z.object({
   colorHex: hex.nullable().optional(),
   wire: wireSpecSchema.nullable().optional(),
   backCover: backCoverInputSchema.nullable().optional(),
+  /** Miolo: categoria (1 dia por página...). */
+  interiorLayout: z.enum(INTERIOR_LAYOUTS).nullable().optional(),
+  /** Envelope: tema das capas com que combina (null = todos). */
+  themeId: z.uuid().nullable().optional(),
 });
 export type OptionInput = z.infer<typeof optionInputSchema>;
 

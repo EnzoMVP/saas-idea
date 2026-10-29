@@ -250,6 +250,8 @@ export function useSpreadTextures(
     let made: { left: THREE.CanvasTexture; right: THREE.CanvasTexture } | null =
       null;
     const build = (spread: CanvasImageSource, w: number, h: number) => {
+      // Imagem em pé (uma página só): a mesma página dos dois lados.
+      const single = w < h * 1.1;
       const half = (side: 0 | 1) => {
         const pxPerMm = maxPx / Math.max(dims.P, dims.L);
         const page = newCanvas(dims.P * pxPerMm, dims.L * pxPerMm);
@@ -260,9 +262,9 @@ export function useSpreadTextures(
         const sctx = src.getContext("2d");
         sctx?.drawImage(
           spread,
-          (side * w) / 2,
+          single ? 0 : (side * w) / 2,
           0,
-          w / 2,
+          single ? w : w / 2,
           h,
           0,
           0,
@@ -457,4 +459,42 @@ export function layerTexture(
   const draw =
     kind === "envelope" ? drawEnvelope : drawCalendar(calendarYear(new Date()));
   return makeTexture(pageCanvas(dims, topBinding, maxPx, draw));
+}
+
+/**
+ * Arte do envelope estampado (frente do bolso). Com arame em cima o livro inteiro gira -90°, então a
+ * textura gira junto ao contrário para a arte continuar de pé.
+ */
+export function useEnvelopeTexture(
+  url: string | null | undefined,
+  topBinding: boolean,
+  onUpdate: () => void,
+): THREE.Texture | null {
+  const [texture, setTexture] = useState<THREE.Texture | null>(null);
+  useEffect(() => {
+    if (!url) {
+      setTexture(null);
+      return;
+    }
+    let cancelled = false;
+    let made: THREE.Texture | null = null;
+    loadImage(url)
+      .then((img) => {
+        if (cancelled) return;
+        made = new THREE.Texture(img);
+        made.colorSpace = THREE.SRGBColorSpace;
+        made.anisotropy = 4;
+        made.center.set(0.5, 0.5);
+        made.rotation = topBinding ? Math.PI / 2 : 0;
+        made.needsUpdate = true;
+        setTexture(made);
+        onUpdate();
+      })
+      .catch(() => !cancelled && setTexture(null));
+    return () => {
+      cancelled = true;
+      made?.dispose();
+    };
+  }, [url, topBinding, onUpdate]);
+  return texture;
 }

@@ -324,6 +324,9 @@ async function toGroupViews(
             wire: o.wire,
             backCover: o.backCover,
             spreadImageUrl: mediaUrl(o.spreadImageKey),
+            interiorLayout: o.interiorLayout,
+            patternImageUrl: mediaUrl(o.patternImageKey),
+            themeId: o.themeId,
           })),
       ),
     })),
@@ -411,7 +414,15 @@ export async function getCustomizeData(
       if (!row) return null;
       design = row;
     }
-    return { product, sizes, groups, opts, design };
+    const themeIds = design
+      ? (
+          await tx
+            .select({ id: schema.coverArtThemes.themeId })
+            .from(schema.coverArtThemes)
+            .where(eq(schema.coverArtThemes.coverArtId, design.art.id))
+        ).map((r) => r.id)
+      : [];
+    return { product, sizes, groups, opts, design, themeIds };
   });
   if (!data) return null;
 
@@ -440,6 +451,7 @@ export async function getCustomizeData(
             id: d.d.id,
             name: prettyArtName(d.art.fileName),
             artId: d.art.id,
+            themeIds: data.themeIds,
             textLayout: d.d.textLayout ?? data.product.defaultTextLayout,
             adjustBySize: d.d.adjustBySize,
           }

@@ -9,6 +9,7 @@ import type {
 } from "@capaki/db/schema";
 import { type CoverType, DEFAULT_SPEC } from "@capaki/print-engine";
 import { z } from "zod";
+import { INTERIOR_LAYOUTS, type InteriorLayout } from "../interior-layouts";
 import {
   type GroupInput,
   type OptionInput,
@@ -51,6 +52,18 @@ export interface Material {
   size: MaterialSize | null;
   wire: MaterialWire | null;
   coverType: CoverType | null;
+  /** Miolo aberto ou arte do envelope estampado (aparece no 3D). */
+  imageKey: string | null;
+  imageUrl: string | null;
+  /** Só miolo. */
+  interiorLayout: InteriorLayout | null;
+  /** Só envelope: tema das capas com que combina (null = todos). */
+  themeId: string | null;
+}
+
+/** Envelope estampado: tem a arte em vez de cores. */
+export function isPrintedEnvelope(material: Material): boolean {
+  return material.kind === "envelope" && material.imageKey !== null;
 }
 
 // ── Arame ──────────────────────────────────────────────────────────────────────
@@ -147,7 +160,8 @@ export const MATERIAL_SECTIONS: MaterialSection[] = [
   {
     kind: "envelope",
     title: "Meus envelopes canguru",
-    description: "O bolsinho colado na contracapa, com as cores que você tem.",
+    description:
+      "O bolsinho dentro da capa: liso nas cores que você tem ou estampado com a sua arte. Aparece no 3D.",
     addLabel: "Adicionar envelope",
     defaultName: "Envelope canguru",
     namePlaceholder: "Ex.: Envelope canguru",
@@ -171,9 +185,10 @@ export const MATERIAL_SECTIONS: MaterialSection[] = [
   {
     kind: "interior",
     title: "Meus miolos",
-    description: "Tipos de páginas de dentro que você oferece.",
+    description:
+      "Suba a imagem do seu miolo aberto e diga a categoria (1 dia por página, semanal...). Aparece no 3D.",
     addLabel: "Adicionar miolo",
-    namePlaceholder: "Ex.: Pautado",
+    namePlaceholder: "Ex.: Datado floral",
   },
 ];
 
@@ -319,12 +334,37 @@ export const materialInputSchema = z.discriminatedUnion("kind", [
         .max(40, "A área do arame pode ter no máximo 40 mm."),
     }),
   }),
+  z
+    .object({
+      kind: z.literal("envelope"),
+      name,
+      // Liso: cores. Estampado: a arte (imageKey), sem cores.
+      colors: z.array(materialColorSchema).max(30),
+      imageKey: z.string().max(300).nullable(),
+      themeId: z.uuid().nullable(),
+    })
+    .refine((v) => v.imageKey !== null || v.colors.length > 0, {
+      message: "Escolha pelo menos uma cor ou envie a arte do envelope.",
+    })
+    .refine(
+      (v) =>
+        new Set(v.colors.map((c) => c.name.toLowerCase())).size ===
+        v.colors.length,
+      "Há duas cores com o mesmo nome.",
+    ),
   z.object({
-    kind: z.enum(["envelope", "bookmark", "elastic"]),
+    kind: z.enum(["bookmark", "elastic"]),
     name,
     colors: colorsSchema,
   }),
-  z.object({ kind: z.literal("interior"), name }),
+  z.object({
+    kind: z.literal("interior"),
+    name,
+    interiorLayout: z.enum(INTERIOR_LAYOUTS, {
+      error: "Escolha a categoria do miolo.",
+    }),
+    imageKey: z.string().max(300).nullable(),
+  }),
 ]);
 export type MaterialInput = z.infer<typeof materialInputSchema>;
 
@@ -360,10 +400,19 @@ export const productFromMaterialsSchema = z.object({
     )
     .max(10),
   interiorIds: z.array(z.uuid()).max(30),
+  /** Envelopes estampados escolhidos (cada um vira uma opção do grupo de envelope). */
+  printedEnvelopeIds: z.array(z.uuid()).max(30).default([]),
 });
-export type ProductFromMaterials = z.infer<typeof productFromMaterialsSchema>;
+export type ProductFromMaterials = z.input<typeof productFromMaterialsSchema>;
 
-export type BuiltGroup = GroupInput & { options: OptionInput[] };
+/** Opção montada a partir de um material: além do que a vendedora digita, leva imagem, categoria e tema. */
+export type BuiltOption = OptionInput & {
+  spreadImageKey?: string | null;
+  patternImageKey?: string | null;
+  interiorLayout?: InteriorLayout | null;
+  themeId?: string | null;
+};
+export type BuiltGroup = GroupInput & { options: BuiltOption[] };
 
 /** Ordem dos grupos criados a partir dos materiais (a cliente vê nesta ordem). */
 const GROUP_ORDER: MaterialKind[] = [
@@ -435,10 +484,26 @@ export function buildProductFromMaterials(
   }
 
   const groups: (BuiltGroup & { order: number })[] = [];
+  // Envelopes (lisos e estampados) viram um grupo só: a cliente escolhe um envelope.
+  const envelopeOptions: BuiltOption[] = [];
+  let envelopeName: string | null = null;
   for (const pick of selection.colored) {
     const material = byId.get(pick.materialId);
     if (!material || !isColoredKind(material.kind))
       return { ok: false, error: "Material não encontrado." };
+    if (material.kind === "envelope") {
+      const wanted = new Set(pick.colors);
+      const colors = material.colors.filter((c) => wanted.has(c.name));
+      if (colors.length === 0) continue;
+      envelopeName ??= material.name;
+      for (const c of colors)
+        envelopeOptions.push({
+          name: c.name,
+          colorHex: c.hex,
+          themeId: material.themeId,
+        });
+      continue;
+    }
     const wanted = new Set(pick.colors);
     const colors = material.colors.filter((c) => wanted.has(c.name));
     if (colors.length === 0) continue;
@@ -461,12 +526,36 @@ export function buildProductFromMaterials(
     });
   }
 
-  const interiors: OptionInput[] = [];
+  for (const id of new Set(selection.printedEnvelopeIds ?? [])) {
+    const material = byId.get(id);
+    if (!material || !isPrintedEnvelope(material))
+      return { ok: false, error: "Envelope não encontrado." };
+    envelopeOptions.push({
+      name: material.name,
+      // A cor fica para as bordas do bolso no 3D; a arte vai na frente.
+      colorHex: material.colors[0]?.hex ?? "#f7f7f7",
+      patternImageKey: material.imageKey,
+      themeId: material.themeId,
+    });
+  }
+  if (envelopeOptions.length > 0)
+    groups.push({
+      name: envelopeName ?? "Envelope canguru",
+      kind: "envelope",
+      options: envelopeOptions,
+      order: GROUP_ORDER.indexOf("envelope"),
+    });
+
+  const interiors: BuiltOption[] = [];
   for (const id of new Set(selection.interiorIds)) {
     const material = byId.get(id);
     if (material?.kind !== "interior")
       return { ok: false, error: "Miolo não encontrado." };
-    interiors.push({ name: material.name });
+    interiors.push({
+      name: material.name,
+      spreadImageKey: material.imageKey,
+      interiorLayout: material.interiorLayout,
+    });
   }
   if (interiors.length > 0)
     groups.push({

@@ -61,25 +61,54 @@ export function adaptTextBoxes(
   }));
 }
 
-/** groupId → optionId padrão (o da vendedora; senão a primeira opção ativa). */
+/**
+ * groupId → optionId padrão (o da vendedora; senão a primeira opção ativa). Com os temas da capa,
+ * o envelope que combina com ela vem marcado.
+ */
 export function defaultOptionIds(
   groups: readonly OptionGroupView[],
+  themeIds: readonly string[] = [],
 ): Record<string, string> {
   const out: Record<string, string> = {};
   for (const g of groups) {
+    const themed =
+      g.kind === "envelope"
+        ? g.options.find((o) => o.themeId && themeIds.includes(o.themeId))
+        : undefined;
     const def =
-      g.options.find((o) => o.id === g.defaultOptionId) ?? g.options[0];
+      themed ??
+      g.options.find((o) => o.id === g.defaultOptionId) ??
+      g.options[0];
     if (def) out[g.id] = def.id;
   }
   return out;
+}
+
+/** Envelopes que combinam com a capa primeiro (a ordem da vendedora vale dentro de cada parte). */
+export function optionsInDisplayOrder(
+  group: OptionGroupView,
+  themeIds: readonly string[] = [],
+): { option: OptionView; matchesCover: boolean }[] {
+  const tagged = group.options.map((option) => ({
+    option,
+    matchesCover:
+      group.kind === "envelope" &&
+      !!option.themeId &&
+      themeIds.includes(option.themeId),
+  }));
+  return [
+    ...tagged.filter((t) => t.matchesCover),
+    ...tagged.filter((t) => !t.matchesCover),
+  ];
 }
 
 /** Mantém escolhas válidas e completa as que faltam com o padrão. */
 export function reconcileOptionIds(
   groups: readonly OptionGroupView[],
   chosen: Record<string, string>,
+  themeIds: readonly string[] = [],
 ): Record<string, string> {
-  const defaults = defaultOptionIds(groups);
+  const defaults = defaultOptionIds(groups, themeIds);
   const out: Record<string, string> = {};
   for (const g of groups) {
     const c = chosen[g.id];
@@ -137,6 +166,8 @@ export function accessoriesFor(
     selectedOption(groups, optionIds, kind)?.colorHex ?? null;
   return {
     envelopeHex: color("envelope"),
+    envelopeImageUrl:
+      selectedOption(groups, optionIds, "envelope")?.patternImageUrl ?? null,
     bookmarkHex: color("bookmark"),
     elasticHex: color("elastic"),
   };

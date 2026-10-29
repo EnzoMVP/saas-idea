@@ -16,13 +16,24 @@ import { ImageUpload } from "@/components/panel/image-upload";
 import { PanelDialog } from "@/components/panel/panel-dialog";
 import { Button } from "@/components/ui/button";
 import {
+  INTERIOR_LAYOUT_LABELS,
+  INTERIOR_LAYOUTS,
+  type InteriorLayout,
+} from "@/lib/interior-layouts";
+import {
   GROUP_KIND_HINTS,
   GROUP_KIND_LABELS,
 } from "@/lib/panel/option-suggestions";
 import type { BackCoverInput } from "@/lib/panel/product-input";
 import { hasColor } from "@/lib/panel/product-input";
 import { ColorInput } from "./color-input";
-import type { BackArt, EditorGroup, EditorOption, GroupKind } from "./types";
+import type {
+  BackArt,
+  EditorGroup,
+  EditorOption,
+  EditorTheme,
+  GroupKind,
+} from "./types";
 import { useRun } from "./use-run";
 
 const GROUP_KINDS: GroupKind[] = [
@@ -139,10 +150,36 @@ function initialBack(option: EditorOption | null): {
   };
 }
 
+function ChoiceChip({
+  on,
+  onClick,
+  children,
+}: {
+  on: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn(
+        "min-h-10 rounded-full border bg-background px-3 text-sm transition hover:border-primary/50",
+        on &&
+          "border-primary bg-primary/5 font-semibold ring-2 ring-primary/30",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function OptionDialog({
   group,
   option,
   backArts,
+  themes,
   open,
   onOpenChange,
 }: {
@@ -150,12 +187,19 @@ export function OptionDialog({
   /** null = nova opção. */
   option: EditorOption | null;
   backArts: BackArt[];
+  themes: EditorTheme[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const [name, setName] = useState(option?.name ?? "");
   const [colorHex, setColorHex] = useState(option?.colorHex ?? "#c0c0c0");
   const [back, setBack] = useState(() => initialBack(option));
+  const [layout, setLayout] = useState<InteriorLayout | null>(
+    option?.interiorLayout ?? null,
+  );
+  const [themeId, setThemeId] = useState<string | null>(
+    option?.themeId ?? null,
+  );
   const { run, pending } = useRun();
 
   function backInput(): BackCoverInput | null {
@@ -171,6 +215,8 @@ export function OptionDialog({
       name,
       colorHex: hasColor(group.kind) ? colorHex : null,
       backCover: backInput(),
+      interiorLayout: group.kind === "interior" ? layout : null,
+      themeId: group.kind === "envelope" ? themeId : null,
     };
     const result = await run(
       () =>
@@ -234,6 +280,52 @@ export function OptionDialog({
             <p className="text-sm font-semibold">Cor (para a prévia 3D)</p>
             <ColorInput label="Cor" value={colorHex} onChange={setColorHex} />
           </div>
+        ) : null}
+
+        {group.kind === "interior" ? (
+          <fieldset className="grid gap-2">
+            <legend className="mb-2 text-sm font-semibold">Categoria</legend>
+            <div className="flex flex-wrap gap-2">
+              {INTERIOR_LAYOUTS.map((l) => (
+                <ChoiceChip
+                  key={l}
+                  on={layout === l}
+                  onClick={() => setLayout(l)}
+                >
+                  {INTERIOR_LAYOUT_LABELS[l]}
+                </ChoiceChip>
+              ))}
+            </div>
+          </fieldset>
+        ) : null}
+
+        {group.kind === "envelope" ? (
+          <fieldset className="grid gap-2">
+            <legend className="mb-1 text-sm font-semibold">
+              Combina com qual tema?
+            </legend>
+            <p className="text-xs text-muted-foreground">
+              Na loja, ele aparece primeiro (e já vem marcado) para quem escolhe
+              uma capa desse tema.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <ChoiceChip
+                on={themeId === null}
+                onClick={() => setThemeId(null)}
+              >
+                Todos os temas
+              </ChoiceChip>
+              {themes.map((t) => (
+                <ChoiceChip
+                  key={t.id}
+                  on={themeId === t.id}
+                  onClick={() => setThemeId(t.id)}
+                >
+                  {t.name}
+                </ChoiceChip>
+              ))}
+            </div>
+          </fieldset>
         ) : null}
 
         {group.kind === "back_cover" ? (
@@ -321,15 +413,16 @@ export function OptionDialog({
             {group.kind === "interior" ? (
               <div className="grid gap-2">
                 <p className="text-sm font-semibold">
-                  Página aberta (para o 3D)
+                  Imagem do miolo (aparece no 3D)
                 </p>
                 <p className="-mt-1 text-xs text-muted-foreground">
-                  Foto ou imagem das duas páginas abertas do miolo. Sem ela, o
-                  3D mostra páginas pautadas genéricas.
+                  Foto ou arte do miolo aberto: as duas páginas lado a lado, ou
+                  uma página só (repetimos dos dois lados). Sem ela, o 3D mostra
+                  páginas pautadas.
                 </p>
                 <ImageUpload
                   target={{ kind: "optionSpread", optionId: option.id }}
-                  maxSide={1600}
+                  maxSide={2048}
                   shape="banner"
                   previewUrl={option.spreadUrl}
                   label="Escolher imagem"
@@ -344,6 +437,34 @@ export function OptionDialog({
                   }}
                   onRemove={async () => {
                     await setOptionImage(option.id, "optionSpread", null);
+                  }}
+                />
+              </div>
+            ) : null}
+            {group.kind === "envelope" ? (
+              <div className="grid gap-2">
+                <p className="text-sm font-semibold">
+                  Arte do envelope estampado (aparece no 3D)
+                </p>
+                <p className="-mt-1 text-xs text-muted-foreground">
+                  A frente do bolso, de pé. Sem arte, o 3D mostra o envelope na
+                  cor escolhida.
+                </p>
+                <ImageUpload
+                  target={{ kind: "optionPattern", optionId: option.id }}
+                  maxSide={1600}
+                  previewUrl={option.patternUrl}
+                  label="Enviar arte"
+                  onUploaded={async (key) => {
+                    const r = await setOptionImage(
+                      option.id,
+                      "optionPattern",
+                      key,
+                    );
+                    if (!r.ok) throw new Error(r.error);
+                  }}
+                  onRemove={async () => {
+                    await setOptionImage(option.id, "optionPattern", null);
                   }}
                 />
               </div>
@@ -369,7 +490,12 @@ export function OptionDialog({
         ) : (
           <p className="text-xs text-muted-foreground">
             Depois de salvar, você pode colocar uma foto
-            {group.kind === "interior" ? " e a imagem da página aberta" : ""}.
+            {group.kind === "interior"
+              ? " e a imagem do miolo"
+              : group.kind === "envelope"
+                ? " e a arte do envelope"
+                : ""}
+            .
           </p>
         )}
       </div>
