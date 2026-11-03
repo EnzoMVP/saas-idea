@@ -1383,3 +1383,115 @@
   border-radius: 50%;
   box-shadow: inset 0 0 0 0.2cqw oklch(0.3 0.03 15 / 0.2);
 }
+
+/* ---------- Pacotes: realce e entrada dos cartões ----------
+   Realce no hover (só com ponteiro que paira, para não "grudar" no celular), no toque (:active) e
+   no teclado (:focus-within): nada depende só de hover. O Popular parte da folha em destaque e
+   sobe mais que os outros. Com movimento reduzido, cor e sombra trocam sem transição nem
+   deslocamento, e os cartões já aparecem prontos (PricingCard não arma a entrada). */
+
+.price-card {
+  --lift: -4px;
+  box-shadow: 0 1px 0 oklch(0.3 0.05 15 / 0.04);
+}
+
+.price-card[data-highlighted] {
+  --lift: -8px;
+  box-shadow:
+    0 0 0 2px var(--primary),
+    0 40px 80px -30px oklch(0.3 0.08 15 / 0.7);
+}
+
+.price-card:not([data-highlighted]):is(:active, :focus-within) {
+  border-color: color-mix(in oklch, var(--primary) 45%, var(--border));
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--primary) 25%, transparent),
+    0 30px 60px -36px oklch(0.3 0.06 15 / 0.55);
+}
+
+.price-card[data-highlighted]:is(:active, :focus-within) {
+  box-shadow:
+    0 0 0 3px var(--primary),
+    0 0 0 9px color-mix(in oklch, var(--primary) 18%, transparent),
+    0 56px 100px -30px oklch(0.3 0.08 15 / 0.85);
+}
+
+.price-card:not([data-highlighted]):is(:active, :focus-within) .price-cta {
+  border-color: var(--primary);
+  background-color: var(--card);
+  color: var(--rose-deep);
+}
+
+.price-card[data-highlighted]:is(:active, :focus-within) .price-cta {
+  box-shadow: 0 10px 30px -6px var(--primary);
+}
+
+@media (hover: hover) {
+  .price-card:not([data-highlighted]):hover {
+    border-color: color-mix(in oklch, var(--primary) 45%, var(--border));
+    box-shadow:
+      0 0 0 1px color-mix(in oklch, var(--primary) 25%, transparent),
+      0 30px 60px -36px oklch(0.3 0.06 15 / 0.55);
+  }
+
+  .price-card[data-highlighted]:hover {
+    box-shadow:
+      0 0 0 3px var(--primary),
+      0 0 0 9px color-mix(in oklch, var(--primary) 18%, transparent),
+      0 56px 100px -30px oklch(0.3 0.08 15 / 0.85);
+  }
+
+  .price-card:not([data-highlighted]):hover .price-cta {
+    border-color: var(--primary);
+    background-color: var(--card);
+    color: var(--rose-deep);
+  }
+
+  .price-card[data-highlighted]:hover .price-cta {
+    box-shadow: 0 10px 30px -6px var(--primary);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .price-card {
+    transition:
+      border-color 200ms ease-out,
+      box-shadow 300ms ease-out,
+      transform 350ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 600ms ease-out var(--reveal-delay, 0ms),
+      translate 800ms cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+  }
+
+  .price-card[data-reveal="pending"] {
+    opacity: 0;
+    translate: 0 2.5rem;
+  }
+
+  .price-card .price-cta,
+  .price-card .price-cta svg {
+    transition:
+      border-color 200ms ease-out,
+      background-color 200ms ease-out,
+      color 200ms ease-out,
+      box-shadow 300ms ease-out,
+      translate 200ms ease-out;
+  }
+
+  .price-card:is(:active, :focus-within) {
+    transform: translateY(var(--lift));
+  }
+
+  .price-card:is(:active, :focus-within) .price-cta svg {
+    translate: 3px 0;
+  }
+
+  @media (hover: hover) {
+    .price-card:hover {
+      transform: translateY(var(--lift));
+    }
+
+    .price-card:hover .price-cta svg {
+      translate: 3px 0;
+    }
+  }
+}
