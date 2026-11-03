@@ -246,7 +246,7 @@ envio ──► aguardando_creditos ──(recarga, FIFO)──► aguardando_ap
 | Pacote     | Créditos | Preço     | Por produto | Economia |
 | ---------- | -------- | --------- | ----------- | -------- |
 | Inicial    | 30       | R$ 89,90  | R$ 3,00     | —        |
-| Popular ⭐ | 100      | R$ 199,00 | R$ 1,99     | 34%      |
+| Popular ⭐ | 80       | R$ 159,90 | R$ 2,00     | 33%      |
 | Escala     | 400      | R$ 599,00 | R$ 1,50     | 50%      |
 
 - Economia = desconto no preço por produto em relação ao Inicial, arredondado (`packDiscountPercent`).

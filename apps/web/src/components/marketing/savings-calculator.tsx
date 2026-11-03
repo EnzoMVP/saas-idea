@@ -12,7 +12,7 @@ import { SIGNUP_HREF } from "./site";
 
 const MIN_PRODUCTS = 10;
 const MAX_PRODUCTS = 500;
-const DEFAULT_PRODUCTS = 100;
+const DEFAULT_PRODUCTS = 80;
 const DEFAULT_MINUTES = 20;
 const MAX_MINUTES = 240;
 

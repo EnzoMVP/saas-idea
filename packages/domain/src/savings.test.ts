@@ -11,12 +11,12 @@ describe("packUnitPriceCents", () => {
   it("divide o preço pelos créditos", () => {
     expect(
       packUnitPriceCents({
-        key: "p100",
+        key: "p80",
         name: "Popular",
-        credits: 100,
-        priceCents: 19900,
+        credits: 80,
+        priceCents: 15990,
       }),
-    ).toBe(199);
+    ).toBe(199.875);
     expect(
       packUnitPriceCents({
         key: "p400",
@@ -31,7 +31,7 @@ describe("packUnitPriceCents", () => {
 describe("packDiscountPercent", () => {
   it.each([
     ["p30", 0],
-    ["p100", 34],
+    ["p80", 33],
     ["p400", 50],
   ])("%s → %i%% de economia por produto", (key, percent) => {
     const pack = CREDIT_PACKS.find((p) => p.key === key);
@@ -63,9 +63,10 @@ describe("recommendPack", () => {
     [1, "p30"],
     [10, "p30"],
     [30, "p30"],
-    [31, "p100"],
-    [100, "p100"],
-    [101, "p400"],
+    [31, "p80"],
+    [80, "p80"],
+    [81, "p400"],
+    [100, "p400"],
     [400, "p400"],
     [500, "p400"],
   ])("%i produtos/mês → %s", (products, key) => {
@@ -77,7 +78,7 @@ describe("recommendPack", () => {
   });
 
   it("arredonda produtos fracionados para cima (um produto a mais precisa de crédito)", () => {
-    expect(recommendPack(30.2).key).toBe("p100");
+    expect(recommendPack(30.2).key).toBe("p80");
   });
 
   it("trata zero/negativo/NaN como zero (menor pacote)", () => {
@@ -103,12 +104,12 @@ describe("recommendPack", () => {
 });
 
 describe("estimateSavings", () => {
-  it("caso padrão da landing: 100 produtos × 20 min", () => {
+  it("100 produtos × 20 min: o Popular (80) não cobre, vai para o Escala", () => {
     const r = estimateSavings({ productsPerMonth: 100, minutesPerProduct: 20 });
     expect(r.hoursSaved).toBeCloseTo(33.3, 5);
-    expect(r.recommendedPack.key).toBe("p100");
-    expect(r.monthlyCostCents).toBe(19900);
-    expect(r.costPerHourCents).toBe(Math.round(19900 / 33.3));
+    expect(r.recommendedPack.key).toBe("p400");
+    expect(r.monthlyCostCents).toBe(14975);
+    expect(r.costPerHourCents).toBe(Math.round(14975 / 33.3));
   });
 
   it("10 produtos × 20 min: pacote de 30, custo pelo preço unitário", () => {
@@ -139,8 +140,8 @@ describe("estimateSavings", () => {
     const r = estimateSavings({ productsPerMonth: 50, minutesPerProduct: 0 });
     expect(r.hoursSaved).toBe(0);
     expect(r.costPerHourCents).toBe(0);
-    expect(r.recommendedPack.key).toBe("p100");
-    expect(r.monthlyCostCents).toBe(9950);
+    expect(r.recommendedPack.key).toBe("p80");
+    expect(r.monthlyCostCents).toBe(9994);
   });
 
   it("sem produtos o custo é zero", () => {
@@ -164,23 +165,24 @@ describe("estimateSavings", () => {
   it("arredonda produtos fracionados", () => {
     const r = estimateSavings({ productsPerMonth: 99.6, minutesPerProduct: 6 });
     expect(r.hoursSaved).toBe(10);
-    expect(r.monthlyCostCents).toBe(19900);
+    expect(r.monthlyCostCents).toBe(14975);
   });
 
-  it("80 produtos × 20 min: pacote de 100 que dura 1,25 mês", () => {
+  it("caso padrão da landing: 80 produtos × 20 min, o Popular dura 1 mês", () => {
     const r = estimateSavings({ productsPerMonth: 80, minutesPerProduct: 20 });
     expect(r.hoursSaved).toBe(26.7);
-    expect(r.recommendedPack.credits).toBe(100);
-    expect(r.monthlyCostCents).toBe(15920);
-    expect(r.costPerHourCents).toBe(596);
-    expect(r.packMonths).toBeCloseTo(1.25);
+    expect(r.recommendedPack.key).toBe("p80");
+    expect(r.monthlyCostCents).toBe(15990);
+    expect(r.costPerHourCents).toBe(599);
+    expect(r.packMonths).toBeCloseTo(1);
   });
 
   it.each([
     [10, 30],
     [30, 30],
-    [31, 100],
-    [101, 400],
+    [31, 80],
+    [80, 80],
+    [81, 400],
     [500, 400],
   ])("%i produtos/mês → pacote de %i", (products, credits) => {
     expect(

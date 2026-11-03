@@ -34,9 +34,9 @@ test.describe("landing", () => {
     await page.goto("/#calculadora");
     const hours = page.getByTestId("hours-saved");
     const pack = page.getByTestId("recommended-pack");
-    await expect(hours).toContainText("33,3");
-    await expect(pack).toHaveText("Popular: 100 créditos por R$ 199");
-    await expect(page.getByTestId("monthly-cost")).toHaveText("R$ 199,00");
+    await expect(hours).toContainText("26,7");
+    await expect(pack).toHaveText("Popular: 80 créditos por R$ 159,90");
+    await expect(page.getByTestId("monthly-cost")).toHaveText("R$ 159,90");
 
     const minutes = page.getByLabel(/Quanto tempo você leva/);
     await minutes.fill("30");
@@ -61,13 +61,13 @@ test.describe("landing", () => {
     await page.goto("/#precos");
     const packs = page.locator("[data-pack]");
     await expect(packs).toHaveCount(3);
-    const p100 = page.locator('[data-pack="p100"]');
-    await expect(p100).toContainText("Melhor custo-benefício");
-    await expect(p100).toContainText("34%");
+    const p80 = page.locator('[data-pack="p80"]');
+    await expect(p80).toContainText("Melhor custo-benefício");
+    await expect(p80).toContainText("33%");
     await expect(page.locator('[data-pack="p400"]')).toContainText("50%");
-    await expect(p100.getByRole("link")).toHaveAttribute(
+    await expect(p80.getByRole("link")).toHaveAttribute(
       "href",
-      "/escolher-pacote?pacote=p100",
+      "/escolher-pacote?pacote=p80",
     );
     await expect(page.getByText("Créditos não expiram").first()).toBeVisible();
   });

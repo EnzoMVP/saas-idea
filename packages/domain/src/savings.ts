@@ -33,7 +33,7 @@ export function packUnitPriceCents(pack: CreditPack): number {
 
 /**
  * Economia por produto de um pacote em relação ao menor pacote, em % inteiro arredondado
- * (Popular 34%, Escala 50%). O menor pacote dá 0.
+ * (Popular 33%, Escala 50%). O menor pacote dá 0.
  */
 export function packDiscountPercent(
   pack: CreditPack,

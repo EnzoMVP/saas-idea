@@ -52,10 +52,10 @@ export interface CreditPack {
 export const CREDIT_PACKS: CreditPack[] = [
   { key: "p30", name: "Inicial", credits: 30, priceCents: 8990 },
   {
-    key: "p100",
+    key: "p80",
     name: "Popular",
-    credits: 100,
-    priceCents: 19900,
+    credits: 80,
+    priceCents: 15990,
     highlighted: true,
   },
   { key: "p400", name: "Escala", credits: 400, priceCents: 59900 },

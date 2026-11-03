@@ -88,9 +88,9 @@ export default async function seed() {
         },
         {
           storeId: ana.id,
-          packKey: "p100",
-          credits: 100,
-          amountCents: 19900,
+          packKey: "p80",
+          credits: 80,
+          amountCents: 15990,
           providerPaymentId: `e2e-${ana.id}-2`,
           status: "pending",
         },

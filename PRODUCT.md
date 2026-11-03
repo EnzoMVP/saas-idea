@@ -46,8 +46,8 @@ Objetivo da landing (spec §8): fazer a vendedora criar a loja e comprar crédit
 ## Capabilities and Constraints
 
 - Fonte da verdade das regras: `docs/ESPECIFICACAO.md`. Glossário PT→EN na §2.
-- Pacotes de créditos (spec §5.4): Inicial 30 por R$ 89,90 · **Popular** 100 por R$ 199 (destaque,
-  34% de economia) · Escala 400 por R$ 599 (50%). Pagamento por Mercado Pago (Pix e cartão).
+- Pacotes de créditos (spec §5.4): Inicial 30 por R$ 89,90 · **Popular** 80 por R$ 159,90 (destaque,
+  33% de economia) · Escala 400 por R$ 599 (50%). Pagamento por Mercado Pago (Pix e cartão).
 - Toda interface em português do Brasil. Tudo funciona no celular (360 px, toque) e no computador.
 - Menor custo de operação; nenhuma dependência que exija CNPJ (a plataforma opera no CPF do dono).
 - Fora do MVP (spec §12): WhatsApp automático, vitrine de lojas, domínio próprio por loja, frete e

@@ -672,7 +672,7 @@ describe("compra de créditos", () => {
 
   it("recusa valor menor que o pacote", async () => {
     const s = await f.createTestStore();
-    const p = await createPendingPayment(s.storeId, "p100");
+    const p = await createPendingPayment(s.storeId, "p80");
     await expect(
       applyPaymentUpdate({
         paymentId: p.id,
