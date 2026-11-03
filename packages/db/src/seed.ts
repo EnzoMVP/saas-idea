@@ -5,6 +5,7 @@ import { deletePrefix, keys } from "@capaki/storage";
 import { eq } from "drizzle-orm";
 import { getSystemDb } from "./client";
 import {
+  materials,
   optionGroups,
   options,
   productSizes,
@@ -251,6 +252,68 @@ for (const product of [agenda, caderno]) {
       .returning();
     defaults.push([calendar, cals]);
   }
+  // Acessórios (só na agenda): aparecem no 3D e podem ser tirados pela cliente ("Sem elástico").
+  if (product.kind === "agenda") {
+    const [elastic, bookmark] = await db
+      .insert(optionGroups)
+      .values([
+        {
+          storeId,
+          productId: product.id,
+          name: "Elástico",
+          kind: "elastic",
+          position: 4,
+        },
+        {
+          storeId,
+          productId: product.id,
+          name: "Marca-página",
+          kind: "bookmark",
+          position: 5,
+        },
+      ])
+      .returning();
+    if (!elastic || !bookmark) throw new Error("falha ao criar acessórios");
+    const elastics = await db
+      .insert(options)
+      .values([
+        {
+          storeId,
+          groupId: elastic.id,
+          name: "Rosa",
+          colorHex: "#e0559a",
+          position: 0,
+        },
+        {
+          storeId,
+          groupId: elastic.id,
+          name: "Preto",
+          colorHex: "#1f1f1f",
+          position: 1,
+        },
+      ])
+      .returning();
+    const bookmarks = await db
+      .insert(options)
+      .values([
+        {
+          storeId,
+          groupId: bookmark.id,
+          name: "Rosa",
+          colorHex: "#e8a0b4",
+          position: 0,
+        },
+        {
+          storeId,
+          groupId: bookmark.id,
+          name: "Dourado",
+          colorHex: "#c9a227",
+          position: 1,
+        },
+      ])
+      .returning();
+    defaults.push([elastic, elastics], [bookmark, bookmarks]);
+  }
   for (const [group, opts] of defaults) {
     const first = opts[0];
     if (first)
@@ -265,6 +328,112 @@ await db.insert(themes).values([
   { storeId, name: "Ursinhos", position: 0 },
   { storeId, name: "Flores", position: 1 },
   { storeId, name: "Escritório", position: 2 },
+]);
+
+// "Meus materiais" com o que os produtos demo usam: sem isso o primeiro uso fica parado em "Seus materiais"
+// e "Novo produto" pede para cadastrar materiais, mesmo com produtos no ar.
+await db.insert(materials).values([
+  {
+    storeId,
+    kind: "size",
+    name: "A5",
+    size: { presetKey: "a5", trimWidth: 155, trimHeight: 215 },
+    position: 0,
+  },
+  {
+    storeId,
+    kind: "size",
+    name: "A6",
+    size: { presetKey: "a6", trimWidth: 112, trimHeight: 153 },
+    position: 1,
+  },
+  {
+    storeId,
+    kind: "size",
+    name: "Universitário",
+    size: { presetKey: "universitario", trimWidth: 207, trimHeight: 280 },
+    position: 2,
+  },
+  {
+    storeId,
+    kind: "cover_type",
+    name: "Capa dura com dobra",
+    coverType: "hard_wrap",
+    position: 0,
+  },
+  {
+    storeId,
+    kind: "cover_type",
+    name: "Capa dura rente",
+    coverType: "hard_flush",
+    position: 1,
+  },
+  {
+    storeId,
+    kind: "cover_type",
+    name: "Capa mole (flexível)",
+    coverType: "flexible",
+    position: 2,
+  },
+  {
+    storeId,
+    kind: "wire",
+    name: 'Wire-o 1"',
+    wire: {
+      style: "wire_o",
+      diameterMm: 25.4,
+      pitchPerInch: 2,
+      bindingZoneMm: DEFAULT_SPEC.bindingZone,
+    },
+    colors: [
+      { name: "Dourado", hex: "#c9a227" },
+      { name: "Prata", hex: "#c0c0c0" },
+      { name: "Rosa", hex: "#e8a0b4" },
+      { name: "Preto", hex: "#1f1f1f" },
+    ],
+    position: 0,
+  },
+  {
+    storeId,
+    kind: "elastic",
+    name: "Elástico",
+    colors: [
+      { name: "Rosa", hex: "#e0559a" },
+      { name: "Preto", hex: "#1f1f1f" },
+    ],
+    position: 0,
+  },
+  {
+    storeId,
+    kind: "bookmark",
+    name: "Marca-página de fita",
+    colors: [
+      { name: "Rosa", hex: "#e8a0b4" },
+      { name: "Dourado", hex: "#c9a227" },
+    ],
+    position: 0,
+  },
+  {
+    storeId,
+    kind: "interior",
+    name: "Floral",
+    interiorLayout: "weekly",
+    position: 0,
+  },
+  {
+    storeId,
+    kind: "interior",
+    name: "Minimalista",
+    interiorLayout: "weekly",
+    position: 1,
+  },
+  {
+    storeId,
+    kind: "interior",
+    name: "Pautado simples",
+    interiorLayout: "undated",
+    position: 2,
+  },
 ]);
 
 console.log(`loja demo criada: /${DEMO_STORE_SLUG} (store_id ${storeId})`);
