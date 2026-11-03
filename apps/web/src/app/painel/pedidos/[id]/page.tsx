@@ -42,7 +42,12 @@ export default async function OrderDetailPage(
   const { store } = await requireSeller();
   const { id } = await props.params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const order = await getOrderDetail(store.id, store.name, id);
+  const order = await getOrderDetail(
+    store.id,
+    store.name,
+    id,
+    store.customerContactTemplate,
+  );
   if (!order) notFound();
   const now = new Date();
   const waitingPdf =

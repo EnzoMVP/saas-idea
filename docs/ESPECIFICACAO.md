@@ -396,7 +396,14 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 
 - Lista com filtros e contadores: novos, em espera (sem crédito), aprovados, em produção, entregues,
   cancelados/recusados/expirados.
-- Detalhe: itens, prévias, opções, avisos de DPI, cliente com botão **"Chamar no WhatsApp"**.
+- Detalhe: itens, prévias, opções, avisos de DPI, cliente com botão **"Chamar no WhatsApp"**, que abre o `wa.me`
+  da cliente com **mensagem pronta**. Padrão: "Olá {cliente}, aqui é a loja {loja}, estou entrando em contato sobre o
+  seu pedido #{pedido}."
+  - A vendedora **personaliza o modelo** em Minha loja → "Mensagem do WhatsApp" (`stores.customerContactTemplate`,
+    até 600 letras): variáveis para tocar — **{cliente}** (primeiro nome), **{loja}**, **{pedido}** (número),
+    **{link}** (acompanhamento do pedido) — e prévia ao vivo. Vazio ou igual ao padrão = padrão.
+  - Variável sem valor (cliente sem nome, dados apagados) sai da frase sem deixar espaço ou vírgula sobrando;
+    variável desconhecida fica como foi escrita.
 - Ações: aprovar, recusar, editar item, mudar status, baixar PDF (pedido ou item).
 - A cada mudança de status: botão **"Avisar cliente"** abre o WhatsApp da vendedora com mensagem pronta + link.
 

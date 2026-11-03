@@ -11,6 +11,8 @@
 //   buildOrderSubmittedMessage(o)         → cliente → vendedora, logo após enviar o pedido
 //   buildStoreContactMessage(o)           → cliente → vendedora, contato genérico (loja/acompanhamento)
 //   buildOrderStatusMessage(o)            → vendedora → cliente (painel), avisando mudança de status
+//   buildCustomerContactMessage(t, v)     → vendedora → cliente ("Chamar no WhatsApp"), modelo da loja ou padrão
+//   customerContactLink(phone, t, v)      → o mesmo, já como link wa.me
 import { formatBRL } from "./storefront/format";
 
 export function onlyDigits(s: string): string {
@@ -147,4 +149,102 @@ export function buildOrderStatusMessage(o: OrderStatusMessageInput): string {
   const hi = o.customerName ? `Olá, ${o.customerName.split(" ")[0]}!` : "Olá!";
   const tail = o.trackingUrl ? `\nAcompanhe aqui: ${o.trackingUrl}` : "";
   return `${hi} Aqui é da ${o.storeName}. Seu pedido #${o.orderNumber} está: *${o.statusLabel}*.${tail}`;
+}
+
+// ── Mensagem pronta do "Chamar no WhatsApp" (vendedora → cliente, §6.8) ─────────────────────────────
+// A vendedora pode escrever o próprio modelo em Minha loja; vazio = padrão. Variáveis entre chaves.
+
+/** Variáveis aceitas no modelo, na ordem em que aparecem para tocar. */
+export const CUSTOMER_CONTACT_VARIABLES = [
+  { key: "cliente", label: "Nome da cliente" },
+  { key: "loja", label: "Nome da loja" },
+  { key: "pedido", label: "Nº do pedido" },
+  { key: "link", label: "Link do pedido" },
+] as const;
+
+export type CustomerContactVariable =
+  (typeof CUSTOMER_CONTACT_VARIABLES)[number]["key"];
+
+export const DEFAULT_CUSTOMER_CONTACT_TEMPLATE =
+  "Olá {cliente}, aqui é a loja {loja}, estou entrando em contato sobre o seu pedido #{pedido}.";
+
+/** Tamanho máximo do modelo (letras). */
+export const CUSTOMER_CONTACT_TEMPLATE_MAX = 600;
+
+export interface CustomerContactVars {
+  /** Nome como a cliente digitou; entra só o primeiro nome. null = apagado (LGPD) ou não informado. */
+  customerName: string | null;
+  storeName: string;
+  orderNumber: number;
+  /** Link de acompanhamento do pedido. */
+  trackingUrl?: string | null;
+}
+
+/** Modelo salvo → modelo efetivo (vazio ou só espaços = padrão). */
+export function effectiveCustomerContactTemplate(
+  template: string | null | undefined,
+): string {
+  const t = (template ?? "").replace(/\r\n?/g, "\n").trim();
+  return t ? t : DEFAULT_CUSTOMER_CONTACT_TEMPLATE;
+}
+
+function contactValues(
+  v: CustomerContactVars,
+): Record<CustomerContactVariable, string> {
+  return {
+    cliente: (v.customerName ?? "").trim().split(/\s+/)[0] ?? "",
+    loja: v.storeName.trim(),
+    pedido: String(v.orderNumber),
+    link: (v.trackingUrl ?? "").trim(),
+  };
+}
+
+const VARIABLE_RE = /\{\s*(\p{L}+)\s*\}/gu;
+/** Marca provisória de variável sem valor (removida antes de devolver). */
+const GAP = "\uE000";
+
+function isVariable(key: string): key is CustomerContactVariable {
+  return CUSTOMER_CONTACT_VARIABLES.some((v) => v.key === key);
+}
+
+/**
+ * Monta a mensagem a partir do modelo. Variável sem valor (ex.: cliente sem nome) some junto com o espaço e a
+ * vírgula que sobrariam: "Olá {cliente}, aqui é..." → "Olá, aqui é...". Variável desconhecida fica como está.
+ * Os valores entram uma vez só (um nome de loja com "{cliente}" não é trocado de novo).
+ */
+export function buildCustomerContactMessage(
+  template: string | null | undefined,
+  vars: CustomerContactVars,
+): string {
+  const values = contactValues(vars);
+  const filled = effectiveCustomerContactTemplate(template).replace(
+    VARIABLE_RE,
+    (whole, name: string) => {
+      const key = name.toLowerCase();
+      if (!isVariable(key)) return whole;
+      return values[key] || GAP;
+    },
+  );
+  if (!filled.includes(GAP)) return filled;
+  return (
+    filled
+      // começo de linha: "{cliente}, tudo bem?" → "tudo bem?"
+      .replace(/(^|\n)[ \t]*\uE000[ \t]*[,;:]?[ \t]*/g, "$1")
+      // "Olá, {cliente}!" / "Olá {cliente}, aqui" → "Olá!" / "Olá, aqui"
+      .replace(/[ \t]*,?[ \t]*\uE000[ \t]*(?=[,.!?;:)])/g, "")
+      // fim de linha: "Acompanhe: {link}" → "Acompanhe:"
+      .replace(/[ \t]*\uE000[ \t]*(?=\n|$)/g, "")
+      // meio da frase: "a {cliente} b" → "a b"
+      .replace(/[ \t]*\uE000[ \t]*/g, " ")
+      .trim()
+  );
+}
+
+/** Link "Chamar no WhatsApp" com a mensagem pronta. `phoneDigits` com DDI. */
+export function customerContactLink(
+  phoneDigits: string,
+  template: string | null | undefined,
+  vars: CustomerContactVars,
+): string {
+  return waMeLink(phoneDigits, buildCustomerContactMessage(template, vars));
 }
