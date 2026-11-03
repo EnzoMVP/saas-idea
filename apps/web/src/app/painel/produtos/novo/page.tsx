@@ -42,7 +42,7 @@ export default async function NewProductPage() {
             </p>
           </div>
           <Link
-            href="/painel/produtos/materiais"
+            href="/painel/materiais"
             className={cn(
               buttonVariants(),
               "h-12 rounded-xl text-base font-semibold",

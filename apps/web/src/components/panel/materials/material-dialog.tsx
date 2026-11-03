@@ -8,7 +8,7 @@ import {
   createMaterials,
   deleteMaterial,
   updateMaterial,
-} from "@/app/painel/produtos/materiais/actions";
+} from "@/app/painel/materiais/actions";
 import { FormError, TextField, touchInput } from "@/components/panel/form";
 import { PanelDialog } from "@/components/panel/panel-dialog";
 import { useRun } from "@/components/panel/products/use-run";

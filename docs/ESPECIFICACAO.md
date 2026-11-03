@@ -327,7 +327,11 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 
 ### 6.4.1 Meus materiais
 
-- Tela **"Meus materiais"** (aba ao lado de Produtos): o que a vendedora tem, em seções separadas, cada uma com o
+- **Navegação**: "Meus materiais" é **seção própria do painel** (`/painel/materiais`; o endereço antigo
+  `/painel/produtos/materiais` redireciona), logo depois de Produtos. Computador: item na barra lateral. Celular: aba
+  "Materiais" na barra inferior, que tem 5 abas + **"Mais"** (Créditos e Minha loja; os créditos também ficam
+  sempre no topo) para caber a 360px sem cortar texto.
+- Tela **"Meus materiais"**: o que a vendedora tem, em seções separadas, cada uma com o
   seu botão "Adicionar": **Meus tamanhos**, **Meus tipos de capa**, **Meus arames**, **Meus envelopes canguru**,
   **Meus marca-páginas**, **Meus elásticos**, **Meus miolos** (`Material`, tabela `materials`).
   - Tamanho: nome + largura × altura (mm); os presets de §3.1 aparecem prontos e dá para escolher vários de uma vez.

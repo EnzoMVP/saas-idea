@@ -17,7 +17,7 @@ import { isStoreImageKey } from "@/lib/panel/storage-keys";
 const { materials, themes } = schema;
 
 function refresh() {
-  revalidatePath("/painel/produtos/materiais");
+  revalidatePath("/painel/materiais");
   revalidatePath("/painel/produtos/novo");
 }
 

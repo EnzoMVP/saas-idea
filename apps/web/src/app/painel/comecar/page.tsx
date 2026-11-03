@@ -236,7 +236,7 @@ export default async function OnboardingPage({
             </ul>
           ) : null}
           <Link
-            href="/painel/produtos/materiais"
+            href="/painel/materiais"
             className={linkButton(hasBaseMaterials ? "outline" : "default")}
           >
             <PackageIcon />

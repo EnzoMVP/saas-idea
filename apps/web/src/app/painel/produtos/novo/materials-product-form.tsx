@@ -386,7 +386,7 @@ export function MaterialsProductForm({
           <p className="text-sm text-muted-foreground">
             Você ainda não cadastrou arames, envelopes ou marca-páginas.{" "}
             <Link
-              href="/painel/produtos/materiais"
+              href="/painel/materiais"
               className="font-medium text-primary underline"
             >
               Cadastrar materiais
