@@ -59,6 +59,15 @@ export const stores = pgTable(
       withTimezone: true,
     }),
     /**
+     * Até quando a vendedora já viu os pedidos (§6.9): o Início avisa dos pedidos enviados depois disso.
+     * Avança ao abrir a lista de pedidos ou ao dispensar o aviso (nunca só por abrir o Início).
+     */
+    ordersSeenAt: timestamp("orders_seen_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    /** Modelo da mensagem do "Chamar no WhatsApp" (§6.8). null = padrão da plataforma. */
+    customerContactTemplate: text("customer_contact_template"),
+    /**
      * Conta encerrada pela vendedora (§7): a loja sai do ar na hora; dá para reabrir por 30 dias;
      * depois a tarefa `cron.delete-closed-stores` apaga a loja, os arquivos e a usuária.
      */
