@@ -393,6 +393,32 @@ export function Customizer({
     />
   );
 
+  // No celular a dica vai para baixo da prévia: o alternador Editar/3D ocupa o lugar e a capa sobe.
+  const hint = (
+    <p
+      className={cn(
+        "rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground",
+        isDesktop ? "mb-3" : "mt-3",
+      )}
+    >
+      {mode === "ready_design" ? (
+        <>
+          Mude o que quiser: textos, fontes, cores, posição, arame, miolo,
+          envelope. Só a capa é da loja; para usar a sua imagem,{" "}
+          <Link
+            href={`/${store.slug}/${data.product.id}/personalizar?modo=diy`}
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            faça você mesmo
+          </Link>
+          .
+        </>
+      ) : (
+        "Envie a sua imagem como capa e mude o que quiser: textos, fontes, cores, posição, arame, miolo, envelope."
+      )}
+    </p>
+  );
+
   return (
     <>
       <div className="mx-auto w-full max-w-5xl px-4 pt-3 pb-32 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
@@ -406,55 +432,10 @@ export function Customizer({
                 {data.design ? data.design.name : "Faça você mesmo"}
               </p>
             </div>
-            {!isDesktop && (
-              <div
-                className="inline-flex shrink-0 rounded-full bg-muted p-1"
-                role="tablist"
-                aria-label="Visualização"
-              >
-                {(
-                  [
-                    ["edit", "Editar", PenLine],
-                    ["3d", "3D", Box],
-                  ] as const
-                ).map(([v, label, Icon]) => (
-                  <button
-                    key={v}
-                    type="button"
-                    role="tab"
-                    aria-selected={view === v}
-                    onClick={() => setView(v)}
-                    className={cn(
-                      "inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition",
-                      view === v
-                        ? "bg-background shadow-sm"
-                        : "text-muted-foreground",
-                    )}
-                  >
-                    <Icon className="size-4" />
-                    {label}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
-          <p className="mb-3 rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-            {mode === "ready_design" ? (
-              <>
-                Mude o que quiser: textos, fontes, cores, posição, arame, miolo,
-                envelope. Só a capa é da loja; para usar a sua imagem,{" "}
-                <Link
-                  href={`/${store.slug}/${data.product.id}/personalizar?modo=diy`}
-                  className="font-medium text-foreground underline underline-offset-4"
-                >
-                  faça você mesmo
-                </Link>
-                .
-              </>
-            ) : (
-              "Envie a sua imagem como capa e mude o que quiser: textos, fontes, cores, posição, arame, miolo, envelope."
-            )}
-          </p>
+          {isDesktop && hint}
+
+          {!isDesktop && <ViewSwitch view={view} onChange={setView} />}
 
           <div
             className={cn(
@@ -469,6 +450,8 @@ export function Customizer({
               {preview3d}
             </div>
           )}
+
+          {!isDesktop && hint}
 
           <div className="mt-3 space-y-2" aria-live="polite">
             {needsUpload && (
@@ -611,5 +594,58 @@ export function Customizer({
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+/**
+ * Celular: alternador grande Editar × 3D logo acima da prévia, preso no topo (abaixo do cabeçalho da loja)
+ * enquanto a cliente rola pelo editor. O lado "Ver em 3D" fica destacado na cor da marca para ser notado.
+ */
+function ViewSwitch({
+  view,
+  onChange,
+}: {
+  view: "edit" | "3d";
+  onChange: (v: "edit" | "3d") => void;
+}) {
+  return (
+    <div className="sticky top-16 z-20 mb-3">
+      <div
+        className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 shadow-md shadow-foreground/5 ring-1 ring-foreground/5"
+        role="tablist"
+        aria-label="Visualização"
+        data-testid="view-switch"
+      >
+        {(
+          [
+            ["edit", "Editar capa", PenLine],
+            ["3d", "Ver em 3D", Box],
+          ] as const
+        ).map(([v, label, Icon]) => {
+          const active = view === v;
+          return (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => onChange(v)}
+              data-testid={`view-${v}`}
+              className={cn(
+                "inline-flex h-11 items-center justify-center gap-2 rounded-xl text-[0.95rem] font-semibold transition active:scale-[0.98]",
+                active
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : v === "3d"
+                    ? "bg-background text-primary ring-1 ring-primary/30"
+                    : "text-muted-foreground",
+              )}
+            >
+              <Icon className="size-5" />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

@@ -1,28 +1,44 @@
 "use client";
 // Palco Konva da frente. Modelo em mm: a camada é escalada por `scale` (px por mm), então toda posição
-// de nó é mm. Camadas: fundo → guias → textos (contornos do layoutTextBox) → seleção/alças.
+// de nó é mm. Camadas: fundo → guias → textos (contornos do layoutTextBox) → seleção/alças → linhas-guia de
+// centralização (só durante o arraste de uma caixa; nunca vão para o PDF).
 // Carregado só no navegador (next/dynamic, ssr: false).
 
 import {
   type BackgroundAdjust,
-  clampTextBox,
   type PrintFont,
   type PrintSpec,
   textBoxHeight,
 } from "@capaki/print-engine";
 import Konva from "konva";
 import type { KonvaEventObject } from "konva/lib/Node";
-import { type PointerEvent, useRef, type WheelEvent } from "react";
+import {
+  type PointerEvent,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type WheelEvent,
+} from "react";
 import {
   Circle,
   Group,
   Image as KonvaImage,
   Layer,
+  Line,
   Path,
   Rect,
   Stage,
 } from "react-konva";
-import { GUIDE_COLORS, guideShapes } from "./guides";
+import {
+  GUIDE_COLORS,
+  guideShapes,
+  SNAP_GUIDE_COLOR,
+  SNAP_TOLERANCE_PX,
+  type SnapLine,
+  snapLines,
+  snapToCenter,
+} from "./guides";
 import type { CoverModel, ModelText } from "./model";
 import type { EditAction } from "./state";
 
@@ -49,6 +65,8 @@ export interface CoverCanvasProps {
 
 const SELECT_COLOR = "#e11d48";
 
+const lineKey = (l: SnapLine) => `${l.axis}:${l.at}`;
+
 export default function CoverCanvas(props: CoverCanvasProps) {
   const { model, scale, spec, mode } = props;
   const { printBox } = model.geometry;
@@ -59,6 +77,23 @@ export default function CoverCanvas(props: CoverCanvasProps) {
   const gesture = useBackgroundGesture(props);
   const bg = model.background;
   const bgImage = bg.kind === "image" ? props.images[bg.imageKey] : undefined;
+  const lines = useMemo(() => snapLines(model.geometry), [model.geometry]);
+  const [activeLines, setActiveLines] = useState<SnapLine[]>([]);
+  const shownLines = useRef<SnapLine[]>([]);
+  // Chamado a cada movimento do arraste: só re-renderiza quando o conjunto de linhas muda.
+  const showLines = useCallback((next: SnapLine[]) => {
+    const prev = shownLines.current;
+    const before = new Set(prev.map(lineKey));
+    if (
+      prev.length === next.length &&
+      next.every((l) => before.has(lineKey(l)))
+    )
+      return;
+    // Toque: vibração curta ao encostar numa linha nova (Android; no iOS não existe e é ignorado).
+    if (next.some((l) => !before.has(lineKey(l)))) navigator.vibrate?.(8);
+    shownLines.current = next;
+    setActiveLines(next);
+  }, []);
 
   function deselectOnEmpty(e: KonvaEventObject<Event>) {
     if (mode !== "text") return;
@@ -122,6 +157,24 @@ export default function CoverCanvas(props: CoverCanvasProps) {
               px={px}
               selected={props.selectedId === t.box.id && mode === "text"}
               problem={props.problemIds.has(t.box.id)}
+              snapTo={lines}
+              onSnapLines={showLines}
+            />
+          ))}
+        </Layer>
+        <Layer scaleX={scale} scaleY={scale} listening={false}>
+          {activeLines.map((l) => (
+            <Line
+              key={lineKey(l)}
+              name="snap-guide"
+              points={
+                l.axis === "x"
+                  ? [l.at, l.from, l.at, l.to]
+                  : [l.from, l.at, l.to, l.at]
+              }
+              stroke={SNAP_GUIDE_COLOR}
+              strokeWidth={1.5 * px}
+              dash={l.kind === "safe" ? [6 * px, 4 * px] : undefined}
             />
           ))}
         </Layer>
@@ -141,11 +194,15 @@ function TextNode({
   onSelect,
   dispatch,
   locked = false,
+  snapTo,
+  onSnapLines,
 }: CoverCanvasProps & {
   text: ModelText;
   selected: boolean;
   problem: boolean;
   px: number;
+  snapTo: SnapLine[];
+  onSnapLines: (lines: SnapLine[]) => void;
 }) {
   const { box, layout } = t;
   const groupRef = useRef<Konva.Group>(null);
@@ -154,13 +211,15 @@ function TextNode({
     layout?.box.height ??
     (font ? textBoxHeight(box, font) : box.fontSize * 1.3);
 
-  // Posição absoluta (px) → mm, presa na área segura.
+  // Posição absoluta (px) → mm, com imã nos centros da capa/área segura e presa na área segura.
   const bound = (pos: Konva.Vector2d): Konva.Vector2d => {
-    const c = clampTextBox(
-      { ...box, x: pos.x / scale, y: pos.y / scale },
-      height,
-      model.geometry,
+    const c = snapToCenter(
+      { x: pos.x / scale, y: pos.y / scale, width: box.width, height },
+      snapTo,
+      SNAP_TOLERANCE_PX / scale,
+      model.geometry.safeBox,
     );
+    onSnapLines(c.lines);
     return { x: c.x * scale, y: c.y * scale };
   };
 
@@ -181,6 +240,7 @@ function TextNode({
       onDragEnd={(e) => {
         const g = groupRef.current;
         if (!g || e.target.name() !== "text-box") return;
+        onSnapLines([]);
         dispatch({ type: "move", id: box.id, x: g.x(), y: g.y() });
       }}
     >
