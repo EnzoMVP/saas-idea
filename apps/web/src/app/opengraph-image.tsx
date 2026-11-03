@@ -1,13 +1,20 @@
 import { ImageResponse } from "next/og";
 import { BRAND_NAME } from "@/lib/brand";
+import {
+  BRAND_COLORS,
+  BRAND_WORDMARK_RATIO,
+  brandIconSvg,
+  brandWordmarkSvg,
+  svgDataUri,
+} from "@/lib/brand-assets";
 
 export const alt = `${BRAND_NAME}: sua cliente monta o produto, você só imprime`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const INK = "#3a1d22";
-const ROSE = "#c0475f";
-const PAPER = "#fcf6ef";
+const INK = BRAND_COLORS.dark;
+const ROSE = BRAND_COLORS.raspberry;
+const PAPER = BRAND_COLORS.cream;
 
 function Cover({
   rotate,
@@ -98,15 +105,15 @@ export default function OpengraphImage() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <div
-            style={{
-              width: 40,
-              height: 48,
-              borderRadius: 8,
-              background: ROSE,
-            }}
+          {/* biome-ignore lint/performance/noImgElement: ImageResponse (satori) só aceita <img> */}
+          <img src={svgDataUri(brandIconSvg())} width={64} height={64} alt="" />
+          {/* biome-ignore lint/performance/noImgElement: ImageResponse (satori) só aceita <img> */}
+          <img
+            src={svgDataUri(brandWordmarkSvg())}
+            width={Math.round(58 * BRAND_WORDMARK_RATIO)}
+            height={58}
+            alt={BRAND_NAME}
           />
-          <div style={{ fontSize: 40, fontWeight: 700 }}>{BRAND_NAME}</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div style={{ fontSize: 68, lineHeight: 1.05, fontWeight: 700 }}>
