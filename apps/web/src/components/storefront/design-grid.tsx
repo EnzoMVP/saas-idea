@@ -38,9 +38,18 @@ export function DesignCard({
         sizes={sizes}
         className="object-cover transition duration-300 group-hover:scale-[1.03]"
       />
-      <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-background/95 px-2.5 py-1 text-xs font-semibold shadow-sm backdrop-blur">
-        <Pencil className="size-3" />
-        Personalizar
+      {/* Nome do modelo: a cliente consegue lembrar e falar dele ("quero o Ursinhos 03"). */}
+      <span className="absolute inset-x-1.5 bottom-1.5 flex items-center gap-1.5 rounded-full bg-background/95 py-1 pr-1 pl-2.5 shadow-sm backdrop-blur">
+        <span className="min-w-0 flex-1 truncate text-xs font-semibold">
+          {card.name}
+        </span>
+        <span
+          className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
+          aria-hidden
+        >
+          <Pencil className="size-3" />
+        </span>
+        <span className="sr-only">Personalizar</span>
       </span>
     </Link>
   );

@@ -161,20 +161,30 @@ export function OptionGroupPicker({
                   key={o.id}
                   type="button"
                   aria-pressed={active}
-                  aria-label={o.name}
-                  title={o.name}
                   onClick={() => onChange(o.id)}
-                  className={cn(
-                    "flex size-12 items-center justify-center rounded-full transition active:scale-95",
-                    active
-                      ? "ring-2 ring-primary ring-offset-2"
-                      : "ring-1 ring-foreground/10",
-                  )}
+                  className="flex w-14 flex-col items-center gap-1.5 text-center active:scale-95"
                 >
                   <span
-                    className="size-9 rounded-full shadow-[inset_0_-3px_6px_rgba(0,0,0,.2),inset_0_2px_4px_rgba(255,255,255,.5)]"
-                    style={{ background: o.colorHex ?? "#c0c0c0" }}
-                  />
+                    className={cn(
+                      "flex size-12 items-center justify-center rounded-full transition",
+                      active
+                        ? "ring-2 ring-primary ring-offset-2"
+                        : "ring-1 ring-foreground/10",
+                    )}
+                  >
+                    <span
+                      className="size-9 rounded-full shadow-[inset_0_-3px_6px_rgba(0,0,0,.2),inset_0_2px_4px_rgba(255,255,255,.5)]"
+                      style={{ background: o.colorHex ?? "#c0c0c0" }}
+                    />
+                  </span>
+                  <span
+                    className={cn(
+                      "line-clamp-2 text-xs leading-tight",
+                      active ? "font-semibold" : "text-muted-foreground",
+                    )}
+                  >
+                    {o.name}
+                  </span>
                 </button>
               );
             if (group.kind === "back_cover" || picture)

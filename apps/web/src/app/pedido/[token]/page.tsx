@@ -210,9 +210,16 @@ export default async function TrackingPage({
                     {formatBRL(it.unitPriceCents)}
                   </p>
                   {it.options.length > 0 && (
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {it.options.map((o) => o.optionName).join(" · ")}
-                    </p>
+                    <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs">
+                      {it.options.map((o) => (
+                        <div key={o.groupName} className="contents">
+                          <dt className="text-muted-foreground">
+                            {o.groupName}
+                          </dt>
+                          <dd>{o.optionName}</dd>
+                        </div>
+                      ))}
+                    </dl>
                   )}
                 </div>
               </li>
