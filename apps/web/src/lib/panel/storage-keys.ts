@@ -5,7 +5,14 @@ import { keys } from "@capaki/storage";
 export function isStoreImageKey(
   storeId: string,
   key: string,
-  kind: "avatar" | "banner" | "product" | "optionPhoto" | "optionSpread",
+  kind:
+    | "avatar"
+    | "banner"
+    | "product"
+    | "optionPhoto"
+    | "optionSpread"
+    | "optionPattern"
+    | "material",
   id?: string,
 ): boolean {
   if (key.includes("..")) return false;
@@ -17,6 +24,10 @@ export function isStoreImageKey(
     product: new RegExp(`^${prefix}/products/${id}\\.${ext}$`),
     optionPhoto: new RegExp(`^${prefix}/options/${id}/photo\\.${ext}$`),
     optionSpread: new RegExp(`^${prefix}/options/${id}/spread\\.${ext}$`),
+    optionPattern: new RegExp(`^${prefix}/options/${id}/pattern\\.${ext}$`),
+    material: new RegExp(
+      `^${prefix}/materials/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.${ext}$`,
+    ),
   };
   return patterns[kind].test(key);
 }

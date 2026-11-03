@@ -12,8 +12,9 @@ import {
   materialInputsSchema,
 } from "@/lib/panel/materials";
 import { firstIssue } from "@/lib/panel/product-input";
+import { isStoreImageKey } from "@/lib/panel/storage-keys";
 
-const { materials } = schema;
+const { materials, themes } = schema;
 
 function refresh() {
   revalidatePath("/painel/produtos/materiais");
@@ -29,7 +30,32 @@ function columns(input: MaterialInput) {
     size: input.kind === "size" ? input.size : null,
     wire: input.kind === "wire" ? input.wire : null,
     coverType: input.kind === "cover_type" ? input.coverType : null,
+    imageKey: "imageKey" in input ? input.imageKey : null,
+    interiorLayout: input.kind === "interior" ? input.interiorLayout : null,
+    themeId: input.kind === "envelope" ? input.themeId : null,
   };
+}
+
+/** A imagem tem que ter sido enviada para esta loja e o tema tem que ser dela (nunca confie no navegador). */
+async function checkRefs(
+  tx: Tx,
+  storeId: string,
+  input: MaterialInput,
+): Promise<string | null> {
+  if (
+    "imageKey" in input &&
+    input.imageKey &&
+    !isStoreImageKey(storeId, input.imageKey, "material")
+  )
+    return "Imagem inválida. Envie de novo.";
+  if (input.kind === "envelope" && input.themeId) {
+    const [theme] = await tx
+      .select({ id: themes.id })
+      .from(themes)
+      .where(eq(themes.id, input.themeId));
+    if (!theme) return "Tema não encontrado.";
+  }
+  return null;
 }
 
 async function nextPosition(tx: Tx, kind: MaterialKind): Promise<number> {
@@ -45,7 +71,11 @@ export async function createMaterials(raw: unknown): Promise<ActionResult> {
   const { store } = await requireSeller();
   const parsed = materialInputsSchema.safeParse(raw);
   if (!parsed.success) return fail(firstIssue(parsed.error));
-  await withStore(store.id, async (tx) => {
+  const error = await withStore(store.id, async (tx) => {
+    for (const input of parsed.data) {
+      const problem = await checkRefs(tx, store.id, input);
+      if (problem) return problem;
+    }
     const positions = new Map<MaterialKind, number>();
     for (const input of parsed.data) {
       const position =
@@ -55,7 +85,9 @@ export async function createMaterials(raw: unknown): Promise<ActionResult> {
         .insert(materials)
         .values({ storeId: store.id, position, ...columns(input) });
     }
+    return null;
   });
+  if (error) return fail(error);
   refresh();
   return { ok: true };
 }
@@ -67,17 +99,20 @@ export async function updateMaterial(
   const { store } = await requireSeller();
   const parsed = materialInputSchema.safeParse(raw);
   if (!parsed.success) return fail(firstIssue(parsed.error));
-  const updated = await withStore(store.id, (tx) =>
-    tx
+  const result = await withStore(store.id, async (tx) => {
+    const problem = await checkRefs(tx, store.id, parsed.data);
+    if (problem) return problem;
+    const updated = await tx
       .update(materials)
       .set(columns(parsed.data))
       // O tipo não muda na edição: um arame continua arame.
       .where(
         and(eq(materials.id, materialId), eq(materials.kind, parsed.data.kind)),
       )
-      .returning({ id: materials.id }),
-  );
-  if (updated.length === 0) return fail("Material não encontrado.");
+      .returning({ id: materials.id });
+    return updated.length === 0 ? "Material não encontrado." : null;
+  });
+  if (result) return fail(result);
   refresh();
   return { ok: true };
 }

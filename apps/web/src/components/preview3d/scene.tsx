@@ -35,6 +35,7 @@ import {
   layerTexture,
   pageEdgeTexture,
   useCoverTexture,
+  useEnvelopeTexture,
   useSpreadTextures,
 } from "./textures";
 
@@ -181,8 +182,19 @@ function useColorMaterial(
   return material;
 }
 
-/** Envelope canguru por dentro da capa da frente: bolso com a borda de cima marcada. */
-function Envelope({ dims, color }: { dims: BookDims; color: string }) {
+/**
+ * Envelope canguru por dentro da capa da frente: bolso com a borda de cima marcada. Estampado: a arte
+ * da vendedora vai na face que a cliente vê ao abrir (-z, a de dentro da capa).
+ */
+function Envelope({
+  dims,
+  color,
+  art,
+}: {
+  dims: BookDims;
+  color: string;
+  art: THREE.Texture | null;
+}) {
   const e = envelopeDims(dims);
   const pocket = useColorMaterial(color, {
     roughness: 0.25,
@@ -192,12 +204,24 @@ function Envelope({ dims, color }: { dims: BookDims; color: string }) {
     envMapIntensity: 0.5,
   });
   const lip = useColorMaterial(color, { roughness: 0.5 });
-  if (!pocket || !lip) return null;
+  const printed = useMemo(
+    () =>
+      art ? new THREE.MeshStandardMaterial({ map: art, roughness: 0.6 }) : null,
+    [art],
+  );
+  useEffect(() => () => printed?.dispose(), [printed]);
+  // Ordem das faces do BoxGeometry: +x, -x, +y, -y, +z, -z.
+  const faces = useMemo(
+    () =>
+      printed && lip ? [lip, lip, lip, lip, lip, printed] : (pocket ?? null),
+    [printed, lip, pocket],
+  );
+  if (!faces || !lip) return null;
   // Coordenadas da capa da frente; a face de dentro fica em -z.
   const z = (dims.frontZ - dims.board / 2 - e.thickness / 2) * U;
   return (
     <group position={[e.x * U, e.y * U, z]}>
-      <mesh material={pocket}>
+      <mesh material={faces}>
         <boxGeometry args={[e.width * U, e.height * U, e.thickness * U]} />
       </mesh>
       <mesh position={[0, (e.height / 2 - 1) * U, -0.3 * U]} material={lip}>
@@ -324,6 +348,11 @@ function Book(props: SceneProps & { opened: Progress }) {
     dims,
     top,
     props.maxTexturePx,
+    onUpdate,
+  );
+  const envelopeArt = useEnvelopeTexture(
+    props.accessories?.envelopeImageUrl,
+    top,
     onUpdate,
   );
   const edges = useMemo(
@@ -612,7 +641,11 @@ function Book(props: SceneProps & { opened: Progress }) {
               </mesh>
               {accessories?.envelopeHex ? (
                 <group position={[-dims.ringCenterX * U, 0, 0]}>
-                  <Envelope dims={dims} color={accessories.envelopeHex} />
+                  <Envelope
+                    dims={dims}
+                    color={accessories.envelopeHex}
+                    art={envelopeArt}
+                  />
                 </group>
               ) : null}
             </group>

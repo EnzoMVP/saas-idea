@@ -16,6 +16,10 @@ const base = {
   size: null,
   wire: null,
   coverType: null,
+  imageKey: null,
+  imageUrl: null,
+  interiorLayout: null,
+  themeId: null,
 };
 const A5: Material = {
   ...base,
@@ -229,12 +233,15 @@ describe("buildProductFromMaterials", () => {
       {
         name: "Miolo",
         kind: "interior",
-        options: [{ name: "Liso" }, { name: "Pautado" }],
+        options: [
+          { name: "Liso", spreadImageKey: null, interiorLayout: null },
+          { name: "Pautado", spreadImageKey: null, interiorLayout: null },
+        ],
       },
       {
         name: "Envelope canguru",
         kind: "envelope",
-        options: [{ name: "Rosa", colorHex: "#f4b6c8" }],
+        options: [{ name: "Rosa", colorHex: "#f4b6c8", themeId: null }],
       },
     ]);
   });
@@ -360,7 +367,7 @@ describe("arame e acessórios no produto", () => {
       {
         name: "Envelope canguru",
         kind: "envelope",
-        options: [{ name: "Rosa", colorHex: "#f4b6c8" }],
+        options: [{ name: "Rosa", colorHex: "#f4b6c8", themeId: null }],
       },
     ]);
   });
@@ -406,5 +413,119 @@ describe("wire input", () => {
     expect(defaultWirePitch("wire_o", 14.3)).toBe(3);
     expect(defaultWirePitch("wire_o", 25.4)).toBe(2);
     expect(defaultWirePitch("spiral", 25.4)).toBe(4);
+  });
+});
+
+describe("miolo e envelope com imagem (3D)", () => {
+  const KEY = "stores/s/materials/x.webp";
+  const THEME = id(90);
+  const FLORAL: Material = {
+    ...base,
+    id: id(40),
+    kind: "interior",
+    name: "Datado floral",
+    imageKey: KEY,
+    interiorLayout: "two_days",
+  };
+  const URSO: Material = {
+    ...base,
+    id: id(41),
+    kind: "envelope",
+    name: "Envelope ursinhos",
+    imageKey: "stores/s/materials/y.webp",
+    themeId: THEME,
+  };
+  const all = [A5, DURA, ENVELOPE, FLORAL, URSO];
+  const sizes = [{ sizeId: A5.id, coverTypeId: DURA.id, priceCents: 1 }];
+
+  it("o miolo leva a imagem e a categoria para a opção", () => {
+    const r = buildProductFromMaterials(all, {
+      sizes,
+      colored: [],
+      interiorIds: [FLORAL.id],
+    });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.groups[0]?.options[0]).toEqual({
+      name: "Datado floral",
+      spreadImageKey: KEY,
+      interiorLayout: "two_days",
+    });
+  });
+
+  it("envelopes lisos e estampados viram um grupo só; o estampado leva a arte e o tema", () => {
+    const r = buildProductFromMaterials(all, {
+      sizes,
+      colored: [{ materialId: ENVELOPE.id, colors: ["Rosa"] }],
+      interiorIds: [],
+      printedEnvelopeIds: [URSO.id],
+    });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.groups).toHaveLength(1);
+    expect(r.groups[0]?.kind).toBe("envelope");
+    expect(r.groups[0]?.options.map((o) => o.name)).toEqual([
+      "Rosa",
+      "Envelope ursinhos",
+    ]);
+    expect(r.groups[0]?.options[1]).toMatchObject({
+      patternImageKey: "stores/s/materials/y.webp",
+      themeId: THEME,
+    });
+  });
+
+  it("só estampado: o grupo se chama Envelope canguru", () => {
+    const r = buildProductFromMaterials(all, {
+      sizes,
+      colored: [],
+      interiorIds: [],
+      printedEnvelopeIds: [URSO.id],
+    });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.groups[0]?.name).toBe("Envelope canguru");
+  });
+
+  it("recusa envelope liso no lugar de estampado", () => {
+    const r = buildProductFromMaterials(all, {
+      sizes,
+      colored: [],
+      interiorIds: [],
+      printedEnvelopeIds: [ENVELOPE.id],
+    });
+    expect(r.ok).toBe(false);
+  });
+
+  it("miolo exige categoria; envelope exige cor ou arte", () => {
+    expect(
+      materialInputSchema.safeParse({
+        kind: "interior",
+        name: "Floral",
+        imageKey: null,
+      }).success,
+    ).toBe(false);
+    expect(
+      materialInputSchema.safeParse({
+        kind: "interior",
+        name: "Floral",
+        interiorLayout: "weekly",
+        imageKey: null,
+      }).success,
+    ).toBe(true);
+    expect(
+      materialInputSchema.safeParse({
+        kind: "envelope",
+        name: "Envelope",
+        colors: [],
+        imageKey: null,
+        themeId: null,
+      }).success,
+    ).toBe(false);
+    expect(
+      materialInputSchema.safeParse({
+        kind: "envelope",
+        name: "Envelope",
+        colors: [],
+        imageKey: KEY,
+        themeId: THEME,
+      }).success,
+    ).toBe(true);
   });
 });

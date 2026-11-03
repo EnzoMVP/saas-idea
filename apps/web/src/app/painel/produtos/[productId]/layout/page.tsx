@@ -74,11 +74,12 @@ export default async function ProductLayoutPage({
         </p>
       </header>
       <div className="rounded-2xl border border-amber-300/70 bg-amber-50 p-4 text-sm text-amber-950">
-        <p className="font-semibold">A cliente só troca as palavras</p>
+        <p className="font-semibold">É o ponto de partida da cliente</p>
         <p className="mt-1">
-          Nos modelos prontos, ela muda só o texto destas caixas (ex.: “Seu nome
-          aqui” vira “Ana Clara”). Fonte, cor, tamanho e lugar ficam como você
-          deixar, e ela não adiciona nem apaga caixas.{" "}
+          Nos modelos prontos, a cliente começa com estas caixas (ex.: “Seu nome
+          aqui” vira “Ana Clara”) e pode mudar tudo: texto, fonte, cor, tamanho,
+          lugar, e adicionar ou apagar caixas. Só a capa é sua; para usar a
+          própria imagem ela escolhe “Faça você mesmo”.{" "}
           <Link
             href="/painel/loja/fontes"
             className="font-medium underline underline-offset-4"

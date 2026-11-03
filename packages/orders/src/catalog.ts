@@ -358,10 +358,10 @@ export function resolveItem(
     });
   }
 
-  // Modelo pronto: tem que existir, estar ativo e ser deste produto.
+  // Modelo pronto: tem que existir, estar ativo e ser deste produto. A cliente personaliza tudo
+  // (textos, fontes, cores, posição, opções); só não troca a capa — enviar a própria imagem é o
+  // "faça você mesmo" (§4.2, §6.6).
   let designId: string | null = null;
-  /** Caixas da vendedora: no modelo pronto a cliente só troca o texto delas (§6.6). */
-  let sellerBoxes: Map<string, TextBox> | null = null;
   if (item.mode === "ready_design") {
     const d = item.designId ? catalog.designs.get(item.designId) : undefined;
     if (!d || (!d.active && !lenient) || d.productId !== product.id)
@@ -372,10 +372,6 @@ export function resolveItem(
     )
       throw invalid("A capa do modelo pronto não confere.");
     designId = d.id;
-    if (!lenient)
-      sellerBoxes = new Map(
-        (d.textLayout ?? product.defaultTextLayout ?? []).map((t) => [t.id, t]),
-      );
   }
 
   // Fundo (dimensões sempre do banco).
@@ -455,55 +451,23 @@ export function resolveItem(
     backCover = { kind: "same_as_front" };
   }
 
-  // Modelo pronto: as mesmas caixas da vendedora; fonte, cor, alinhamento e tarja são os dela
-  // (posição e tamanho vêm da cliente porque acompanham o tamanho escolhido).
-  if (sellerBoxes) {
-    const seller = sellerBoxes;
-    const sent = item.design.textBoxes;
-    if (sent.length !== seller.size || sent.some((t) => !seller.has(t.id)))
-      throw invalid(
-        "Os textos deste modelo mudaram. Abra o item de novo e confira os textos.",
-      );
-  }
-  const lockedStyle = (t: (typeof item.design.textBoxes)[number]) => {
-    const s = sellerBoxes?.get(t.id);
-    if (!s) return t;
-    return {
-      ...t,
-      fontId: s.fontId,
-      colorHex: s.colorHex,
-      align: s.align,
-      plate:
-        s.plate && t.plate
-          ? {
-              ...t.plate,
-              enabled: s.plate.enabled,
-              colorHex: s.plate.colorHex,
-              opacity: s.plate.opacity,
-            }
-          : s.plate,
-    };
-  };
-
   // Textos: até 5, fontes da loja/plataforma.
-  const textBoxes: TextBox[] = item.design.textBoxes
-    .map(lockedStyle)
-    .map((t) => {
-      if (!catalog.fonts.has(t.fontId))
-        throw invalid("Uma das fontes escolhidas não está disponível.");
-      return {
-        id: t.id,
-        text: t.text,
-        fontId: t.fontId,
-        colorHex: t.colorHex,
-        fontSize: t.fontSize,
-        x: t.x,
-        y: t.y,
-        width: t.width,
-        align: t.align,
-        ...(t.plate ? { plate: { ...t.plate } } : {}),
-      };
-    });
+  const textBoxes: TextBox[] = item.design.textBoxes.map((t) => {
+    if (!catalog.fonts.has(t.fontId))
+      throw invalid("Uma das fontes escolhidas não está disponível.");
+    return {
+      id: t.id,
+      text: t.text,
+      fontId: t.fontId,
+      colorHex: t.colorHex,
+      fontSize: t.fontSize,
+      x: t.x,
+      y: t.y,
+      width: t.width,
+      align: t.align,
+      ...(t.plate ? { plate: { ...t.plate } } : {}),
+    };
+  });
   const ids = new Set(textBoxes.map((t) => t.id));
   if (ids.size !== textBoxes.length)
     throw invalid("Caixas de texto repetidas.");

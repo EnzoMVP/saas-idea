@@ -106,9 +106,10 @@ Opções da vendedora (grupo especial de opções): imagem da biblioteca de cont
 
 ### 3.5 Arquivo de impressão (um PDF por pedido)
 
-- **Página 1 – Ficha do pedido**: número, data, cliente, WhatsApp, total, e por item: produto, tamanho,
-  tipo de capa, quantidade, todas as opções (miolo, calendário, arame, contracapa...), textos, avisos.
-- **Páginas seguintes – folhas de impressão** no tamanho da folha do gabarito:
+- **O PDF tem só as folhas de impressão** (capa e contracapa montadas pela cliente), sem ficha do pedido.
+  Os dados do pedido — cliente, total e, por item, produto, tamanho, tipo de capa, quantidade, todas as opções
+  (miolo, arame, marca-página, calendário, contracapa...), textos e avisos — ficam no detalhe do pedido no painel.
+- **Folhas de impressão** no tamanho da folha do gabarito:
   - peças impostas automaticamente (aproveita a folha quando cabe mais de uma; rotação 90° permitida);
   - cada item gera `quantidade × (frente + contracapa)` peças;
   - **marcas de corte** (afastamento 3 mm, comprimento 5 mm, fio fino preto) fora da `printBox`;
@@ -147,11 +148,13 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 2. Escolhe entre **Explorar modelos prontos** (customizáveis) ou **Faça você mesmo**.
 3. **Modelos prontos**: catálogo da vendedora por **temas**, com **destaques** do produto no topo.
    Cada modelo abre com textos já posicionados; selo/botão "Personalizar".
-   No modelo pronto a cliente **só troca as palavras** das caixas da vendedora: não adiciona nem apaga caixas,
-   não muda fonte, cor, tamanho, tarja, posição nem o enquadramento da capa (o servidor valida: mesmas caixas,
-   estilo da vendedora).
-4. **Faça você mesmo**: a cliente sobe **a própria imagem como fundo** (substitui a capa da vendedora),
-   ajusta zoom/enquadramento e adiciona textos.
+   O modelo pronto é **ponto de partida, totalmente personalizável**: a cliente troca, move, adiciona e apaga
+   textos, muda fonte, cor, tamanho e tarja, ajusta o enquadramento e escolhe todas as opções (arame, miolo,
+   envelope...). **A única diferença para o "Faça você mesmo" é a capa**: no modelo pronto a capa é a da
+   vendedora (o servidor confere que é a arte do modelo); só no "Faça você mesmo" a cliente sobe a própria imagem.
+   Painel e loja deixam essa diferença clara.
+4. **Faça você mesmo**: igual ao modelo pronto, mais a **própria imagem como fundo** (substitui a capa da
+   vendedora), com zoom/enquadramento.
 5. Escolhe **tamanho** e **opções** (arame, contracapa, miolo, calendário, ...). Padrões da vendedora pré-selecionados.
 6. Personaliza textos e vê prévia **2D** (edição) + **3D** (visualização ao vivo).
 7. Define **quantidade**, adiciona ao carrinho; pode montar vários itens.
@@ -162,8 +165,8 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 
 ### 4.3 Editor de capa
 
-- Até **5 caixas de texto** por capa (todas as ferramentas valem no "Faça você mesmo" e no painel; no modelo
-  pronto, só o texto — §4.2). Cada uma: texto, fonte, cor, tamanho, posição (arrastar), alinhamento,
+- Até **5 caixas de texto** por capa (todas as ferramentas valem no modelo pronto, no "Faça você mesmo" e no
+  painel — §4.2). Cada uma: texto, fonte, cor, tamanho, posição (arrastar), alinhamento,
   **tarja** opcional (com/sem, cor, opacidade, cantos arredondados).
 - Caixa presa à área segura (arrastar e redimensionar respeitam o limite).
 - Texto longo: fonte reduz sozinha até um mínimo legível; abaixo disso, aviso e não deixa extrapolar.
@@ -182,14 +185,15 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
     na cor escolhida, passando pelo centro dos furos da capa e da contracapa. Arame fino demais para o miolo
     cresce até envolver capas + páginas.
   - **Envelope canguru** (grupo próprio, com cor): bolso por dentro da capa da frente (aparece ao abrir), na
-    cor escolhida.
+    cor escolhida; **envelope estampado** mostra a arte que a vendedora subiu na frente do bolso.
   - **Marca-página**: fita saindo por baixo do miolo, na cor escolhida.
   - **Elástico**: faixa paralela à lombada, perto da borda de abertura; fechado abraça o caderno.
   - Tipo de capa muda a espessura da capa (flexível × papelão).
 - A cliente gira com o dedo/mouse. **Cada toque avança uma camada**, com animação de folha virando:
   1. abre a capa; 2. **envelope canguru informativo** (se escolhido); 3. **contracapa** (se o produto tem o
   grupo contracapa; mostra a arte escolhida); 4. **calendário** (se escolhido); 5. página dupla com a imagem
-  "página aberta" do miolo escolhido (genérica pautada se a vendedora não subiu). O toque seguinte
+  imagem do miolo escolhido que a vendedora subiu (página dupla; imagem em pé = a mesma página dos dois
+  lados; genérica pautada se ela não subiu). O toque seguinte
   **fecha** o livro (as folhas voltam junto com a capa) e a câmera volta para a capa. Botão "x" fecha a
   qualquer momento.
 - Calendário (e o envelope de produtos antigos, sem o grupo próprio de envelope) são grupos **informativos**
@@ -300,9 +304,12 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 - Grupos de opções por produto; cada item com nome e foto opcional.
   - Grupo **arame**: itens com cor (hex) e desenho do arame (tipo, diâmetro, passo) usados no 3D.
   - Grupos **envelope canguru**, **marca-página** e **elástico**: itens com cor (hex) usada no 3D.
+    Envelope pode ser **estampado** (arte da vendedora no 3D) e ter um **tema** de capa: na loja, o envelope do
+    tema da capa escolhida aparece primeiro, marcado "Combina com a capa", e já vem escolhido.
   - Grupo **contracapa**: imagem / igual à capa / cor sólida.
-  - Grupo **miolo**: item pode ter imagem "página aberta" para o 3D.
-  - Demais grupos (calendário, tipo de página...): só informativos, vão na ficha.
+  - Grupo **miolo**: item tem **categoria** (1 dia por página, 2 dias por página, semanal, mensal, sem datas) e
+    pode ter a imagem do miolo para o 3D. A loja mostra a imagem e a categoria de cada miolo.
+  - Demais grupos (calendário, tipo de página...): só informativos, aparecem no detalhe do pedido no painel.
 - Padrões pré-selecionados por grupo.
 
 ### 6.4.1 Meus materiais
@@ -316,14 +323,22 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
     passo (3:1, 2:1, 4:1; ajusta sozinho pelo tipo/diâmetro) e **área que o arame ocupa na capa** (mm, 3–40).
   - Arame, envelope, marca-página, elástico: cores (nome + hex). As **cores mais comuns** de cada material
     já aparecem para tocar; "Outra cor" inclui qualquer uma. Tudo aparece no 3D (§4.4).
-  - Miolo: só o nome; os mais comuns aparecem prontos.
+  - **Miolo**: a vendedora sobe o dela — nome (os comuns aparecem para tocar), **categoria** obrigatória
+    (1 dia por página, 2 dias por página, semanal, mensal, sem datas) e a **imagem do miolo** (página dupla ou
+    uma página), que aparece no 3D.
+  - **Envelope canguru**: **liso** (cores, como os outros) ou **estampado** — nome, **arte** (aparece no 3D) e
+    o **tema** de capa com que combina (ou todos).
+  - **Tudo o que a vendedora sobe aparece no 3D da cliente**: capas e contracapas, arame (desenho e cor), miolo,
+    envelope (cor ou arte), marca-página e elástico. Cada envio de imagem de material ganha chave nova; o produto
+    guarda a chave (apagar ou trocar a imagem do material não muda produtos já criados).
 - **Novo produto é montado em cima dos materiais** quando há ao menos um tamanho e um tipo de capa: a vendedora marca
   as combinações tamanho × tipo de capa (cada uma vira um `ProductSize` com preço próprio; com mais de um tipo de capa
   o nome fica "A5 · Capa dura") e escolhe as cores/miolos que a cliente verá.
   - **Um tipo de arame por produto**: a área dele vira o `bindingZone` de todos os tamanhos (PDF); as cores
     escolhidas viram o grupo `wire`, cada item com o desenho 3D do arame.
-  - Envelope, marca-página e elástico viram grupos `envelope`, `bookmark`, `elastic` (cor no 3D);
-    os miolos viram um grupo "Miolo".
+  - Envelope, marca-página e elástico viram grupos `envelope`, `bookmark`, `elastic` (cor no 3D); envelopes
+    lisos e estampados escolhidos viram **um** grupo de envelope (estampado leva a arte e o tema);
+    os miolos viram um grupo "Miolo" (cada item leva a imagem e a categoria).
   Contracapa e calendário continuam vindo das sugestões. **Sem materiais não se cria produto**: a tela manda
   cadastrar pelo menos um tamanho e um tipo de capa.
 - O produto guarda uma **cópia**: editar ou apagar um material não muda produtos já criados.
@@ -353,7 +368,8 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 - Só da vendedora (sem modelos da plataforma no MVP).
 - Cada capa vira modelo automaticamente com o **layout padrão do produto** (ex.: "Seu nome", "2027").
 - A vendedora ajusta o layout de um modelo específico quando precisar, usando o mesmo editor da cliente.
-- **A cliente só troca o texto** das caixas do modelo (§4.2). O painel do layout avisa isso.
+- O layout do modelo é o **ponto de partida**: a cliente personaliza tudo, menos a capa (§4.2). O painel do
+  layout e o primeiro uso explicam a diferença para o "Faça você mesmo" (que só acrescenta subir a própria capa).
 
 ### 6.7 Fontes
 

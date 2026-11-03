@@ -19,6 +19,7 @@ import {
 } from "./cart";
 import { friendlySubmitError, validateCheckout } from "./checkout";
 import {
+  accessoriesFor,
   adaptTextBoxes,
   backCoverFor,
   buildInitialDesign,
@@ -27,6 +28,7 @@ import {
   defaultOptionIds,
   insideLayersFor,
   optionSummary,
+  optionsInDisplayOrder,
   reconcileOptionIds,
   wireColorFor,
 } from "./design";
@@ -285,6 +287,9 @@ const groups: OptionGroupView[] = [
         photoUrl: null,
         backCover: null,
         spreadImageUrl: null,
+        interiorLayout: null,
+        patternImageUrl: null,
+        themeId: null,
       },
       {
         id: "w2",
@@ -294,6 +299,9 @@ const groups: OptionGroupView[] = [
         photoUrl: null,
         backCover: null,
         spreadImageUrl: null,
+        interiorLayout: null,
+        patternImageUrl: null,
+        themeId: null,
       },
     ],
   },
@@ -311,6 +319,9 @@ const groups: OptionGroupView[] = [
         photoUrl: null,
         backCover: { kind: "solid", colorHex: "#efe6d8" },
         spreadImageUrl: null,
+        interiorLayout: null,
+        patternImageUrl: null,
+        themeId: null,
       },
     ],
   },
@@ -346,6 +357,61 @@ describe("opções", () => {
   });
 });
 
+describe("envelope do tema da capa", () => {
+  const opt = (id: string, themeId: string | null) => ({
+    id,
+    name: id,
+    colorHex: "#f4b6c8",
+    wire: null,
+    photoUrl: null,
+    backCover: null,
+    spreadImageUrl: null,
+    interiorLayout: null,
+    patternImageUrl: themeId ? `/m/${id}.webp` : null,
+    themeId,
+  });
+  const envelope: OptionGroupView = {
+    id: "ge",
+    name: "Envelope canguru",
+    kind: "envelope",
+    defaultOptionId: "liso",
+    options: [
+      opt("liso", null),
+      opt("flores", "t-flores"),
+      opt("urso", "t-urso"),
+    ],
+  };
+
+  it("com capa de um tema, o envelope desse tema vem marcado", () => {
+    expect(defaultOptionIds([envelope], ["t-urso"])).toEqual({ ge: "urso" });
+    expect(defaultOptionIds([envelope], ["t-outro"])).toEqual({ ge: "liso" });
+    expect(defaultOptionIds([envelope])).toEqual({ ge: "liso" });
+  });
+
+  it("os do tema aparecem primeiro, marcados como combinando", () => {
+    expect(
+      optionsInDisplayOrder(envelope, ["t-urso"]).map((t) => [
+        t.option.id,
+        t.matchesCover,
+      ]),
+    ).toEqual([
+      ["urso", true],
+      ["liso", false],
+      ["flores", false],
+    ]);
+  });
+
+  it("a arte do envelope escolhido vai para o 3D", () => {
+    expect(accessoriesFor([envelope], { ge: "urso" })).toMatchObject({
+      envelopeHex: "#f4b6c8",
+      envelopeImageUrl: "/m/urso.webp",
+    });
+    expect(
+      accessoriesFor([envelope], { ge: "liso" }).envelopeImageUrl,
+    ).toBeNull();
+  });
+});
+
 describe("camadas do 3D", () => {
   const info = (id: string, name: string, opts: string[]): OptionGroupView => ({
     id,
@@ -359,6 +425,9 @@ describe("camadas do 3D", () => {
       photoUrl: null,
       backCover: null,
       spreadImageUrl: null,
+      interiorLayout: null,
+      patternImageUrl: null,
+      themeId: null,
       wire: null,
     })),
   });

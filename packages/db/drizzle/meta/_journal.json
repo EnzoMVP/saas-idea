@@ -36,6 +36,13 @@
       "when": 1793144887800,
       "tag": "0004_arame_e_acessorios_3d",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793278159751,
+      "tag": "0005_miolo_e_envelope_com_imagem",
+      "breakpoints": true
     }
   ]
 }

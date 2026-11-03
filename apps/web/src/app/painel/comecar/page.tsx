@@ -339,12 +339,11 @@ export default async function OnboardingPage({
           <TextSwapExample />
           <Explain
             tone="important"
-            title="Importante: a cliente só troca os textos"
+            title="Modelo pronto × Faça você mesmo"
             items={[
-              "Cada capa vira um modelo pronto em cada produto, com as caixas de texto que você colocar (ex.: “Seu nome aqui” e “2027”).",
-              "No modelo pronto, a cliente só troca as palavras dessas caixas. A fonte, a cor, o lugar e a capa ficam como você fez.",
-              "Ela não consegue adicionar nem apagar textos: coloque todas as caixas que ela pode precisar.",
-              "Quer dar liberdade total? Na loja também existe o “Faça você mesmo”, onde a cliente sobe a própria imagem e cria os textos.",
+              "Cada capa vira um modelo pronto em cada produto, com as caixas de texto que você colocar (ex.: “Seu nome aqui” e “2027”). É o ponto de partida que a cliente vê.",
+              "No modelo pronto, a cliente pode mudar tudo: trocar e mover os textos, adicionar textos, mudar fonte, cor e tamanho, escolher o arame, o miolo, o envelope...",
+              "A única diferença do “Faça você mesmo”: lá ela sobe a própria imagem como capa. No modelo pronto, a capa é a sua.",
             ]}
           />
           <Explain

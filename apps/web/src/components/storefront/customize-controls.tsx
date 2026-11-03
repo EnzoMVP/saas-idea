@@ -2,8 +2,10 @@
 import { Check, Minus, Plus } from "lucide-react";
 import Image from "next/image";
 // Controles da tela de personalização: tamanho, grupos de opções e quantidade.
+import { INTERIOR_LAYOUT_LABELS } from "@/lib/interior-layouts";
 import { hasColor } from "@/lib/panel/product-input";
 import { MAX_QUANTITY } from "@/lib/storefront/cart";
+import { optionsInDisplayOrder } from "@/lib/storefront/design";
 import { formatBRL } from "@/lib/storefront/format";
 import type {
   OptionGroupView,
@@ -109,101 +111,124 @@ export function OptionGroupPicker({
   group,
   value,
   onChange,
+  themeIds,
 }: {
   group: OptionGroupView;
   value: string | undefined;
   onChange: (optionId: string) => void;
+  /** Temas da capa escolhida: o envelope que combina aparece primeiro. */
+  themeIds?: readonly string[];
 }) {
   const selected = group.options.find((o) => o.id === value);
   return (
     <Section title={group.name} aside={selected?.name}>
       <fieldset aria-label={group.name} className="flex flex-wrap gap-2">
-        {group.options.map((o) => {
-          const active = o.id === value;
-          if (hasColor(group.kind))
-            return (
-              <button
-                key={o.id}
-                type="button"
-                aria-pressed={active}
-                aria-label={o.name}
-                title={o.name}
-                onClick={() => onChange(o.id)}
-                className={cn(
-                  "flex size-12 items-center justify-center rounded-full transition active:scale-95",
-                  active
-                    ? "ring-2 ring-primary ring-offset-2"
-                    : "ring-1 ring-foreground/10",
-                )}
-              >
-                <span
-                  className="size-9 rounded-full shadow-[inset_0_-3px_6px_rgba(0,0,0,.2),inset_0_2px_4px_rgba(255,255,255,.5)]"
-                  style={{ background: o.colorHex ?? "#c0c0c0" }}
-                />
-              </button>
-            );
-          if (
-            group.kind === "back_cover" ||
-            (group.kind === "interior" && o.photoUrl)
-          )
-            return (
-              <button
-                key={o.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onChange(o.id)}
-                className="flex w-20 flex-col items-center gap-1.5 text-center active:scale-95"
-              >
-                <span
+        {optionsInDisplayOrder(group, themeIds).map(
+          ({ option: o, matchesCover }) => {
+            const active = o.id === value;
+            // Miolo e envelope estampado: a imagem que a vendedora subiu (é a mesma do 3D).
+            const picture =
+              o.photoUrl ??
+              (group.kind === "interior" ? o.spreadImageUrl : null) ??
+              (group.kind === "envelope" ? o.patternImageUrl : null);
+            if (hasColor(group.kind) && !picture)
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={o.name}
+                  title={o.name}
+                  onClick={() => onChange(o.id)}
                   className={cn(
-                    "relative block h-24 w-18 overflow-hidden rounded-lg transition",
+                    "flex size-12 items-center justify-center rounded-full transition active:scale-95",
                     active
                       ? "ring-2 ring-primary ring-offset-2"
                       : "ring-1 ring-foreground/10",
                   )}
                 >
-                  {group.kind === "back_cover" ? (
-                    <BackCoverSwatch o={o} />
-                  ) : (
-                    o.photoUrl && (
-                      <Image
-                        src={o.photoUrl}
-                        alt=""
-                        fill
-                        unoptimized
-                        sizes="80px"
-                        className="object-cover"
-                      />
-                    )
-                  )}
-                </span>
-                <span
-                  className={cn(
-                    "text-xs leading-tight",
-                    active && "font-semibold",
-                  )}
+                  <span
+                    className="size-9 rounded-full shadow-[inset_0_-3px_6px_rgba(0,0,0,.2),inset_0_2px_4px_rgba(255,255,255,.5)]"
+                    style={{ background: o.colorHex ?? "#c0c0c0" }}
+                  />
+                </button>
+              );
+            if (group.kind === "back_cover" || picture)
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChange(o.id)}
+                  className="flex w-20 flex-col items-center gap-1.5 text-center active:scale-95"
                 >
-                  {o.name}
-                </span>
+                  <span
+                    className={cn(
+                      "relative block h-24 w-18 overflow-hidden rounded-lg transition",
+                      group.kind === "interior" && !o.photoUrl && "w-28",
+                      active
+                        ? "ring-2 ring-primary ring-offset-2"
+                        : "ring-1 ring-foreground/10",
+                    )}
+                  >
+                    {group.kind === "back_cover" ? (
+                      <BackCoverSwatch o={o} />
+                    ) : (
+                      picture && (
+                        <Image
+                          src={picture}
+                          alt=""
+                          fill
+                          unoptimized
+                          sizes="112px"
+                          className="object-cover"
+                        />
+                      )
+                    )}
+                  </span>
+                  <span
+                    className={cn(
+                      "text-xs leading-tight",
+                      active && "font-semibold",
+                    )}
+                  >
+                    {o.name}
+                  </span>
+                  {o.interiorLayout ? (
+                    <span className="text-[11px] leading-tight text-muted-foreground">
+                      {INTERIOR_LAYOUT_LABELS[o.interiorLayout]}
+                    </span>
+                  ) : null}
+                  {matchesCover ? (
+                    <span className="rounded-full bg-primary/10 px-1.5 text-[10px] font-semibold leading-4 text-primary">
+                      Combina com a capa
+                    </span>
+                  ) : null}
+                </button>
+              );
+            return (
+              <button
+                key={o.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onChange(o.id)}
+                className={cn(
+                  "min-h-11 rounded-full px-4 text-sm font-medium transition active:scale-95",
+                  active
+                    ? "bg-foreground text-background"
+                    : "bg-background ring-1 ring-foreground/10 hover:bg-muted",
+                )}
+              >
+                {o.name}
+                {o.interiorLayout ? (
+                  <span className="ml-1 font-normal opacity-70">
+                    · {INTERIOR_LAYOUT_LABELS[o.interiorLayout]}
+                  </span>
+                ) : null}
               </button>
             );
-          return (
-            <button
-              key={o.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onChange(o.id)}
-              className={cn(
-                "min-h-11 rounded-full px-4 text-sm font-medium transition active:scale-95",
-                active
-                  ? "bg-foreground text-background"
-                  : "bg-background ring-1 ring-foreground/10 hover:bg-muted",
-              )}
-            >
-              {o.name}
-            </button>
-          );
-        })}
+          },
+        )}
       </fieldset>
     </Section>
   );

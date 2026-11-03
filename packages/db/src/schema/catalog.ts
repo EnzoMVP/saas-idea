@@ -90,6 +90,16 @@ export const OPTION_GROUP_KINDS = [
 ] as const;
 export type OptionGroupKind = (typeof OPTION_GROUP_KINDS)[number];
 
+/** Categoria do miolo (como as páginas são organizadas). */
+export const INTERIOR_LAYOUTS = [
+  "one_day", // 1 dia por página
+  "two_days", // 2 dias por página
+  "weekly", // semanal
+  "monthly", // mensal
+  "undated", // sem datas (pautado, quadriculado, liso...)
+] as const;
+export type InteriorLayout = (typeof INTERIOR_LAYOUTS)[number];
+
 /** Grupos cujos itens têm cor (hex) usada no 3D. */
 export const COLOR_GROUP_KINDS = [
   "wire",
@@ -140,6 +150,14 @@ export const options = pgTable(
     backCover: jsonb("back_cover").$type<BackCover>(),
     /** Grupo `interior`: imagem de página aberta (página dupla) para o 3D. */
     spreadImageKey: text("spread_image_key"),
+    /** Grupo `interior`: categoria (1 dia por página, semanal...). */
+    interiorLayout: text("interior_layout", { enum: INTERIOR_LAYOUTS }),
+    /** Grupo `envelope`: arte do envelope estampado (textura no 3D; sem ela, só a cor). */
+    patternImageKey: text("pattern_image_key"),
+    /** Grupo `envelope`: tema das capas com que combina (null = todos). */
+    themeId: uuid("theme_id").references(() => themes.id, {
+      onDelete: "set null",
+    }),
     position: integer("position").notNull().default(0),
     active: boolean("active").notNull().default(true),
     createdAt: createdAt(),
@@ -372,6 +390,17 @@ export const materials = pgTable(
     /** Só `cover_type`. */
     coverType: text("cover_type", {
       enum: ["flexible", "hard_flush", "hard_wrap"],
+    }),
+    /**
+     * Imagem enviada pela vendedora (aparece no 3D): `interior` = miolo aberto (página dupla ou uma
+     * página); `envelope` = arte do envelope estampado. Chave nova a cada envio; produtos guardam a chave.
+     */
+    imageKey: text("image_key"),
+    /** Só `interior`: categoria do miolo. */
+    interiorLayout: text("interior_layout", { enum: INTERIOR_LAYOUTS }),
+    /** Só `envelope`: tema das capas com que combina (null = todos). */
+    themeId: uuid("theme_id").references(() => themes.id, {
+      onDelete: "set null",
     }),
     position: integer("position").notNull().default(0),
     createdAt: createdAt(),

@@ -86,8 +86,8 @@ export default async function ProductPage({
               <LayoutGrid className="size-7" />
               <p className="mt-3 text-lg font-bold">Explorar modelos prontos</p>
               <p className="mt-0.5 text-sm text-primary-foreground/85">
-                {data.totalDesigns} capas da loja para você personalizar com seu
-                nome
+                {data.totalDesigns} capas da loja para você deixar do seu jeito:
+                textos, fontes, cores, arame e tudo mais
               </p>
               <Sparkles className="absolute -top-2 -right-2 size-20 opacity-15 transition group-hover:rotate-12" />
             </a>
@@ -99,7 +99,8 @@ export default async function ProductPage({
             <ImagePlus className="size-7 text-primary" />
             <p className="mt-3 text-lg font-bold">Faça você mesmo</p>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              Use a sua foto ou imagem como capa e escreva o que quiser
+              Tudo o que o modelo pronto tem, e você usa a sua própria foto ou
+              imagem como capa
             </p>
           </Link>
         </div>

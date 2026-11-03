@@ -1,4 +1,4 @@
-// Gera o PDF do pedido (ficha + folhas) e um PDF por item, na aprovação ou após correção (§3.5, §5.3).
+// Gera o PDF do pedido (só as folhas de capa e contracapa) e um PDF por item, na aprovação ou após correção (§3.5, §5.3).
 
 import { getSystemDb, schema } from "@capaki/db";
 import { isPrintableStatus } from "@capaki/domain";

@@ -1,5 +1,6 @@
 // Formas de dados que a página do produto (servidor) passa para os editores (cliente).
 import type { BackCover, PrintSpec } from "@capaki/print-engine";
+import type { InteriorLayout } from "@/lib/interior-layouts";
 import type { GroupKind, ProductKind } from "@/lib/panel/product-input";
 
 export type { GroupKind };
@@ -29,6 +30,16 @@ export interface EditorOption {
   backCover: BackCover | null;
   photoUrl: string | null;
   spreadUrl: string | null;
+  /** Envelope estampado: arte (aparece no 3D). */
+  patternUrl: string | null;
+  interiorLayout: InteriorLayout | null;
+  themeId: string | null;
+}
+
+/** Tema das capas (para dizer com qual tema um envelope combina). */
+export interface EditorTheme {
+  id: string;
+  name: string;
 }
 
 export interface EditorGroup {

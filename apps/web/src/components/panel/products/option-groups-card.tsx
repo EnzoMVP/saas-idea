@@ -31,7 +31,7 @@ import { GROUP_KIND_LABELS } from "@/lib/panel/option-suggestions";
 // Grupos de opções do produto e suas opções: padrão por grupo, ordem (subir/descer), editar, excluir.
 import { hasColor } from "@/lib/panel/product-input";
 import { GroupDialog, OptionDialog } from "./option-dialogs";
-import type { BackArt, EditorGroup, EditorOption } from "./types";
+import type { BackArt, EditorGroup, EditorOption, EditorTheme } from "./types";
 import { useRun } from "./use-run";
 
 function OptionVisual({
@@ -45,11 +45,12 @@ function OptionVisual({
 }) {
   const base =
     "flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-background shadow-[0_0_0_1px_var(--border)]";
-  if (option.photoUrl)
+  const image = option.photoUrl ?? option.patternUrl ?? option.spreadUrl;
+  if (image)
     return (
-      <span className={base}>
+      <span className={cn(base, !option.photoUrl && "rounded-lg")}>
         {/* biome-ignore lint/performance/noImgElement: URL assinada temporária */}
-        <img src={option.photoUrl} alt="" className="size-full object-cover" />
+        <img src={image} alt="" className="size-full object-cover" />
       </span>
     );
   if (hasColor(group.kind) && option.colorHex)
@@ -93,12 +94,14 @@ function GroupBlock({
   index,
   count,
   backArts,
+  themes,
 }: {
   productId: string;
   group: EditorGroup;
   index: number;
   count: number;
   backArts: BackArt[];
+  themes: EditorTheme[];
 }) {
   const { run, pending } = useRun();
   const [editingOption, setEditingOption] = useState<
@@ -278,6 +281,7 @@ function GroupBlock({
           group={group}
           option={editingOption === "new" ? null : editingOption}
           backArts={backArts}
+          themes={themes}
           open
           onOpenChange={(open) => !open && setEditingOption(null)}
         />
@@ -331,10 +335,12 @@ export function OptionGroupsCard({
   productId,
   groups,
   backArts,
+  themes,
 }: {
   productId: string;
   groups: EditorGroup[];
   backArts: BackArt[];
+  themes: EditorTheme[];
 }) {
   const [adding, setAdding] = useState(false);
   return (
@@ -353,6 +359,7 @@ export function OptionGroupsCard({
           index={index}
           count={groups.length}
           backArts={backArts}
+          themes={themes}
         />
       ))}
       <Button

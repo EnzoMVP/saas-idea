@@ -11,7 +11,10 @@ export type UploadTarget =
   | { kind: "banner" }
   | { kind: "productPhoto"; productId: string }
   | { kind: "optionPhoto"; optionId: string }
-  | { kind: "optionSpread"; optionId: string };
+  | { kind: "optionSpread"; optionId: string }
+  | { kind: "optionPattern"; optionId: string }
+  /** Miolo ou envelope estampado em "Meus materiais" (a chave vai junto ao salvar o material). */
+  | { kind: "materialImage" };
 
 const CONTENT_TYPES: Record<string, string> = {
   "image/webp": "webp",
@@ -51,8 +54,12 @@ export async function createImageUpload(
       key = keys.productPhoto(store.id, target.productId, ext);
       break;
     }
+    case "materialImage":
+      key = keys.materialImage(store.id, crypto.randomUUID(), ext);
+      break;
     case "optionPhoto":
-    case "optionSpread": {
+    case "optionSpread":
+    case "optionPattern": {
       const found = await withStore(store.id, (tx) =>
         tx
           .select({ id: schema.options.id })
@@ -61,10 +68,11 @@ export async function createImageUpload(
       );
       if (found.length === 0)
         return { ok: false, error: "Opção não encontrada." };
-      key =
-        target.kind === "optionPhoto"
-          ? keys.optionPhoto(store.id, target.optionId, ext)
-          : keys.optionSpread(store.id, target.optionId, ext);
+      key = {
+        optionPhoto: keys.optionPhoto,
+        optionSpread: keys.optionSpread,
+        optionPattern: keys.optionPattern,
+      }[target.kind](store.id, target.optionId, ext);
       break;
     }
   }

@@ -85,6 +85,8 @@ export type InsideLayer = { kind: "envelope" | "back_cover" | "calendar" };
 
 export interface Accessories3D {
   envelopeHex: string | null;
+  /** Arte do envelope estampado (frente do bolso); sem ela, só a cor. */
+  envelopeImageUrl?: string | null;
   bookmarkHex: string | null;
   elasticHex: string | null;
 }

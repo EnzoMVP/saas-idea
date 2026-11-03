@@ -345,20 +345,6 @@ describe("envio do pedido", () => {
         ])
       ).result,
     ).toMatchObject({ ok: false, error: "invalid_input" });
-    // modelo pronto: não dá para pôr caixa a mais nem tirar a da vendedora
-    const extra = f.artDesign(s.artId);
-    extra.textBoxes.push({
-      ...(extra.textBoxes[0] as (typeof extra.textBoxes)[number]),
-      id: "extra",
-    });
-    expect(
-      (await submit(s, [f.cartItem(s, { design: extra })])).result,
-    ).toMatchObject({ ok: false, error: "invalid_input" });
-    const none = f.artDesign(s.artId);
-    none.textBoxes = [];
-    expect(
-      (await submit(s, [f.cartItem(s, { design: none })])).result,
-    ).toMatchObject({ ok: false, error: "invalid_input" });
     // mais de 5 caixas
     const six = f.artDesign(s.artId);
     six.textBoxes = Array.from({ length: 6 }, (_, i) => ({
@@ -382,24 +368,29 @@ describe("envio do pedido", () => {
     });
   });
 
-  it("modelo pronto: a cliente troca só o texto; fonte, cor e alinhamento são os da vendedora", async () => {
+  it("modelo pronto: a cliente personaliza tudo (estilo, caixas a mais ou a menos)", async () => {
     const s = await f.createTestStore({ credits: 5 });
     const design = f.artDesign(s.artId, "Maria Luiza");
     const box = design.textBoxes[0];
     if (!box) throw new Error("caixa");
     box.colorHex = "#ff0000";
     box.align = "left";
+    design.textBoxes.push({ ...box, id: "frase", text: "Meu ano" });
     const order = await okOrder(s, [f.cartItem(s, { design })]);
     const [item] = await db
       .select()
       .from(schema.orderItems)
       .where(eq(schema.orderItems.orderId, order.orderId));
+    expect(item?.design.textBoxes).toHaveLength(2);
     expect(item?.design.textBoxes[0]).toMatchObject({
       text: "Maria Luiza",
-      colorHex: "#3b2f2f",
-      align: "center",
-      fontId: f.TEST_FONT_ID,
+      colorHex: "#ff0000",
+      align: "left",
     });
+    // sem nenhum texto também vale
+    const none = f.artDesign(s.artId);
+    none.textBoxes = [];
+    await okOrder(s, [f.cartItem(s, { design: none })]);
   });
 
   it("liga a imagem da cliente ao pedido e não deixa reusar em outro", async () => {

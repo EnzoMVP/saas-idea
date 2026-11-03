@@ -3,6 +3,7 @@
 import { PencilIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { INTERIOR_LAYOUT_LABELS } from "@/lib/interior-layouts";
 import {
   COVER_TYPE_HINTS,
   formatSizeCm,
@@ -14,8 +15,22 @@ import {
 } from "@/lib/panel/materials";
 import { Swatch } from "./color-picker";
 import { AddMaterialDialog, EditMaterialDialog } from "./material-dialog";
+import type { Theme } from "./media-fields";
 
-function detail(material: Material): string | null {
+function detail(material: Material, themes: Theme[]): string | null {
+  if (material.kind === "interior")
+    return [
+      material.interiorLayout
+        ? INTERIOR_LAYOUT_LABELS[material.interiorLayout]
+        : "Sem categoria",
+      material.imageKey ? null : "sem imagem (3D pautado)",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  if (material.kind === "envelope" && material.imageKey) {
+    const theme = themes.find((t) => t.id === material.themeId);
+    return `Estampado · ${theme ? `tema ${theme.name}` : "todos os temas"}`;
+  }
   if (material.size) return formatSizeCm(material.size);
   if (material.wire)
     return `${formatWire(material.wire)} · ${material.colors.length} ${material.colors.length === 1 ? "cor" : "cores"}`;
@@ -25,7 +40,13 @@ function detail(material: Material): string | null {
   return null;
 }
 
-export function MaterialsBoard({ materials }: { materials: Material[] }) {
+export function MaterialsBoard({
+  materials,
+  themes,
+}: {
+  materials: Material[];
+  themes: Theme[];
+}) {
   const [adding, setAdding] = useState<MaterialKind | null>(null);
   const [editing, setEditing] = useState<Material | null>(null);
 
@@ -51,7 +72,7 @@ export function MaterialsBoard({ materials }: { materials: Material[] }) {
             {items.length > 0 ? (
               <ul className="mb-3 grid grid-cols-1 gap-2">
                 {items.map((material) => {
-                  const info = detail(material);
+                  const info = detail(material, themes);
                   return (
                     <li key={material.id} className="min-w-0">
                       <button
@@ -59,6 +80,14 @@ export function MaterialsBoard({ materials }: { materials: Material[] }) {
                         onClick={() => setEditing(material)}
                         className="flex min-h-12 w-full items-center gap-3 rounded-2xl border bg-background px-3 py-2 text-left transition hover:border-primary/50"
                       >
+                        {material.imageUrl ? (
+                          // biome-ignore lint/performance/noImgElement: miniatura servida por /m (cache longo)
+                          <img
+                            src={material.imageUrl}
+                            alt=""
+                            className="size-12 shrink-0 rounded-lg object-cover ring-1 ring-foreground/10"
+                          />
+                        ) : null}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">
                             {material.name}
@@ -112,6 +141,7 @@ export function MaterialsBoard({ materials }: { materials: Material[] }) {
           key={section.kind}
           kind={section.kind}
           existing={materials.filter((m) => m.kind === section.kind)}
+          themes={themes}
           open={adding === section.kind}
           onOpenChange={(open) => setAdding(open ? section.kind : null)}
         />
@@ -120,6 +150,7 @@ export function MaterialsBoard({ materials }: { materials: Material[] }) {
         <EditMaterialDialog
           key={editing.id}
           material={editing}
+          themes={themes}
           onOpenChange={(open) => {
             if (!open) setEditing(null);
           }}

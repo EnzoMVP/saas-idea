@@ -1,8 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import {
-  formatBrl,
-  formatDateTime,
   jpegComponents,
   normalizeHex,
   type OrderItemInput,
@@ -90,7 +88,7 @@ function expectSize(actual: number[] | undefined, expected: number[]) {
 }
 
 describe("renderOrderPdf", () => {
-  it("ficha + folhas: A5 (2 folhas) + A6 ×2 (2 folhas)", async () => {
+  it("só folhas: A5 (2 folhas) + A6 ×2 (2 folhas)", async () => {
     const input = order([
       item(),
       item({
@@ -107,7 +105,7 @@ describe("renderOrderPdf", () => {
     const bytes = await renderOrderPdf(input);
     expect(new TextDecoder().decode(bytes.slice(0, 8))).toBe("%PDF-1.7");
     const sizes = await pageSizes(bytes);
-    expect(sizes).toHaveLength(5);
+    expect(sizes).toHaveLength(4);
     for (const s of sizes) expectSize(s, A4_PT);
   });
 
@@ -119,17 +117,15 @@ describe("renderOrderPdf", () => {
     expect(prepared?.spec.sheet).toBe("A3");
     expect(prepared?.warnings.join()).toMatch(/A3/);
     const sizes = await pageSizes(await renderOrderPdf(input));
-    expect(sizes).toHaveLength(3);
-    expectSize(sizes[0], A4_PT);
+    expect(sizes).toHaveLength(2);
+    expectSize(sizes[0], A3_PT);
     expectSize(sizes[1], A3_PT);
-    expectSize(sizes[2], A3_PT);
   });
 
-  it("muitos itens continuam a ficha em outra página", async () => {
+  it("sem ficha do pedido: 6 itens × 2 folhas", async () => {
     const items = Array.from({ length: 6 }, () => item());
     const sizes = await pageSizes(await renderOrderPdf(order(items)));
-    // 6 itens × 2 folhas + 2 páginas de ficha
-    expect(sizes).toHaveLength(14);
+    expect(sizes).toHaveLength(12);
   });
 
   it("imagem ausente e fonte ausente geram erro claro", async () => {
@@ -260,11 +256,6 @@ describe("utilitários", () => {
       0, 0, 0, 0, 0, 0,
     ]);
     await expect(renderOrderPdf(input)).rejects.toThrow(/CMYK/);
-  });
-
-  it("formatBrl e formatDateTime", () => {
-    expect(formatBrl(123456)).toBe("R$ 1.234,56");
-    expect(formatDateTime("2026-10-23T17:30:00Z")).toBe("23/10/2026 14:30");
   });
 
   it("legenda da peça", () => {
