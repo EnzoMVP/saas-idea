@@ -1,4 +1,4 @@
-// Minha loja: nome, foto, banner, WhatsApp e link (troca 1x a cada 30 dias). Mostra como a loja aparece.
+// Minha loja: nome, WhatsApp, mensagem do "Chamar no WhatsApp", foto, banner e link (troca 1x a cada 30 dias). Mostra como a loja aparece.
 import { ExternalLinkIcon, TypeIcon, UserCogIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import { initials } from "@/lib/panel/initials";
 import { nextSlugChangeAt } from "@/lib/panel/slug";
 import { imageUrl } from "@/lib/panel/store-data";
 import { StoreImagesForm } from "../comecar/_steps/store-step";
+import { ContactMessageForm } from "./contact-message-form";
 import { ProfileForm, SlugForm } from "./store-settings";
 
 export const metadata: Metadata = { title: "Minha loja" };
@@ -58,6 +59,16 @@ export default async function StoreSettingsPage() {
         <div className="grid grid-cols-1 gap-5">
           <Card title="Dados da loja">
             <ProfileForm name={store.name} whatsapp={store.whatsapp} />
+          </Card>
+          <Card
+            title="Mensagem do WhatsApp"
+            description="O texto que já vem escrito quando você toca em “Chamar no WhatsApp” num pedido."
+          >
+            <ContactMessageForm
+              template={store.customerContactTemplate}
+              storeName={store.name}
+              exampleTrackingUrl={`${APP_URL}/pedido/exemplo`}
+            />
           </Card>
           <Card
             title="Foto e banner"

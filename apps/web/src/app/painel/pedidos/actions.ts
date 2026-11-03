@@ -12,6 +12,7 @@ import {
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { requireSeller } from "@/lib/auth/session";
+import { markOrdersSeen } from "@/lib/panel/new-orders-server";
 
 export type ActionResult =
   | { ok: true; message: string }
@@ -124,4 +125,13 @@ export async function eraseCustomerDataAction(input: {
       ? "Nome e WhatsApp da cliente apagados deste pedido."
       : `Nome e WhatsApp da cliente apagados de ${n} pedidos.`;
   });
+}
+
+/**
+ * Marca como vistos os pedidos enviados até `seenAt` (momento em que a tela foi montada): some o aviso de
+ * pedidos novos do Início (§6.9). Chamado ao abrir a lista de pedidos e ao dispensar o aviso.
+ */
+export async function markOrdersSeenAction(seenAt: string): Promise<void> {
+  const { store } = await requireSeller();
+  await markOrdersSeen(store, typeof seenAt === "string" ? seenAt : null);
 }

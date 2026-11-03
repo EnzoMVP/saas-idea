@@ -43,6 +43,13 @@
       "when": 1793278159751,
       "tag": "0005_miolo_e_envelope_com_imagem",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793701505483,
+      "tag": "0006_painel_avisos_e_mensagem",
+      "breakpoints": true
     }
   ]
 }

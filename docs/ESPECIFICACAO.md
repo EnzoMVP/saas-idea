@@ -349,7 +349,11 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 
 ### 6.4.1 Meus materiais
 
-- Tela **"Meus materiais"** (aba ao lado de Produtos): o que a vendedora tem, em seções separadas, cada uma com o
+- **Navegação**: "Meus materiais" é **seção própria do painel** (`/painel/materiais`; o endereço antigo
+  `/painel/produtos/materiais` redireciona), logo depois de Produtos. Computador: item na barra lateral. Celular: aba
+  "Materiais" na barra inferior, que tem 5 abas + **"Mais"** (Créditos e Minha loja; os créditos também ficam
+  sempre no topo) para caber a 360px sem cortar texto.
+- Tela **"Meus materiais"**: o que a vendedora tem, em seções separadas, cada uma com o
   seu botão "Adicionar": **Meus tamanhos**, **Meus tipos de capa**, **Meus arames**, **Meus envelopes canguru**,
   **Meus marca-páginas**, **Meus elásticos**, **Meus miolos** (`Material`, tabela `materials`).
   - Tamanho: nome + largura × altura (mm); os presets de §3.1 aparecem prontos e dá para escolher vários de uma vez.
@@ -418,7 +422,14 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 
 - Lista com filtros e contadores: novos, em espera (sem crédito), aprovados, em produção, entregues,
   cancelados/recusados/expirados.
-- Detalhe: itens, prévias, opções, avisos de DPI, cliente com botão **"Chamar no WhatsApp"**.
+- Detalhe: itens, prévias, opções, avisos de DPI, cliente com botão **"Chamar no WhatsApp"**, que abre o `wa.me`
+  da cliente com **mensagem pronta**. Padrão: "Olá {cliente}, aqui é a loja {loja}, estou entrando em contato sobre o
+  seu pedido #{pedido}."
+  - A vendedora **personaliza o modelo** em Minha loja → "Mensagem do WhatsApp" (`stores.customerContactTemplate`,
+    até 600 letras): variáveis para tocar — **{cliente}** (primeiro nome), **{loja}**, **{pedido}** (número),
+    **{link}** (acompanhamento do pedido) — e prévia ao vivo. Vazio ou igual ao padrão = padrão.
+  - Variável sem valor (cliente sem nome, dados apagados) sai da frase sem deixar espaço ou vírgula sobrando;
+    variável desconhecida fica como foi escrita.
 - Ações: aprovar, recusar, editar item, mudar status, baixar PDF (pedido ou item).
 - A cada mudança de status: botão **"Avisar cliente"** abre o WhatsApp da vendedora com mensagem pronta + link.
 
@@ -426,6 +437,14 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 
 - **Push (PWA) + e-mail** para: pedido novo, pedido em espera por falta de crédito, saldo baixo
   (≤ 5 disponíveis), pedido perto de expirar.
+- **Aviso no Início do painel**: sempre que chegaram pedidos desde a última vez que a vendedora viu a lista, um bloco
+  destacado no topo do Início — "3 pedidos novos desde sua última visita" — lista os mais recentes (nº, cliente,
+  hora; até 5, "e mais N") com link para cada um, botão "Ver todos os pedidos" e "Já vi, dispensar".
+  - Entram os pedidos enviados depois de `stores.ordersSeenAt` que ainda esperam a vendedora (aguardando aprovação
+    ou em espera por crédito); aprovar/recusar pelo detalhe já tira o pedido do aviso.
+  - `ordersSeenAt` fica no servidor (vale em qualquer aparelho) e só avança quando ela **abre a lista de pedidos**
+    ou **dispensa o aviso** — nunca só por abrir o Início — e só até o momento em que aquela tela foi montada
+    (pedido que chega nesse meio-tempo continua novo).
 
 ### 6.10 Compra de créditos
 

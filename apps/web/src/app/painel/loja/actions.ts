@@ -1,5 +1,5 @@
 "use server";
-// Server Actions da loja: criar (primeiro uso), perfil (nome, WhatsApp, imagens) e troca de link.
+// Server Actions da loja: criar (primeiro uso), perfil (nome, WhatsApp, imagens), mensagem do WhatsApp e troca de link.
 import { schema, withStore } from "@capaki/db";
 import type { OnboardingState } from "@capaki/db/schema";
 import { deleteObject } from "@capaki/storage";
@@ -15,6 +15,10 @@ import { checkSlug, type SlugCheck } from "@/lib/panel/slug-availability";
 import { isStoreImageKey } from "@/lib/panel/storage-keys";
 import { markOnboarding } from "@/lib/panel/store-data";
 import { normalizeWhatsapp } from "@/lib/panel/whatsapp";
+import {
+  CUSTOMER_CONTACT_TEMPLATE_MAX,
+  DEFAULT_CUSTOMER_CONTACT_TEMPLATE,
+} from "@/lib/whatsapp";
 
 const { stores, storeSlugRedirects } = schema;
 
@@ -83,6 +87,32 @@ export async function updateStoreProfile(input: {
     tx
       .update(stores)
       .set({ name: name.data, whatsapp })
+      .where(eq(stores.id, store.id)),
+  );
+  revalidatePath("/painel", "layout");
+  return { ok: true };
+}
+
+/**
+ * Modelo da mensagem do "Chamar no WhatsApp" (§6.8). Vazio ou igual ao padrão grava null (segue o padrão,
+ * inclusive se ele mudar um dia).
+ */
+export async function updateCustomerContactTemplate(
+  template: string,
+): Promise<ActionResult> {
+  const { store } = await requireSeller();
+  if (typeof template !== "string") return fail("Mensagem inválida.");
+  const text = template.replace(/\r\n?/g, "\n").trim();
+  if (text.length > CUSTOMER_CONTACT_TEMPLATE_MAX)
+    return fail(
+      `Mensagem longa demais (máximo ${CUSTOMER_CONTACT_TEMPLATE_MAX} letras).`,
+    );
+  const value =
+    text === "" || text === DEFAULT_CUSTOMER_CONTACT_TEMPLATE ? null : text;
+  await withStore(store.id, (tx) =>
+    tx
+      .update(stores)
+      .set({ customerContactTemplate: value })
       .where(eq(stores.id, store.id)),
   );
   revalidatePath("/painel", "layout");

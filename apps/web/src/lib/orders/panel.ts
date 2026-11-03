@@ -17,6 +17,7 @@ import type { CoverDesign, PrintSpec } from "@capaki/print-engine";
 import { keys, objectExists, signedGetUrl } from "@capaki/storage";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { APP_URL } from "@/lib/brand";
+import { customerContactLink } from "@/lib/whatsapp";
 
 const { orders, orderItems, orderEvents, orderItemVersions } = schema;
 
@@ -148,7 +149,7 @@ export interface OrderDetail {
   canRenderPdf: boolean;
   /** Link "Avisar cliente" com a mensagem do status atual. */
   notifyCustomerLink: string | null;
-  /** Link "Chamar no WhatsApp" sem mensagem. */
+  /** Link "Chamar no WhatsApp" com a mensagem pronta (modelo da loja ou padrão, §6.8). */
   chatCustomerLink: string | null;
   items: OrderDetailItem[];
   timeline: {
@@ -165,6 +166,8 @@ export async function getOrderDetail(
   storeId: string,
   storeName: string,
   orderId: string,
+  /** Modelo da mensagem do "Chamar no WhatsApp" (`stores.customerContactTemplate`); null = padrão. */
+  contactTemplate: string | null = null,
 ): Promise<OrderDetail | null> {
   return withStore(storeId, async (tx) => {
     const [o] = await tx
@@ -234,7 +237,12 @@ export async function getOrderDetail(
           )
         : null,
       chatCustomerLink: o.customerWhatsapp
-        ? whatsappLink(o.customerWhatsapp)
+        ? customerContactLink(o.customerWhatsapp, contactTemplate, {
+            customerName: o.customerName,
+            storeName,
+            orderNumber: o.number,
+            trackingUrl: url,
+          })
         : null,
       items: await Promise.all(
         items.map(async (i) => ({

@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildCustomerContactMessage,
   buildOrderStatusMessage,
   buildOrderSubmittedMessage,
   buildStoreContactMessage,
+  customerContactLink,
+  DEFAULT_CUSTOMER_CONTACT_TEMPLATE,
+  effectiveCustomerContactTemplate,
   formatBrazilPhone,
   isValidBrazilWhatsapp,
   maskBrazilPhoneInput,
@@ -135,6 +139,97 @@ describe("mensagens", () => {
       }),
     ).toBe(
       "Olá, Maria! Aqui é da Ana Papelaria. Seu pedido #9 está: *Aprovado*.",
+    );
+  });
+});
+
+describe("mensagem do Chamar no WhatsApp", () => {
+  const vars = {
+    customerName: "Júlia Conceição",
+    storeName: "Papelaria Ária & Cia",
+    orderNumber: 42,
+    trackingUrl: "https://capaki.app/pedido/tok_1",
+  };
+
+  it("vazio, nulo ou só espaços usa o padrão", () => {
+    const expected =
+      "Olá Júlia, aqui é a loja Papelaria Ária & Cia, estou entrando em contato sobre o seu pedido #42.";
+    expect(buildCustomerContactMessage(null, vars)).toBe(expected);
+    expect(buildCustomerContactMessage(undefined, vars)).toBe(expected);
+    expect(buildCustomerContactMessage("   \n ", vars)).toBe(expected);
+    expect(effectiveCustomerContactTemplate("")).toBe(
+      DEFAULT_CUSTOMER_CONTACT_TEMPLATE,
+    );
+  });
+
+  it("troca todas as variáveis, repetidas, com espaços e maiúsculas", () => {
+    expect(
+      buildCustomerContactMessage(
+        "Oi, {cliente}! {Loja} aqui 💐\nPedido #{ pedido } → {link}\n{cliente}, obrigada!",
+        vars,
+      ),
+    ).toBe(
+      "Oi, Júlia! Papelaria Ária & Cia aqui 💐\nPedido #42 → https://capaki.app/pedido/tok_1\nJúlia, obrigada!",
+    );
+  });
+
+  it("variável desconhecida fica como está e valores não são trocados de novo", () => {
+    expect(
+      buildCustomerContactMessage("{nome} {cliente} {{pedido}}", {
+        ...vars,
+        customerName: "{loja}",
+      }),
+    ).toBe("{nome} {loja} {42}");
+  });
+
+  it("cliente sem nome: some a variável sem deixar espaço ou vírgula sobrando", () => {
+    const noName = { ...vars, customerName: null };
+    expect(buildCustomerContactMessage(null, noName)).toBe(
+      "Olá, aqui é a loja Papelaria Ária & Cia, estou entrando em contato sobre o seu pedido #42.",
+    );
+    expect(
+      buildCustomerContactMessage("Olá, {cliente}! Tudo bem?", noName),
+    ).toBe("Olá! Tudo bem?");
+    expect(
+      buildCustomerContactMessage("{cliente}, seu pedido #{pedido}", noName),
+    ).toBe("seu pedido #42");
+    expect(
+      buildCustomerContactMessage("Oi {cliente} da {loja}", {
+        ...noName,
+        customerName: "  ",
+      }),
+    ).toBe("Oi da Papelaria Ária & Cia");
+  });
+
+  it("sem link: a variável some no fim da linha", () => {
+    expect(
+      buildCustomerContactMessage(
+        "Pedido #{pedido}\nAcompanhe: {link}\nBeijos",
+        {
+          ...vars,
+          trackingUrl: null,
+        },
+      ),
+    ).toBe("Pedido #42\nAcompanhe:\nBeijos");
+  });
+
+  it("normaliza quebras de linha do Windows", () => {
+    expect(buildCustomerContactMessage("A\r\nB {pedido}", vars)).toBe(
+      "A\nB 42",
+    );
+  });
+
+  it("link wa.me codifica acentos, &, # e quebras de linha", () => {
+    const url = customerContactLink(
+      "+55 (21) 97777-2002",
+      "Olá {cliente} & {loja}\n#{pedido}",
+      vars,
+    );
+    expect(url).toBe(
+      "https://wa.me/5521977772002?text=Ol%C3%A1%20J%C3%BAlia%20%26%20Papelaria%20%C3%81ria%20%26%20Cia%0A%2342",
+    );
+    expect(new URL(url).searchParams.get("text")).toBe(
+      "Olá Júlia & Papelaria Ária & Cia\n#42",
     );
   });
 });

@@ -1,4 +1,4 @@
-// Início do painel: saudação, créditos, pedidos novos, atalhos e progresso do primeiro uso.
+// Início do painel: saudação, aviso de pedidos novos desde a última visita, créditos, contadores, atalhos e progresso do primeiro uso.
 import { LOW_BALANCE_THRESHOLD } from "@capaki/domain";
 import { cn } from "cn";
 import {
@@ -13,11 +13,13 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NewOrdersNotice } from "@/components/panel/new-orders-notice";
 import { ShareActions } from "@/components/panel/share-actions";
 import { buttonVariants } from "@/components/ui/button";
 import { requireSeller } from "@/lib/auth/session";
 import { APP_URL } from "@/lib/brand";
 import { chosenPackHref, readChosenPack } from "@/lib/credits/chosen-pack";
+import { getNewOrders } from "@/lib/panel/new-orders-server";
 import {
   firstPendingStep,
   isOnboardingComplete,
@@ -89,7 +91,9 @@ export default async function PanelHome() {
   const session = await requireSeller();
   const { store } = session;
   const chosen = await readChosenPack();
-  const [state, counts] = await Promise.all([
+  // Antes das consultas: pedido que chegar enquanto a tela monta não some ao dispensar o aviso.
+  const renderedAt = new Date();
+  const [state, counts, newOrders] = await Promise.all([
     getOnboardingState(store),
     orderCounts(store.id, [
       "awaiting_approval",
@@ -97,6 +101,7 @@ export default async function PanelHome() {
       "approved",
       "in_production",
     ]),
+    getNewOrders(store),
   ]);
   const credits = availableCredits(store);
   const firstName = session.name.split(" ")[0] || session.name;
@@ -111,6 +116,8 @@ export default async function PanelHome() {
         <p className="text-sm text-muted-foreground">{greeting()},</p>
         <h1 className="text-2xl font-bold tracking-tight">Olá, {firstName}!</h1>
       </header>
+
+      <NewOrdersNotice newOrders={newOrders} renderedAt={renderedAt} />
 
       <section
         className={cn(
