@@ -3,15 +3,20 @@ import {
   packDiscountPercent,
   packUnitPriceCents,
 } from "@capaki/domain";
-import { Check, Star } from "lucide-react";
+import { ArrowRight, Check, Star } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { formatBRL, formatBRLShort, formatNumber } from "./money";
+import { formatBRLShort, formatNumber } from "./money";
+import { CountUp, PricingCard } from "./pricing-motion";
 import { ctaClass, SectionHeading } from "./primitives";
 import { choosePackHref } from "./site";
 
 export function Pricing() {
   const packs = [...CREDIT_PACKS].sort((a, b) => a.credits - b.credits);
+  // O preço por produto "desce" a partir do pacote mais caro por unidade: mostra a economia.
+  const baseUnit = Math.round(
+    Math.max(...packs.map((p) => packUnitPriceCents(p))),
+  );
 
   return (
     <section
@@ -39,18 +44,20 @@ export function Pricing() {
         />
 
         <ul className="mx-auto mt-14 grid max-w-5xl gap-5 lg:grid-cols-3 lg:items-center lg:gap-0">
-          {packs.map((pack) => {
+          {packs.map((pack, index) => {
             const unit = packUnitPriceCents(pack);
             const discount = packDiscountPercent(pack);
             const highlighted = pack.highlighted === true;
             return (
-              <li
+              <PricingCard
                 key={pack.key}
-                data-pack={pack.key}
+                index={index}
+                packKey={pack.key}
+                highlighted={highlighted}
                 className={cn(
                   "relative flex flex-col gap-5 rounded-3xl border p-6",
                   highlighted
-                    ? "z-10 border-transparent bg-[var(--ink)] text-[var(--paper)] shadow-[0_40px_80px_-30px_oklch(0.3_0.08_15/0.7)] ring-2 ring-primary sm:p-8 lg:-mx-2 lg:py-12"
+                    ? "z-10 border-transparent bg-[var(--ink)] text-[var(--paper)] sm:p-8 lg:-mx-2 lg:py-12"
                     : "border-border/80 bg-card",
                 )}
               >
@@ -82,7 +89,13 @@ export function Pricing() {
                           : "text-muted-foreground",
                       )}
                     >
-                      {formatNumber(pack.credits, 0)} créditos
+                      <CountUp
+                        value={pack.credits}
+                        from={0}
+                        format="integer"
+                        className="tabular-nums"
+                      />{" "}
+                      créditos
                     </p>
                   </div>
                   {discount > 0 ? (
@@ -116,7 +129,11 @@ export function Pricing() {
                         highlighted ? "text-6xl" : "text-5xl",
                       )}
                     >
-                      {formatBRL(Math.round(unit))}
+                      <CountUp
+                        value={Math.round(unit)}
+                        from={baseUnit}
+                        format="brl"
+                      />
                     </span>
                     <span
                       className={cn(
@@ -156,16 +173,17 @@ export function Pricing() {
                       highlighted ? "lg" : "md",
                       highlighted ? "primary" : "outline",
                     ),
-                    "w-full",
+                    "price-cta w-full",
                   )}
                 >
                   Comprar {pack.name}
+                  <ArrowRight className="size-4" aria-hidden="true" />
                   <span className="sr-only">
                     : {pack.credits} créditos por{" "}
                     {formatBRLShort(pack.priceCents)}
                   </span>
                 </Link>
-              </li>
+              </PricingCard>
             );
           })}
         </ul>
