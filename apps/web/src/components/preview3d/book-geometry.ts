@@ -131,6 +131,21 @@ export function elasticDims(d: BookDims) {
   };
 }
 
+/**
+ * O elástico abraça o caderno (faixa da frente e dobras visíveis) só com a capa de fato fechada:
+ * solta assim que a capa começa a abrir e volta só quando ela termina de fechar.
+ * `coverProgress` é o progresso da capa (0 fechada, 1 aberta); `opening` = o passo atual pede capa aberta.
+ */
+export function elasticWrapped(
+  coverProgress: number,
+  opening: boolean,
+): boolean {
+  return !opening && coverProgress <= ELASTIC_CLOSED_EPS;
+}
+
+/** Folga do progresso da capa considerada "fechada" para o elástico. */
+export const ELASTIC_CLOSED_EPS = 1e-3;
+
 /** Marca-página: fita que sai da borda de baixo do miolo e cai até a mesa. */
 export function bookmarkDims(d: BookDims) {
   const width = 6;
