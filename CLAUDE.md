@@ -1,4 +1,4 @@
-# Capaki (nome provisório)
+# Capricha
 
 SaaS for Brazilian personalized-stationery sellers: each seller gets a store at `/{slug}`; customers
 customize a product (cover art + text boxes + options) and the seller receives a print-ready PDF.

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-10-28T19:51:12+00:00",
-  "title": "Design System: Capaki",
+  "title": "Design System: Capricha",
   "extensions": {
     "colorMeta": {
       "primary": {
@@ -472,13 +472,13 @@
       "name": "Navegação",
       "kind": "nav",
       "description": "Barra fixa do site.",
-      "html": "<nav class=\"ds-nav\"><b>Capaki</b><a href=\"#\">Como funciona</a><a href=\"#\">Preços</a><a class=\"ds-nav-cta\" href=\"#\">Criar loja grátis</a></nav>",
+      "html": "<nav class=\"ds-nav\"><b>Capricha</b><a href=\"#\">Como funciona</a><a href=\"#\">Preços</a><a class=\"ds-nav-cta\" href=\"#\">Criar loja grátis</a></nav>",
       "css": ".ds-nav{display:flex;align-items:center;gap:1.5rem;height:4rem;padding:0 1.5rem;background:color-mix(in oklch,oklch(0.985 0.011 75) 85%,transparent);border-bottom:1px solid color-mix(in oklch,oklch(0.895 0.02 50) 60%,transparent);font:400 .9rem 'Plus Jakarta Sans',system-ui,sans-serif}.ds-nav b{margin-right:auto;font:600 1.25rem Fraunces,Georgia,serif;color:oklch(0.25 0.035 15)}.ds-nav a{color:oklch(0.47 0.03 25);text-decoration:none;transition:color .2s}.ds-nav a:hover{color:oklch(0.25 0.035 15)}.ds-nav .ds-nav-cta{padding:.6rem 1rem;border-radius:9999px;background:oklch(0.56 0.155 12);color:oklch(0.99 0.01 15);font-weight:600}.ds-nav a:focus-visible{outline:3px solid color-mix(in oklch,oklch(0.68 0.13 12) 60%,transparent);outline-offset:2px;border-radius:9999px}"
     }
   ],
   "narrative": {
     "northStar": "A Mesa da Papelaria",
-    "overview": "O Capaki parece a bancada de quem faz papelaria personalizada: papel creme, fita washi colando os\navisos, espiral de caderno, adesivos coloridos marcando o que importa. É artesanal sem ser bagunçado.\nA mesa está organizada, tudo à mão, pronto para imprimir. A interface é a mesa; o produto da\nvendedora (a capa, a agenda) é o que brilha em cima dela.\n\nO sistema é **divertido e colorido** nos detalhes e **sério no essencial**. Cor e ornamento moram em\nadesivos, etiquetas, ilustrações e destaques; textos, preços e medidas ficam limpos e legíveis. Na\nlanding (persuadir) a mesa aparece inteira: textura de papel, washi, caderno que folheia. No painel,\nna loja e no admin (operar) a mesma mesa fica arrumada para o trabalho: as mesmas cores e formas, com\nmenos ornamento e mais densidade.\n\nO visual **nunca** deve parecer SaaS genérico (gradiente roxo-azul, Inter em tudo, cartões cinza de\ndashboard) nem software de gráfica (réguas, CMYK, jargão técnico na frente). Termos de impressão\naparecem só como benefício explicado (\"PDF no gabarito certo\"), nunca como estética.",
+    "overview": "A Capricha parece a bancada de quem faz papelaria personalizada: papel creme, fita washi colando os\navisos, espiral de caderno, adesivos coloridos marcando o que importa. É artesanal sem ser bagunçado.\nA mesa está organizada, tudo à mão, pronto para imprimir. A interface é a mesa; o produto da\nvendedora (a capa, a agenda) é o que brilha em cima dela.\n\nO sistema é **divertido e colorido** nos detalhes e **sério no essencial**. Cor e ornamento moram em\nadesivos, etiquetas, ilustrações e destaques; textos, preços e medidas ficam limpos e legíveis. Na\nlanding (persuadir) a mesa aparece inteira: textura de papel, washi, caderno que folheia. No painel,\nna loja e no admin (operar) a mesma mesa fica arrumada para o trabalho: as mesmas cores e formas, com\nmenos ornamento e mais densidade.\n\nO visual **nunca** deve parecer SaaS genérico (gradiente roxo-azul, Inter em tudo, cartões cinza de\ndashboard) nem software de gráfica (réguas, CMYK, jargão técnico na frente). Termos de impressão\naparecem só como benefício explicado (\"PDF no gabarito certo\"), nunca como estética.",
     "keyCharacteristics": [
       "Fundo de papel creme quente, nunca branco puro nem cinza.",
       "Rosa Framboesa como única cor de ação; cores de apoio (sálvia, manteiga, céu, blush) como adesivos.",

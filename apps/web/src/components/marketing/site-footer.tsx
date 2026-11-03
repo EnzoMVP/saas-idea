@@ -34,7 +34,7 @@ export function SiteFooter() {
     <footer className="border-t border-border/70 bg-muted/50">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="flex flex-col gap-3">
-          <Logo brand={BRAND_NAME} />
+          <Logo brand={BRAND_NAME} withIcon />
           <p className="max-w-xs text-sm text-muted-foreground">
             Loja de produtos personalizados para quem vende agenda, caderno e
             planner. Sua cliente monta, você imprime.

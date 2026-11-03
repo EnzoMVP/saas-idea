@@ -1,44 +1,50 @@
 /* Tema "papelaria" do site de divulgação. Escopado em .marketing: não altera painel, loja nem admin. */
 
 .marketing {
-  --background: oklch(0.985 0.011 75);
-  --foreground: oklch(0.25 0.035 15);
-  --card: oklch(0.997 0.005 75);
+  /* Identidade Capricha: framboesa #BD455C · creme #FDF0EB · rosa #E0A1A8 · escuro #301A1C. */
+  --background: oklch(0.982 0.01 42);
+  --foreground: oklch(0.248 0.035 14);
+  --card: oklch(0.995 0.004 42);
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.56 0.155 12);
-  --primary-foreground: oklch(0.99 0.01 15);
-  --secondary: oklch(0.95 0.025 30);
-  --secondary-foreground: oklch(0.3 0.06 15);
-  --muted: oklch(0.955 0.016 65);
-  --muted-foreground: oklch(0.47 0.03 25);
-  --accent: oklch(0.93 0.045 18);
-  --accent-foreground: oklch(0.32 0.08 15);
-  --border: oklch(0.895 0.02 50);
-  --input: oklch(0.87 0.025 45);
-  --ring: oklch(0.68 0.13 12);
+  --primary: oklch(0.561 0.155 12.1);
+  --primary-foreground: oklch(0.985 0.01 42);
+  --secondary: oklch(0.964 0.016 42.4);
+  --secondary-foreground: oklch(0.3 0.06 14);
+  --muted: oklch(0.964 0.016 42.4);
+  --muted-foreground: oklch(0.47 0.035 18);
+  --accent: oklch(0.93 0.035 12);
+  --accent-foreground: oklch(0.32 0.08 12);
+  --border: oklch(0.9 0.022 30);
+  --input: oklch(0.87 0.03 25);
+  --ring: oklch(0.771 0.075 11.6);
 
   /* Cores de apoio (capas e ilustrações). */
-  --paper: oklch(0.975 0.018 80);
-  --blush: oklch(0.9 0.05 15);
+  --paper: oklch(0.964 0.016 42.4);
+  --blush: oklch(0.771 0.075 11.6);
   --rose-deep: oklch(0.45 0.13 10);
   --sage: oklch(0.78 0.055 150);
   --sage-deep: oklch(0.45 0.06 155);
   --butter: oklch(0.92 0.085 92);
   --sky: oklch(0.86 0.05 235);
-  --ink: oklch(0.22 0.03 15);
+  --ink: oklch(0.248 0.035 14);
   --wire: oklch(0.72 0.02 80);
 
   background-color: var(--background);
   color: var(--foreground);
 }
 
+/* Títulos: Cormorant Garamond (a fonte da assinatura Capricha). Tem olho pequeno: vai um pouco maior. */
 .font-display {
-  font-family: var(--font-display), "Iowan Old Style", Georgia, serif;
-  font-optical-sizing: auto;
-  font-variation-settings: "SOFT" 60;
-  letter-spacing: -0.02em;
+  font-family: var(--font-brand), "Cormorant Garamond", Georgia, serif;
+  font-weight: 600;
+  font-size-adjust: 0.5;
+  letter-spacing: -0.01em;
+  /* Algarismos alinhados (os de estilo antigo fazem "2,01" parecer "2,o1" nos preços). */
+  font-feature-settings: "lnum" 1;
+  /* Acentos altos do Cormorant (ê, ã) encostavam na linha de cima. */
+  line-height: 1.12;
 }
 
 /* Textura sutil de papel no fundo das seções em destaque. */

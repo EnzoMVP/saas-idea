@@ -1,4 +1,4 @@
-# Capaki (nome provisório)
+# Capricha
 
 Loja de papelaria personalizada para vendedoras: a cliente monta a capa no link da loja e a vendedora recebe o PDF
 pronto para imprimir. Especificação em `docs/ESPECIFICACAO.md`; estado atual em `docs/HANDOFF.md`.

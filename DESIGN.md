@@ -1,5 +1,5 @@
 ---
-name: Capaki
+name: Capricha
 description: Loja de papelaria personalizada; a cliente monta o produto, a vendedora só imprime.
 colors:
   primary: "oklch(0.56 0.155 12)"
@@ -26,21 +26,21 @@ colors:
   wire: "oklch(0.72 0.02 80)"
 typography:
   display:
-    fontFamily: "Fraunces, Iowan Old Style, Georgia, serif"
+    fontFamily: "Cormorant Garamond, Georgia, serif"
     fontSize: "clamp(2.6rem, 6vw, 4.1rem)"
     fontWeight: 500
     lineHeight: 1.02
     letterSpacing: "-0.02em"
     fontVariation: "\"SOFT\" 60"
   headline:
-    fontFamily: "Fraunces, Iowan Old Style, Georgia, serif"
+    fontFamily: "Cormorant Garamond, Georgia, serif"
     fontSize: "2.25rem"
     fontWeight: 500
     lineHeight: 1.1
     letterSpacing: "-0.02em"
     fontVariation: "\"SOFT\" 60"
   title:
-    fontFamily: "Fraunces, Iowan Old Style, Georgia, serif"
+    fontFamily: "Cormorant Garamond, Georgia, serif"
     fontSize: "1.5rem"
     fontWeight: 500
     lineHeight: 1.2
@@ -133,13 +133,13 @@ components:
     height: "2.75rem"
 ---
 
-# Design System: Capaki
+# Design System: Capricha
 
 ## Overview
 
 **Creative North Star: "A Mesa da Papelaria"**
 
-O Capaki parece a bancada de quem faz papelaria personalizada: papel creme, fita washi colando os
+A Capricha parece a bancada de quem faz papelaria personalizada: papel creme, fita washi colando os
 avisos, espiral de caderno, adesivos coloridos marcando o que importa. É artesanal sem ser bagunçado.
 A mesa está organizada, tudo à mão, pronto para imprimir. A interface é a mesa; o produto da
 vendedora (a capa, a agenda) é o que brilha em cima dela.
@@ -157,9 +157,20 @@ aparecem só como benefício explicado ("PDF no gabarito certo"), nunca como est
 **Key Characteristics:**
 - Fundo de papel creme quente, nunca branco puro nem cinza.
 - Rosa Framboesa como única cor de ação; cores de apoio (sálvia, manteiga, céu, blush) como adesivos.
-- Fraunces macia e itálica nos títulos; Plus Jakarta Sans para todo o resto.
+- Cormorant Garamond (itálico de assinatura) nos títulos; Plus Jakarta Sans para todo o resto.
 - Botões em pílula; cartões com cantos generosos e sombras de papel apoiado.
 - Objetos de papelaria como linguagem: washi, espiral, pauta, capa de agenda.
+
+## Identidade Capricha
+
+- **Assinatura (logo):** "Capricha" em Cormorant Garamond SemiBold Itálico, Framboesa `#BD455C`, sobre
+  creme `#FDF0EB` (principal) ou branco. Componente `Logo`/`BrandMark`; em imagem (OG), curvas em
+  `lib/brand-assets.ts`.
+- **Ícone:** caderno Framboesa com arame Escuro `#301A1C`, o "C" em Dancing Script Bold creme, brilho
+  rosa e marcador escuro saindo por baixo (`BrandIcon`, PWA, apple-icon). Favicon: só o "C" na capa
+  Framboesa sobre creme (`app/icon.svg`).
+- **Cores da marca:** Framboesa `#BD455C` · Creme `#FDF0EB` · Rosa `#E0A1A8` · Escuro `#301A1C`.
+- Dancing Script aparece **só** no "C" do ícone (em curvas), nunca como fonte de texto.
 
 ## Colors
 
@@ -208,7 +219,7 @@ ilustrações, nunca como fundo de seção inteira nem como cor de texto corrido
 
 ## Typography
 
-**Display Font:** Fraunces (fallback Iowan Old Style, Georgia, serif), eixo `SOFT` em 60
+**Display Font:** Cormorant Garamond 600 (fallback Georgia, serif) — a mesma fonte da assinatura Capricha
 **Body Font:** Plus Jakarta Sans (fallback system-ui, sans-serif)
 
 **Character:** Uma serifa macia, com itálico de caligrafia, faz o papel da letra bonita da capa;
@@ -224,11 +235,11 @@ uma sem serifa amigável e geométrica cuida da leitura e dos números.
 - **Label** (600, 0.75rem, tracking 0.18em, MAIÚSCULAS): selos e rótulos curtos ("VOCÊ GANHA",
   "ECONOMIZE"). Nunca sobretítulo de seção.
 - **Preço e números:** Plus Jakarta Sans 700, `tabular-nums`; números grandes de impacto (horas
-  economizadas, desconto) podem usar Fraunces.
+  economizadas, desconto) podem usar Cormorant Garamond.
 
 ### Named Rules
-**The Serif Speaks, Sans Works Rule.** Fraunces é para dizer (títulos, números de impacto); Plus
-Jakarta Sans é para trabalhar (texto, rótulos, formulários, tabelas). No painel, Fraunces só em
+**The Serif Speaks, Sans Works Rule.** Cormorant Garamond é para dizer (títulos, números de impacto); Plus
+Jakarta Sans é para trabalhar (texto, rótulos, formulários, tabelas). No painel, Cormorant Garamond só em
 títulos de página.
 
 **The One Italic Rule.** No máximo uma palavra ou frase em itálico colorido por título.
@@ -296,7 +307,7 @@ Divertidos de tocar, sérios de ler.
 ### Stickers (chips e selos)
 O lado colorido do sistema: tudo que marca estado ou vantagem é um adesivo.
 - **Economia:** fundo Sálvia (40%), texto Sálvia Profunda, cantos de 1rem, rótulo pequeno em
-  maiúsculas sobre número grande em Fraunces ("ECONOMIZE / 33%"). Sobre Tinta, vira Rosa Framboesa.
+  maiúsculas sobre número grande em Cormorant Garamond ("ECONOMIZE / 33%"). Sobre Tinta, vira Rosa Framboesa.
 - **Destaque:** pílula Rosa Framboesa com estrela, presa na borda de cima do cartão ("Melhor custo-benefício"). Nunca prova social inventada.
 - **Neutro:** pílula Papel Kraft Claro com texto Grafite Rosado ("Para começar").
 - **Status do pedido (painel):** pílulas nas cores de apoio (Sálvia = pronto/aprovado, Manteiga =
@@ -322,14 +333,14 @@ pílula Rosa Framboesa. No celular, ficam só logo, "Entrar" e o CTA.
 
 ### Caderno de passos (signature)
 Caderno espiral com capa Tinta ("Guia da vendedora") e folhas de papel pontilhado; cada folha tem
-o número do passo em Fraunces itálico Rosa Framboesa junto do título, mini tela ilustrativa e lista
+o número do passo em Cormorant Garamond itálico Rosa Framboesa junto do título, mini tela ilustrativa e lista
 com checks Sálvia. A folha vira por cima da espiral (rotateX 0→180°, 820ms, ease-in-out cúbico)
 mostrando o verso e fazendo sombra na folha de baixo; com movimento reduzido vira lista de cartões.
 Os passos 2 e 3 usam os mesmos materiais (capa, tamanho, arame, marcador): cadastrados, depois
 combinados num modelo.
 
 ### Títulos de seção
-Sem sobretítulo: o título em Fraunces carrega a seção sozinho, com a palavra de ênfase em itálico
+Sem sobretítulo: o título em Cormorant Garamond carrega a seção sozinho, com a palavra de ênfase em itálico
 Rosa Framboesa.
 
 ## Do's and Don'ts

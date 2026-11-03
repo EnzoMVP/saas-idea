@@ -520,7 +520,7 @@ produtos gerados, receita do mês). Fora do MVP: entrar como a vendedora.
 ## 11. Pendências do dono
 
 1. Créditos grátis no cadastro (quantos, ou se haverá).
-2. Nome e domínio da plataforma (provisório no código: `Capaki`, em `NEXT_PUBLIC_BRAND_NAME`).
+2. Domínio da plataforma. O nome está decidido: **Capricha** (`NEXT_PUBLIC_BRAND_NAME`; identidade em `DESIGN.md`).
 3. Validar presets de tamanho (A6, colegial, universitário, A4) com fornecedores.
 4. Texto final dos Termos de Uso e da Política de Privacidade.
 

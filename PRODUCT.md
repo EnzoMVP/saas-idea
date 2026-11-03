@@ -52,12 +52,12 @@ Objetivo da landing (spec §8): fazer a vendedora criar a loja e comprar crédit
 - Menor custo de operação; nenhuma dependência que exija CNPJ (a plataforma opera no CPF do dono).
 - Fora do MVP (spec §12): WhatsApp automático, vitrine de lojas, domínio próprio por loja, frete e
   cupom, modelos da plataforma, temas visuais por loja.
-- **Em aberto (spec §11):** créditos grátis no cadastro; nome e domínio definitivos (`Capaki` é
-  provisório, em `NEXT_PUBLIC_BRAND_NAME`); presets de tamanho; texto final de Termos e Privacidade.
+- **Em aberto (spec §11):** créditos grátis no cadastro; domínio definitivo (o nome é **Capricha**,
+  em `NEXT_PUBLIC_BRAND_NAME`); presets de tamanho; texto final de Termos e Privacidade.
 
 ## Brand Commitments
 
-- Nome provisório **Capaki**; nunca escrever o nome fixo no código de interface, usar `BRAND_NAME`.
+- Nome **Capricha**; nunca escrever o nome fixo no código de interface, usar `BRAND_NAME`.
 - Voz no **feminino**: "vendedora", "cliente", "sua loja". É compromisso de marca, não acaso.
 - Tom próximo e prático, do dia a dia da papelaria (WhatsApp, bio do Instagram, impressora em casa).
 

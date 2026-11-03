@@ -1,52 +1,25 @@
+import { BrandIcon } from "@/components/brand/brand-icon";
 import { cn } from "@/lib/utils";
 
-/** Marca provisória: agendinha com arame + nome da plataforma. */
+/** Ícone Capricha (caderno com o "C"). */
 export function LogoMark({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 32 32"
-      aria-hidden="true"
-      className={cn("size-8 shrink-0", className)}
-    >
-      <rect x="7" y="4" width="21" height="25" rx="3.5" fill="var(--primary)" />
-      <rect x="13" y="10" width="11" height="3" rx="1.5" fill="var(--paper)" />
-      <rect
-        x="13"
-        y="16"
-        width="7"
-        height="2"
-        rx="1"
-        fill="var(--paper)"
-        opacity=".7"
-      />
-      {[8, 13, 18, 23].map((y) => (
-        <rect
-          key={y}
-          x="3.5"
-          y={y}
-          width="7"
-          height="2.6"
-          rx="1.3"
-          fill="none"
-          stroke="var(--ink)"
-          strokeWidth="1.6"
-        />
-      ))}
-    </svg>
-  );
+  return <BrandIcon className={className} />;
 }
 
+/** Assinatura Capricha (Cormorant Garamond itálico, framboesa); com `withIcon`, o caderno ao lado. */
 export function Logo({
   brand,
+  withIcon = false,
   className,
 }: {
   brand: string;
+  withIcon?: boolean;
   className?: string;
 }) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
-      <LogoMark />
-      <span className="font-display text-xl font-semibold tracking-tight">
+      {withIcon ? <BrandIcon className="size-9" /> : null}
+      <span className="font-[family-name:var(--font-brand)] leading-none font-semibold tracking-[-0.005em] text-[#bd455c] italic text-[2rem]">
         {brand}
       </span>
     </span>

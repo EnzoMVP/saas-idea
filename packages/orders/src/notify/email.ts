@@ -50,7 +50,7 @@ let sender: EmailSender | undefined;
 export function getEmailSender(): EmailSender {
   if (sender) return sender;
   const key = process.env.RESEND_API_KEY;
-  const brand = process.env.NEXT_PUBLIC_BRAND_NAME ?? "Capaki";
+  const brand = process.env.NEXT_PUBLIC_BRAND_NAME ?? "Capricha";
   const from = process.env.EMAIL_FROM || `${brand} <nao-responda@example.com>`;
   sender = key ? new ResendEmailSender(key, from) : new ConsoleEmailSender();
   return sender;

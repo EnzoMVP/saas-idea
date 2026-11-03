@@ -111,7 +111,7 @@ export function createCanvas(options: CanvasOptions): Canvas {
     pdfVersion: "1.7",
     // PDF/A-2b: embute o perfil sRGB como OutputIntent e exige fontes embutidas (só usamos as nossas).
     subset: "PDF/A-2b",
-    info: { Title: options.title, Creator: "Capaki", Producer: "Capaki" },
+    info: { Title: options.title, Creator: "Capricha", Producer: "Capricha" },
   });
   const chunks: Buffer[] = [];
   const done = new Promise<Uint8Array>((resolve, reject) => {

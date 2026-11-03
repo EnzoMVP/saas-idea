@@ -57,7 +57,7 @@ Estado em 2026-10-27. O MVP da especificação está implementado e integrado no
 ## Decisões pendentes do dono
 
 - Créditos grátis no cadastro (quantos?).
-- Nome e domínio da marca (provisório "Capaki", `NEXT_PUBLIC_BRAND_NAME`).
+- Domínio da marca (o nome é "Capricha", `NEXT_PUBLIC_BRAND_NAME`).
 - Validar os presets de tamanho com fornecedores.
 - Textos de Termos e Privacidade: campos entre colchetes em `LEGAL_OPERATOR`
   (`components/marketing/legal-document.tsx`) e a regra de reembolso proposta.

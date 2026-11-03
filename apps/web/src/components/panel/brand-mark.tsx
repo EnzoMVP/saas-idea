@@ -1,8 +1,8 @@
 import { cn } from "cn";
-import { BookHeartIcon } from "lucide-react";
+import { BrandIcon } from "@/components/brand/brand-icon";
 import { BRAND_NAME } from "@/lib/brand";
 
-/** Logo provisório: ícone + nome da plataforma. */
+/** Marca Capricha no painel e no login: ícone do caderno + assinatura. */
 export function BrandMark({
   className,
   compact = false,
@@ -11,16 +11,13 @@ export function BrandMark({
   compact?: boolean;
 }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-2 font-bold tracking-tight",
-        className,
+    <span className={cn("inline-flex items-center gap-2", className)}>
+      <BrandIcon className="size-9" />
+      {compact ? null : (
+        <span className="font-[family-name:var(--font-brand)] leading-none font-semibold tracking-[-0.005em] text-[#bd455c] italic text-[1.7rem]">
+          {BRAND_NAME}
+        </span>
       )}
-    >
-      <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-        <BookHeartIcon className="size-4.5" />
-      </span>
-      {compact ? null : <span className="text-lg">{BRAND_NAME}</span>}
     </span>
   );
 }
