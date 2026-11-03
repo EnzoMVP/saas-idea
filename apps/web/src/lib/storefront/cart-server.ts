@@ -2,6 +2,7 @@
 // (O servidor de pedidos revalida de novo no envio; isto é só para a tela mostrar a verdade.)
 import "server-only";
 import { schema, withStore } from "@capaki/db";
+import { isOptionalGroupKind, NO_OPTION, noOptionLabel } from "@capaki/domain";
 import { and, eq, inArray } from "drizzle-orm";
 import type { CartItem } from "@/lib/orders/contract";
 import { isUuid, resolveImages } from "./catalog";
@@ -106,6 +107,8 @@ export async function refreshCartDisplays(
       const chosen = it.optionIds[g.id];
       const groupOpts = data.opts.filter((o) => o.groupId === g.id);
       if (groupOpts.length === 0) return [];
+      if (chosen === NO_OPTION && isOptionalGroupKind(g.kind))
+        return [{ groupName: g.name, optionName: noOptionLabel(g.kind) }];
       const o = groupOpts.find((x) => x.id === chosen);
       if (!o) {
         optionsOk = false;

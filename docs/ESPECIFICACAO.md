@@ -161,6 +161,12 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
    canguru** (substituem a opção da vendedora naquele grupo). Adiciona textos livremente na capa.
    A diferença para o modelo pronto é essa liberdade de trazer as imagens e os arquivos dela.
 5. Escolhe **tamanho** e **opções** (arame, contracapa, miolo, calendário, ...). Padrões da vendedora pré-selecionados.
+   **Acessórios são opcionais**: nos grupos **envelope canguru**, **marca-página** e **elástico** a cliente pode
+   escolher "sem" (chip "Sem envelope canguru" / "Sem marca-página" / "Sem elástico"), mesmo com o padrão da
+   vendedora já marcado. Escolher "sem" tira o acessório do 3D, e o item, o pedido, o painel e o resumo do PDF
+   mostram "Sem elástico" (sem cor). Arame, tamanho, tipo de capa, contracapa, miolo e os grupos informativos
+   continuam obrigatórios (o servidor recusa "sem" neles). A vendedora **não** marca acessório como obrigatório
+   (MVP): todo grupo de acessório é opcional para a cliente.
 6. Personaliza textos e vê prévia **2D** (edição) + **3D** (visualização ao vivo).
 7. Define **quantidade**, adiciona ao carrinho; pode montar vários itens.
 8. **Finalizar**: só aqui pede **nome e WhatsApp**, com o aviso
@@ -197,7 +203,10 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
   - **Envelope canguru** (grupo próprio, com cor): bolso por dentro da capa da frente (aparece ao abrir), na
     cor escolhida; **envelope estampado** mostra a arte que a vendedora subiu na frente do bolso.
   - **Marca-página**: fita saindo por baixo do miolo, na cor escolhida.
-  - **Elástico**: faixa paralela à lombada, perto da borda de abertura; fechado abraça o caderno.
+  - **Elástico**: faixa paralela à lombada, perto da borda de abertura; fechado abraça o caderno. Ao abrir, solta
+    logo no início do movimento (fica só na contracapa); ao fechar, só volta a abraçar quando a capa termina de
+    fechar.
+  - Acessório com "sem" escolhido (§4.2) não aparece no 3D.
   - Tipo de capa muda a espessura da capa (flexível × papelão).
 - A cliente gira com o dedo/mouse. **Cada toque avança uma camada**, com animação de folha virando:
   1. abre a capa; 2. **envelope canguru informativo** (se escolhido); 3. **contracapa** (se o produto tem o
@@ -324,6 +333,9 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
   - No Faça você mesmo, o grupo **envelope canguru** também aceita o arquivo da cliente (§4.3).
   - Demais grupos (calendário, tipo de página...): só informativos, aparecem no detalhe do pedido no painel.
 - Padrões pré-selecionados por grupo.
+- Grupos **envelope canguru**, **marca-página** e **elástico** são sempre **opcionais** para a cliente: a loja
+  mostra "Sem ..." ao lado das cores (§4.2). No pedido, a escolha "sem" fica gravada como opção
+  `optionId = "none"`, nome "Sem elástico" (etc.) e sem cor; os demais grupos exigem uma opção da vendedora.
 
 ### 6.4.1 Meus materiais
 

@@ -111,6 +111,7 @@ export const RESERVED_SLUGS = [
 export * from "./account";
 export * from "./credits";
 export * from "./expiry";
+export * from "./options";
 export * from "./order-status";
 export * from "./pricing";
 export * from "./savings";

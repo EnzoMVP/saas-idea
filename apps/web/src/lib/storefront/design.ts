@@ -2,6 +2,12 @@
 
 import type { WireSpec } from "@capaki/db/schema";
 import {
+  isNoOption,
+  isOptionalGroupKind,
+  NO_OPTION,
+  noOptionLabel,
+} from "@capaki/domain";
+import {
   type BackCover,
   type BackgroundAdjust,
   type CoverDesign,
@@ -102,7 +108,7 @@ export function optionsInDisplayOrder(
   ];
 }
 
-/** Mantém escolhas válidas e completa as que faltam com o padrão. */
+/** Mantém escolhas válidas ("sem" nos acessórios opcionais também) e completa as que faltam com o padrão. */
 export function reconcileOptionIds(
   groups: readonly OptionGroupView[],
   chosen: Record<string, string>,
@@ -112,7 +118,8 @@ export function reconcileOptionIds(
   const out: Record<string, string> = {};
   for (const g of groups) {
     const c = chosen[g.id];
-    const valid = c && g.options.some((o) => o.id === c);
+    const valid =
+      c && (isNoOption(g.kind, c) || g.options.some((o) => o.id === c));
     const v = valid ? c : defaults[g.id];
     if (v) out[g.id] = v;
   }
@@ -220,6 +227,12 @@ export function optionSummary(
   optionIds: Record<string, string>,
 ): { groupName: string; optionName: string; colorHex?: string | null }[] {
   return groups.flatMap((g) => {
+    if (
+      g.options.length > 0 &&
+      optionIds[g.id] === NO_OPTION &&
+      isOptionalGroupKind(g.kind)
+    )
+      return [{ groupName: g.name, optionName: noOptionLabel(g.kind) }];
     const o = g.options.find((x) => x.id === optionIds[g.id]);
     return o
       ? [{ groupName: g.name, optionName: o.name, colorHex: o.colorHex }]

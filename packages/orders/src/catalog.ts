@@ -3,7 +3,12 @@
 
 import { schema, type Tx } from "@capaki/db";
 import type { ChosenOption } from "@capaki/db/schema";
-import { MAX_ITEM_QUANTITY } from "@capaki/domain";
+import {
+  isOptionalGroupKind,
+  MAX_ITEM_QUANTITY,
+  NO_OPTION,
+  noOptionLabel,
+} from "@capaki/domain";
 import {
   type BackCover,
   type Background,
@@ -324,7 +329,8 @@ export function resolveItem(
     );
   const spec = opts.editing?.printSpec ?? size.printSpec;
 
-  // Opções: cada grupo do produto com a escolha (ou o padrão da vendedora).
+  // Opções: cada grupo do produto com a escolha (ou o padrão da vendedora). Envelope, marca-página e
+  // elástico aceitam "sem" (NO_OPTION): fica gravado como "Sem elástico", sem cor (§4.2, §6.4).
   const groups = catalog.groupsByProduct.get(product.id) ?? [];
   for (const groupId of Object.keys(item.optionIds)) {
     if (!groups.some((g) => g.id === groupId))
@@ -340,6 +346,19 @@ export function resolveItem(
     );
     if (active.length === 0) continue;
     const wanted = item.optionIds[group.id];
+    if (wanted === NO_OPTION) {
+      if (!isOptionalGroupKind(group.kind))
+        throw invalid(`Escolha uma opção em "${group.name}".`);
+      chosen.push({
+        groupId: group.id,
+        groupName: group.name,
+        groupKind: group.kind,
+        optionId: NO_OPTION,
+        optionName: noOptionLabel(group.kind),
+        colorHex: null,
+      });
+      continue;
+    }
     const option = wanted
       ? active.find((o) => o.id === wanted)
       : (active.find((o) => o.id === group.defaultOptionId) ?? active[0]);

@@ -1,5 +1,11 @@
 "use client";
-import { Check, Minus, Plus } from "lucide-react";
+import {
+  isNoOption,
+  isOptionalGroupKind,
+  NO_OPTION,
+  noOptionLabel,
+} from "@capaki/domain";
+import { Ban, Check, Minus, Plus } from "lucide-react";
 import Image from "next/image";
 // Controles da tela de personalização: tamanho, grupos de opções e quantidade.
 import { INTERIOR_LAYOUT_LABELS } from "@/lib/interior-layouts";
@@ -120,9 +126,27 @@ export function OptionGroupPicker({
   themeIds?: readonly string[];
 }) {
   const selected = group.options.find((o) => o.id === value);
+  // Envelope, marca-página e elástico: a cliente pode tirar (§4.2).
+  const noneLabel = isOptionalGroupKind(group.kind)
+    ? noOptionLabel(group.kind)
+    : null;
+  const noneActive = isNoOption(group.kind, value);
+  const withPictures =
+    group.options.some(
+      (o) =>
+        o.photoUrl ||
+        (group.kind === "envelope" && o.patternImageUrl) ||
+        (group.kind === "interior" && o.spreadImageUrl),
+    ) || group.kind === "back_cover";
   return (
-    <Section title={group.name} aside={selected?.name}>
-      <fieldset aria-label={group.name} className="flex flex-wrap gap-2">
+    <Section
+      title={group.name}
+      aside={selected?.name ?? (noneActive ? noneLabel : undefined)}
+    >
+      <fieldset
+        aria-label={group.name}
+        className="flex flex-wrap items-start gap-2"
+      >
         {optionsInDisplayOrder(group, themeIds).map(
           ({ option: o, matchesCover }) => {
             const active = o.id === value;
@@ -229,8 +253,69 @@ export function OptionGroupPicker({
             );
           },
         )}
+        {noneLabel ? (
+          <NoneChip
+            label={noneLabel}
+            active={noneActive}
+            tile={withPictures}
+            onClick={() => onChange(NO_OPTION)}
+          />
+        ) : null}
       </fieldset>
     </Section>
+  );
+}
+
+/** Escolha "sem" (ex.: "Sem elástico"): no formato dos itens do grupo (bolinha/chip ou cartão com foto). */
+function NoneChip({
+  label,
+  active,
+  tile,
+  onClick,
+}: {
+  label: string;
+  active: boolean;
+  tile: boolean;
+  onClick: () => void;
+}) {
+  if (tile)
+    return (
+      <button
+        type="button"
+        aria-pressed={active}
+        onClick={onClick}
+        className="flex w-20 flex-col items-center gap-1.5 text-center active:scale-95"
+      >
+        <span
+          className={cn(
+            "flex h-24 w-18 items-center justify-center rounded-lg border border-dashed border-foreground/25 text-muted-foreground transition",
+            active && "border-transparent ring-2 ring-primary ring-offset-2",
+          )}
+        >
+          <Ban className="size-6" strokeWidth={1.75} />
+        </span>
+        <span
+          className={cn("text-xs leading-tight", active && "font-semibold")}
+        >
+          {label}
+        </span>
+      </button>
+    );
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "inline-flex min-h-12 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition active:scale-95",
+        active
+          ? "bg-foreground text-background"
+          : "bg-background text-muted-foreground ring-1 ring-foreground/10 hover:bg-muted",
+      )}
+    >
+      <Ban className="size-4" strokeWidth={2} />
+      {label}
+    </button>
   );
 }
 

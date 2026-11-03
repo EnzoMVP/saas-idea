@@ -1,6 +1,6 @@
 // Integração contra o Postgres do worktree (pnpm infra:up && pnpm db:migrate).
 import { getSystemDb, schema, withStore } from "@capaki/db";
-import { addDays } from "@capaki/domain";
+import { addDays, NO_OPTION } from "@capaki/domain";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TestStore } from "./test/fixtures";
@@ -251,6 +251,70 @@ describe("envio do pedido", () => {
     expect(item.lowRes).toBe(true);
     expect(item.effectiveDpi).toBeLessThan(200);
     expect((await f.orderStatus(r.orderId)).hasLowResWarning).toBe(true);
+  });
+
+  it("acessório opcional: 'sem elástico' fica gravado; 'sem' em grupo obrigatório é recusado", async () => {
+    const s = await f.createTestStore({ credits: 10 });
+    const [elastic] = await db
+      .insert(schema.optionGroups)
+      .values({
+        storeId: s.storeId,
+        productId: s.productId,
+        name: "Elástico",
+        kind: "elastic",
+        position: 2,
+      })
+      .returning();
+    if (!elastic) throw new Error("grupo");
+    const [black] = await db
+      .insert(schema.options)
+      .values({
+        storeId: s.storeId,
+        groupId: elastic.id,
+        name: "Preto",
+        colorHex: "#111111",
+      })
+      .returning();
+    if (!black) throw new Error("opção");
+    await db
+      .update(schema.optionGroups)
+      .set({ defaultOptionId: black.id })
+      .where(eq(schema.optionGroups.id, elastic.id));
+
+    const r = await okOrder(s, [
+      f.cartItem(s, { optionIds: { [elastic.id]: NO_OPTION } }),
+    ]);
+    const [item] = await db
+      .select()
+      .from(schema.orderItems)
+      .where(eq(schema.orderItems.orderId, r.orderId));
+    expect(item?.options.find((o) => o.groupId === elastic.id)).toEqual({
+      groupId: elastic.id,
+      groupName: "Elástico",
+      groupKind: "elastic",
+      optionId: NO_OPTION,
+      optionName: "Sem elástico",
+      colorHex: null,
+    });
+
+    // Sem escolha: vem o padrão da vendedora.
+    const d = await okOrder(s, [f.cartItem(s)]);
+    const [def] = await db
+      .select()
+      .from(schema.orderItems)
+      .where(eq(schema.orderItems.orderId, d.orderId));
+    expect(def?.options.find((o) => o.groupId === elastic.id)?.optionName).toBe(
+      "Preto",
+    );
+
+    // Arame é obrigatório.
+    expect(
+      (
+        await submit(s, [
+          f.cartItem(s, { optionIds: { [s.wireGroupId]: NO_OPTION } }),
+        ])
+      ).result,
+    ).toMatchObject({ ok: false, error: "invalid_input" });
   });
 
   it("sem saldo: fica em espera sem reservar; acima de 10 itens a loja recusa", async () => {
