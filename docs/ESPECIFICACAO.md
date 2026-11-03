@@ -182,6 +182,9 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
   painel — §4.2). Cada uma: texto, fonte, cor, tamanho, posição (arrastar), alinhamento,
   **tarja** opcional (com/sem, cor, opacidade, cantos arredondados).
 - Caixa presa à área segura (arrastar e redimensionar respeitam o limite).
+- Na loja a cliente vê a capa **limpa**: sem linhas de corte nem de área segura e sem rótulos técnicos; só um leve
+  escurecido onde a capa some no acabamento (arame e dobra/sangria), com a dica "A faixa mais escura fica no arame e
+  na borda". As marcas técnicas (corte, área segura, área do arame, dobra/sangria, legenda) ficam no painel.
 - Texto longo: fonte reduz sozinha até um mínimo legível; abaixo disso, aviso e não deixa extrapolar.
 - Funciona com toque no celular.
 - Fontes exibidas escritas com o próprio texto da cliente.
@@ -319,7 +322,7 @@ envio ──► aguardando_creditos ──(recarga, FIFO)──► aguardando_ap
 - Painel funciona completo no **celular e no computador**, desenhado primeiro para o celular.
   Instalável na tela inicial (PWA).
 
-### 6.2 Primeiro uso guiado (tutorial de ponta a ponta; pode pular etapas; barra "Sua loja está 4/8 pronta")
+### 6.2 Primeiro uso guiado (tutorial de ponta a ponta; pode pular etapas; barra "Sua loja está 4/8 pronta", só no Início do painel)
 
 No topo, "Como a sua loja funciona" (aberto no primeiro acesso): materiais → produtos → capas e modelos prontos →
 a cliente personaliza (só os textos) → a vendedora recebe o arquivo pronto. Cada etapa explica a regra que importa.

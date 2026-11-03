@@ -33,6 +33,15 @@ export const GUIDE_COLORS = {
   label: "rgba(15,23,42,0.8)",
 };
 
+/**
+ * Guias da cliente (loja): sem linhas de corte nem área segura — só um leve escurecido onde a capa
+ * some no acabamento (dobra/sangria e arame). As marcas técnicas ficam no painel da vendedora.
+ */
+export const CUSTOMER_GUIDE_COLORS = {
+  excess: "rgba(15,23,42,0.16)",
+  binding: "rgba(15,23,42,0.12)",
+};
+
 export function guideShapes(
   spec: PrintSpec,
   geometry: PieceGeometry,

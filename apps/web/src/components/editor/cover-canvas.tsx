@@ -31,6 +31,7 @@ import {
   Stage,
 } from "react-konva";
 import {
+  CUSTOMER_GUIDE_COLORS,
   GUIDE_COLORS,
   guideShapes,
   SNAP_GUIDE_COLOR,
@@ -58,6 +59,8 @@ export interface CoverCanvasProps {
   mode: "text" | "background";
   /** Modelo pronto: caixas não se movem nem mudam de largura (só seleciona para trocar o texto). */
   locked?: boolean;
+  /** "simple" (loja): sem linhas de corte/área segura, só o leve escurecido do acabamento. */
+  guideStyle?: "technical" | "simple";
   /** Ajuste atual do fundo (modo "background"). */
   backgroundAdjust: BackgroundAdjust | null;
   problemIds: Set<string>;
@@ -135,18 +138,34 @@ export default function CoverCanvas(props: CoverCanvasProps) {
           )}
         </Layer>
         <Layer scaleX={scale} scaleY={scale} listening={false}>
-          {guides.excessBands.map((b, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: 4 faixas fixas.
-            <Rect key={i} {...b} fill={GUIDE_COLORS.excess} />
-          ))}
-          <Rect {...guides.binding} fill={GUIDE_COLORS.binding} />
-          <Rect {...guides.trim} stroke={GUIDE_COLORS.trim} strokeWidth={px} />
-          <Rect
-            {...guides.safe}
-            stroke={GUIDE_COLORS.safe}
-            strokeWidth={px}
-            dash={[5 * px, 4 * px]}
-          />
+          {props.guideStyle === "simple" ? (
+            <>
+              {guides.excessBands.map((b, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: 4 faixas fixas.
+                <Rect key={i} {...b} fill={CUSTOMER_GUIDE_COLORS.excess} />
+              ))}
+              <Rect {...guides.binding} fill={CUSTOMER_GUIDE_COLORS.binding} />
+            </>
+          ) : (
+            <>
+              {guides.excessBands.map((b, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: 4 faixas fixas.
+                <Rect key={i} {...b} fill={GUIDE_COLORS.excess} />
+              ))}
+              <Rect {...guides.binding} fill={GUIDE_COLORS.binding} />
+              <Rect
+                {...guides.trim}
+                stroke={GUIDE_COLORS.trim}
+                strokeWidth={px}
+              />
+              <Rect
+                {...guides.safe}
+                stroke={GUIDE_COLORS.safe}
+                strokeWidth={px}
+                dash={[5 * px, 4 * px]}
+              />
+            </>
+          )}
         </Layer>
         <Layer scaleX={scale} scaleY={scale} listening={mode === "text"}>
           {model.texts.map((t) => (

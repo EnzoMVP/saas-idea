@@ -372,11 +372,14 @@ export function CoverEditor({
                   mode={mode}
                   backgroundAdjust={adjust}
                   problemIds={problemIds}
+                  guideStyle={
+                    editorMode === "customer" ? "simple" : "technical"
+                  }
                 />
               ) : (
                 <Skeleton className="size-full rounded-md" />
               )}
-              {scale > 0 ? (
+              {scale > 0 && editorMode === "seller" ? (
                 <GuideLabels spec={spec} geometry={geometry} scale={scale} />
               ) : null}
               {fontsLoading ? (
@@ -408,7 +411,14 @@ export function CoverEditor({
               </div>
             </div>
           </div>
-          <GuideLegend spec={spec} />
+          {editorMode === "seller" ? (
+            <GuideLegend spec={spec} />
+          ) : (
+            <p className="text-center text-[11px] text-muted-foreground">
+              A faixa mais escura fica no arame e na borda: não aparece no
+              produto pronto.
+            </p>
+          )}
           {shownWarnings.length > 0 ? (
             <ul
               className="flex w-full flex-col gap-1.5"
