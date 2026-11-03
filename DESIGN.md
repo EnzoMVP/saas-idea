@@ -1,5 +1,5 @@
 ---
-name: Capaki
+name: Capricha
 description: Loja de papelaria personalizada; a cliente monta o produto, a vendedora só imprime.
 colors:
   primary: "oklch(0.56 0.155 12)"
@@ -133,13 +133,13 @@ components:
     height: "2.75rem"
 ---
 
-# Design System: Capaki
+# Design System: Capricha
 
 ## Overview
 
 **Creative North Star: "A Mesa da Papelaria"**
 
-O Capaki parece a bancada de quem faz papelaria personalizada: papel creme, fita washi colando os
+A Capricha parece a bancada de quem faz papelaria personalizada: papel creme, fita washi colando os
 avisos, espiral de caderno, adesivos coloridos marcando o que importa. É artesanal sem ser bagunçado.
 A mesa está organizada, tudo à mão, pronto para imprimir. A interface é a mesa; o produto da
 vendedora (a capa, a agenda) é o que brilha em cima dela.
@@ -160,6 +160,13 @@ aparecem só como benefício explicado ("PDF no gabarito certo"), nunca como est
 - Fraunces macia e itálica nos títulos; Plus Jakarta Sans para todo o resto.
 - Botões em pílula; cartões com cantos generosos e sombras de papel apoiado.
 - Objetos de papelaria como linguagem: washi, espiral, pauta, capa de agenda.
+
+## Identidade Capricha
+
+- **Logo e ícone são imagens recortadas da identidade visual** (não redesenhar): `public/brand/capricha-logo.png`
+  (assinatura framboesa, fundo transparente), `capricha-icone.png` (caderno com o "C"), `capricha-app.png`
+  (ícone de app), `app/icon.png` (favicon) e `app/apple-icon.png`.
+- **Cores dos textos:** Escuro `#301A1C` e Framboesa `#BD455C`. Apoio: Rosa `#E0A1A8`, Creme `#FDF0EB`.
 
 ## Colors
 

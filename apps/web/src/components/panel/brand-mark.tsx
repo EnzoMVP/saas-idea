@@ -1,8 +1,8 @@
 import { cn } from "cn";
-import { BrandIcon } from "@/components/brand/brand-icon";
+import Image from "next/image";
 import { BRAND_NAME } from "@/lib/brand";
 
-/** Marca Capricha no painel e no login: ícone do caderno + assinatura. */
+/** Marca Capricha no painel e no login: ícone do caderno + logo (recortes da identidade visual). */
 export function BrandMark({
   className,
   compact = false,
@@ -12,11 +12,21 @@ export function BrandMark({
 }) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
-      <BrandIcon className="size-9" />
+      <Image
+        src="/brand/capricha-icone.png"
+        alt={compact ? BRAND_NAME : ""}
+        width={132}
+        height={187}
+        className="h-9 w-auto shrink-0"
+      />
       {compact ? null : (
-        <span className="font-[family-name:var(--font-brand)] leading-none font-semibold tracking-[-0.005em] text-[#bd455c] italic text-[1.7rem]">
-          {BRAND_NAME}
-        </span>
+        <Image
+          src="/brand/capricha-logo.png"
+          alt={BRAND_NAME}
+          width={442}
+          height={151}
+          className="h-9 w-auto"
+        />
       )}
     </span>
   );

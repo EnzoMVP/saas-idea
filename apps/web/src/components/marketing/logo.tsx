@@ -1,12 +1,20 @@
-import { BrandIcon } from "@/components/brand/brand-icon";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-/** Ícone Capricha (caderno com o "C"). */
+/** Ícone Capricha (caderno com o "C"), recortado da identidade visual. */
 export function LogoMark({ className }: { className?: string }) {
-  return <BrandIcon className={className} />;
+  return (
+    <Image
+      src="/brand/capricha-icone.png"
+      alt=""
+      width={132}
+      height={187}
+      className={cn("h-9 w-auto shrink-0", className)}
+    />
+  );
 }
 
-/** Assinatura Capricha (Cormorant Garamond itálico, framboesa); com `withIcon`, o caderno ao lado. */
+/** Logo Capricha (assinatura framboesa); com `withIcon`, o caderno ao lado. */
 export function Logo({
   brand,
   withIcon = false,
@@ -18,10 +26,15 @@ export function Logo({
 }) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
-      {withIcon ? <BrandIcon className="size-9" /> : null}
-      <span className="font-[family-name:var(--font-brand)] leading-none font-semibold tracking-[-0.005em] text-[#bd455c] italic text-[2rem]">
-        {brand}
-      </span>
+      {withIcon ? <LogoMark /> : null}
+      <Image
+        src="/brand/capricha-logo.png"
+        alt={brand}
+        width={442}
+        height={151}
+        priority
+        className="h-10 w-auto"
+      />
     </span>
   );
 }

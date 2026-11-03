@@ -2,12 +2,13 @@
 
 .marketing {
   --background: oklch(0.985 0.011 75);
-  --foreground: oklch(0.25 0.035 15);
+  /* Cores dos textos da marca Capricha: escuro #301A1C e framboesa #BD455C. */
+  --foreground: oklch(0.248 0.035 14);
   --card: oklch(0.997 0.005 75);
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.56 0.155 12);
+  --primary: oklch(0.561 0.155 12.1);
   --primary-foreground: oklch(0.99 0.01 15);
   --secondary: oklch(0.95 0.025 30);
   --secondary-foreground: oklch(0.3 0.06 15);
@@ -27,7 +28,7 @@
   --sage-deep: oklch(0.45 0.06 155);
   --butter: oklch(0.92 0.085 92);
   --sky: oklch(0.86 0.05 235);
-  --ink: oklch(0.22 0.03 15);
+  --ink: oklch(0.248 0.035 14);
   --wire: oklch(0.72 0.02 80);
 
   background-color: var(--background);

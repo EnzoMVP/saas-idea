@@ -1,20 +1,14 @@
 import { ImageResponse } from "next/og";
 import { BRAND_NAME } from "@/lib/brand";
-import {
-  BRAND_COLORS,
-  BRAND_WORDMARK_RATIO,
-  brandIconSvg,
-  brandWordmarkSvg,
-  svgDataUri,
-} from "@/lib/brand-assets";
+import { brandImageDataUri } from "@/lib/brand-images";
 
 export const alt = `${BRAND_NAME}: sua cliente monta o produto, você só imprime`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const INK = BRAND_COLORS.dark;
-const ROSE = BRAND_COLORS.raspberry;
-const PAPER = BRAND_COLORS.cream;
+const INK = "#301A1C";
+const ROSE = "#BD455C";
+const PAPER = "#fcf6ef";
 
 function Cover({
   rotate,
@@ -84,7 +78,11 @@ function Cover({
   );
 }
 
-export default function OpengraphImage() {
+export default async function OpengraphImage() {
+  const [icon, logo] = await Promise.all([
+    brandImageDataUri("capricha-icone.png"),
+    brandImageDataUri("capricha-logo.png"),
+  ]);
   return new ImageResponse(
     <div
       style={{
@@ -106,14 +104,9 @@ export default function OpengraphImage() {
       >
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           {/* biome-ignore lint/performance/noImgElement: ImageResponse (satori) só aceita <img> */}
-          <img src={svgDataUri(brandIconSvg())} width={64} height={64} alt="" />
+          <img src={icon} width={45} height={64} alt="" />
           {/* biome-ignore lint/performance/noImgElement: ImageResponse (satori) só aceita <img> */}
-          <img
-            src={svgDataUri(brandWordmarkSvg())}
-            width={Math.round(58 * BRAND_WORDMARK_RATIO)}
-            height={58}
-            alt={BRAND_NAME}
-          />
+          <img src={logo} width={190} height={65} alt={BRAND_NAME} />
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div style={{ fontSize: 68, lineHeight: 1.05, fontWeight: 700 }}>
