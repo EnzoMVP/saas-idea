@@ -25,6 +25,7 @@ import {
   bookmarkDims,
   easeInOut,
   elasticDims,
+  elasticWrapped,
   envelopeDims,
   OPEN_ANGLE,
   SHEET_GAP_MM,
@@ -231,15 +232,18 @@ function Envelope({
   );
 }
 
-/** Elástico paralelo à lombada: fechado abraça o caderno; aberto fica só na contracapa. */
+/**
+ * Elástico paralelo à lombada: a faixa de trás fica sempre na contracapa; a da frente e as dobras
+ * (`wrapRef`) só aparecem com a capa fechada — o livro mostra/esconde a cada quadro (`elasticWrapped`).
+ */
 function Elastic({
   dims,
   color,
-  open,
+  wrapRef,
 }: {
   dims: BookDims;
   color: string;
-  open: boolean;
+  wrapRef: React.RefObject<THREE.Group | null>;
 }) {
   const e = elasticDims(dims);
   const material = useColorMaterial(color, { roughness: 0.75 });
@@ -260,19 +264,17 @@ function Elastic({
       <mesh position={[0, 0, -e.z * U]} material={material}>
         <boxGeometry args={strip} />
       </mesh>
-      {open ? null : (
-        <>
-          <mesh position={[0, 0, e.z * U]} material={material}>
-            <boxGeometry args={strip} />
-          </mesh>
-          <mesh position={[0, edgeY, 0]} material={material}>
-            <boxGeometry args={edge} />
-          </mesh>
-          <mesh position={[0, -edgeY, 0]} material={material}>
-            <boxGeometry args={edge} />
-          </mesh>
-        </>
-      )}
+      <group ref={wrapRef}>
+        <mesh position={[0, 0, e.z * U]} material={material}>
+          <boxGeometry args={strip} />
+        </mesh>
+        <mesh position={[0, edgeY, 0]} material={material}>
+          <boxGeometry args={edge} />
+        </mesh>
+        <mesh position={[0, -edgeY, 0]} material={material}>
+          <boxGeometry args={edge} />
+        </mesh>
+      </group>
     </group>
   );
 }
@@ -526,6 +528,7 @@ function Book(props: SceneProps & { opened: Progress }) {
 
   const pivot = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
+  const elasticWrap = useRef<THREE.Group>(null);
   useFrame((_, rawDelta) => {
     const p = pivot.current;
     const b = body.current;
@@ -544,6 +547,12 @@ function Book(props: SceneProps & { opened: Progress }) {
     props.opened.current = coverEase;
     p.rotation.y = OPEN_ANGLE * coverEase;
     b.position.x = (dims.P / 2) * U * coverEase;
+    // Elástico: solta no início da abertura; volta a abraçar só com a capa já fechada.
+    if (elasticWrap.current)
+      elasticWrap.current.visible = elasticWrapped(
+        coverF.current,
+        coverTarget === 1,
+      );
 
     const f = sheetF.current;
     f.length = layers.length;
@@ -654,7 +663,7 @@ function Book(props: SceneProps & { opened: Progress }) {
               <Elastic
                 dims={dims}
                 color={accessories.elasticHex}
-                open={step >= 1}
+                wrapRef={elasticWrap}
               />
             ) : null}
             {accessories?.bookmarkHex ? (

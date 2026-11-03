@@ -1,3 +1,4 @@
+import { NO_OPTION } from "@capaki/domain";
 import {
   DEFAULT_SPEC,
   type PrintSpec,
@@ -399,6 +400,38 @@ describe("envelope do tema da capa", () => {
       ["liso", false],
       ["flores", false],
     ]);
+  });
+
+  it("'sem' nos acessórios: sai do 3D, aparece como 'Sem ...' e sobrevive à reconciliação", () => {
+    const elastic: OptionGroupView = {
+      ...envelope,
+      id: "gx",
+      name: "Elástico",
+      kind: "elastic",
+      defaultOptionId: "preto",
+      options: [opt("preto", null)],
+    };
+    const ids = { ge: NO_OPTION, gx: NO_OPTION };
+    expect(accessoriesFor([envelope, elastic], ids)).toEqual({
+      envelopeHex: null,
+      envelopeImageUrl: null,
+      bookmarkHex: null,
+      elasticHex: null,
+    });
+    expect(optionSummary([envelope, elastic], ids)).toEqual([
+      { groupName: "Envelope canguru", optionName: "Sem envelope canguru" },
+      { groupName: "Elástico", optionName: "Sem elástico" },
+    ]);
+    // A capa de um tema não traz o envelope de volta.
+    expect(reconcileOptionIds([envelope, elastic], ids, ["t-urso"])).toEqual(
+      ids,
+    );
+  });
+
+  it("'sem' só vale nos acessórios; nos obrigatórios volta o padrão", () => {
+    expect(
+      reconcileOptionIds(groups, { gw: NO_OPTION, gb: NO_OPTION }),
+    ).toEqual({ gw: "w2", gb: "b1" });
   });
 
   it("a arte do envelope escolhido vai para o 3D", () => {

@@ -6,6 +6,7 @@ import {
   bookmarkDims,
   easeInOut,
   elasticDims,
+  elasticWrapped,
   envelopeDims,
   nextStep,
   OPEN_ANGLE,
@@ -207,5 +208,37 @@ describe("acessórios", () => {
     expect(b.z).toBeLessThan(0);
     expect(b.length).toBeGreaterThan(30);
     expect(Math.sin(b.tilt)).toBeLessThan(0);
+  });
+});
+
+describe("elasticWrapped", () => {
+  it("fechado e parado: abraça o caderno", () => {
+    expect(elasticWrapped(0, false)).toBe(true);
+  });
+
+  it("solta já no primeiro quadro da abertura (capa ainda em 0)", () => {
+    expect(elasticWrapped(0, true)).toBe(false);
+    expect(elasticWrapped(0.01, true)).toBe(false);
+    expect(elasticWrapped(1, true)).toBe(false);
+  });
+
+  it("fechando: só volta quando a capa termina de fechar", () => {
+    for (const p of [1, 0.8, 0.5, 0.2, 0.05, 0.01]) {
+      expect(elasticWrapped(p, false)).toBe(false);
+    }
+    expect(elasticWrapped(0, false)).toBe(true);
+  });
+
+  it("simulação de quadros: nenhum quadro com a capa aberta mostra o elástico abraçando", () => {
+    let progress = 1;
+    const frames: boolean[] = [];
+    while (progress > 0) {
+      progress = Math.max(0, progress - 1 / 48);
+      const wrapped = elasticWrapped(progress, false);
+      if (wrapped) expect(progress).toBe(0);
+      frames.push(wrapped);
+    }
+    expect(frames.at(-1)).toBe(true);
+    expect(frames.filter(Boolean)).toHaveLength(1);
   });
 });
