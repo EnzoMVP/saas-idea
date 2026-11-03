@@ -1,6 +1,7 @@
 import { MessageCircle } from "lucide-react";
 import Image from "next/image";
 import { CartButton } from "@/components/storefront/cart-button";
+import { MyOrdersButton } from "@/components/storefront/my-orders-button";
 import { ProductCard } from "@/components/storefront/product-card";
 import { StoreAvatar } from "@/components/storefront/store-avatar";
 import { StoreFooter } from "@/components/storefront/store-footer";
@@ -38,7 +39,8 @@ export default async function StoreHomePage({ params }: PageProps<"/[slug]">) {
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
         </div>
-        <div className="absolute top-3 right-3 md:top-7 md:right-[max(1.75rem,calc(50%-32rem+1rem))]">
+        <div className="absolute top-3 right-3 flex items-center gap-2 md:top-7 md:right-[max(1.75rem,calc(50%-32rem+1rem))]">
+          <MyOrdersButton labelled />
           <CartButton />
         </div>
         <div className="mx-auto max-w-5xl px-4">

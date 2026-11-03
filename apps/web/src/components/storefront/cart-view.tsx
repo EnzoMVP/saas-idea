@@ -45,6 +45,7 @@ import {
   validateCheckout,
 } from "@/lib/storefront/checkout";
 import { formatBRL, pluralize } from "@/lib/storefront/format";
+import { rememberOrder } from "@/lib/storefront/my-orders-store";
 import type { CartEntry, CartEntryDisplay } from "@/lib/storefront/types";
 import { cn } from "@/lib/utils";
 import {
@@ -323,6 +324,12 @@ export function CartView({
       });
       if (result.ok) {
         saveLastOrder(store.id, result);
+        rememberOrder(store.id, {
+          token: result.trackingToken,
+          number: result.orderNumber,
+          submittedAt: new Date().toISOString(),
+          totalCents: result.totalCents,
+        });
         setSent(result);
         clearCart(store.id);
         window.scrollTo({ top: 0 });

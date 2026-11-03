@@ -1,4 +1,4 @@
-import { Check, CircleSlash } from "lucide-react";
+import { Check, CircleSlash, ReceiptText } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -6,6 +6,8 @@ import { notFound } from "next/navigation";
 import { CancelOrderButton } from "@/components/storefront/cancel-order-button";
 import { CoverThumb } from "@/components/storefront/cover-thumb";
 import { InAppBrowserPrompt } from "@/components/storefront/inapp-browser-prompt";
+import { RememberOrder } from "@/components/storefront/remember-order";
+import { SaveOrderLink } from "@/components/storefront/save-order-link";
 import { StoreAvatar } from "@/components/storefront/store-avatar";
 import { StoreFooter } from "@/components/storefront/store-footer";
 import { WhatsappButton } from "@/components/storefront/whatsapp-button";
@@ -55,6 +57,13 @@ export default async function TrackingPage({
             <span className="truncate text-[15px] font-semibold">
               {v.store.name}
             </span>
+          </Link>
+          <Link
+            href={`/${v.store.slug}/pedidos`}
+            className="ml-auto inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium ring-1 ring-foreground/10 transition hover:bg-muted active:scale-95"
+          >
+            <ReceiptText className="size-4" />
+            Meus pedidos
           </Link>
         </div>
       </header>
@@ -219,7 +228,32 @@ export default async function TrackingPage({
             O pagamento e a entrega são combinados diretamente com a vendedora.
           </p>
         </section>
+
+        {!negative && (
+          <section className="rounded-3xl bg-background p-5 ring-1 ring-foreground/5">
+            <h2 className="text-[15px] font-semibold">
+              Salve o link do pedido
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Este pedido fica em Meus pedidos neste aparelho. Para ver em outro
+              celular ou navegador, guarde o link.
+            </p>
+            <SaveOrderLink
+              className="mt-3"
+              token={v.token}
+              orderNumber={v.orderNumber}
+              storeName={v.store.name}
+            />
+          </section>
+        )}
       </main>
+      <RememberOrder
+        storeId={v.store.id}
+        token={v.token}
+        number={v.orderNumber}
+        submittedAt={v.submittedAt}
+        totalCents={v.totalCents}
+      />
       <StoreFooter />
       <InAppBrowserPrompt />
     </div>
