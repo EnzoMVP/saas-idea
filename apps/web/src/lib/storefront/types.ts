@@ -69,7 +69,14 @@ export interface OptionGroupView {
 }
 
 export interface CustomizeData {
-  product: { id: string; name: string; kind: ProductKind };
+  product: {
+    id: string;
+    name: string;
+    kind: ProductKind;
+    /** No "faça você mesmo", a cliente pode mandar o próprio miolo / envelope (§4.3). */
+    acceptsCustomerInterior: boolean;
+    acceptsCustomerEnvelope: boolean;
+  };
   sizes: SizeView[];
   /** Tamanho em que o layout de texto foi desenhado (o padrão do produto). */
   layoutSizeId: string;
@@ -93,6 +100,16 @@ export interface CustomizeData {
   fonts: FontOption[];
 }
 
+/** Miolo ou envelope enviado pela cliente ("faça você mesmo"). */
+export interface CustomerFileView {
+  uploadId: string;
+  kind: "interior" | "envelope";
+  fileName: string;
+  contentType: string;
+  /** Versão web (envelope em imagem: aparece no 3D e mede o DPI). Null para PDF. */
+  image: ImageRef | null;
+}
+
 /** O que a tela precisa para mostrar um item no carrinho sem ir ao servidor. */
 export interface CartEntryDisplay {
   productName: string;
@@ -100,6 +117,8 @@ export interface CartEntryDisplay {
   unitPriceCents: number;
   spec: PrintSpec;
   images: Record<string, ImageRef>;
+  /** Miolo/envelope da cliente escolhidos neste item (para voltar a editar). */
+  files?: Record<string, CustomerFileView>;
   options: {
     groupName: string;
     optionName: string;

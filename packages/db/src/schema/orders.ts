@@ -23,7 +23,28 @@ export interface ChosenOption {
   optionId: string;
   optionName: string;
   colorHex?: string | null;
+  /**
+   * Arquivo da própria cliente no lugar das opções da vendedora (miolo ou envelope, "faça você mesmo").
+   * Segue anexado ao pedido como enviado; a vendedora baixa o original (§4.3).
+   */
+  customerFile?: ChosenCustomerFile;
 }
+
+/** Miolo ou envelope enviado pela cliente. */
+export interface ChosenCustomerFile {
+  uploadId: string;
+  kind: CustomerFileKind;
+  fileName: string;
+  contentType: string;
+  bytes: number | null;
+  /** DPI da imagem no tamanho da capa (só envelope em imagem; null para PDF). */
+  dpi: number | null;
+}
+
+/** O que a cliente enviou: imagem da capa, miolo (PDF) ou envelope canguru (imagem ou PDF). */
+export const CUSTOMER_UPLOAD_KINDS = ["cover", "interior", "envelope"] as const;
+export type CustomerUploadKind = (typeof CUSTOMER_UPLOAD_KINDS)[number];
+export type CustomerFileKind = Exclude<CustomerUploadKind, "cover">;
 
 export const orders = pgTable(
   "orders",
@@ -144,12 +165,19 @@ export const orderEvents = pgTable(
   (t) => [index("order_events_order_idx").on(t.orderId), tenantPolicy()],
 ).enableRLS();
 
-/** Imagens enviadas pela cliente ("faça você mesmo"). Apagadas na entrega/fim do pedido; rascunhos em 7 dias. */
+/** Arquivos enviados pela cliente ("faça você mesmo": capa, miolo, envelope). Apagadas na entrega/fim do pedido; rascunhos em 7 dias. */
 export const customerUploads = pgTable(
   "customer_uploads",
   {
     id: id(),
     storeId: storeId(() => stores.id),
+    kind: text("kind", { enum: CUSTOMER_UPLOAD_KINDS })
+      .notNull()
+      .default("cover"),
+    /** Nome do arquivo como a cliente enviou (a vendedora baixa com esse nome). */
+    fileName: text("file_name"),
+    contentType: text("content_type"),
+    bytes: integer("bytes"),
     originalKey: text("original_key").notNull(),
     webKey: text("web_key"),
     pixelWidth: integer("pixel_width"),

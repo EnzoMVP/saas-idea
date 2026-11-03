@@ -195,6 +195,8 @@ export default async function ProductPage({
                 description: product.description,
                 active: product.active,
                 photoUrl: await imageUrl(product.photoKey),
+                acceptsCustomerInterior: product.acceptsCustomerInterior,
+                acceptsCustomerEnvelope: product.acceptsCustomerEnvelope,
               }}
             />
           </Card>

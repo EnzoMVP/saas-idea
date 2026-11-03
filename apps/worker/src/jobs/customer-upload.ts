@@ -1,7 +1,9 @@
 // customer-upload.process: imagem da cliente ("faça você mesmo") → original sRGB normalizado + web.webp.
 // HEIC vira JPEG (o PDF de impressão e o navegador não leem HEIC).
+// Envelope em imagem: só gera o web.webp (3D) e mede os pixels; o original fica como a cliente enviou,
+// porque a vendedora baixa o arquivo dela (§4.3). PDFs nem passam por aqui.
 import { getSystemDb, schema } from "@capaki/db";
-import { MAX_CUSTOMER_BYTES } from "@capaki/db/upload-rules";
+import { CUSTOMER_FILE_RULES } from "@capaki/db/upload-rules";
 import { deleteObject, keys, putObject } from "@capaki/storage";
 import { and, eq } from "drizzle-orm";
 import { defineJob } from "../define";
@@ -36,15 +38,17 @@ export async function processCustomerUpload(
 
   try {
     const bytes = await readOriginal(upload.originalKey);
-    if (bytes.length > MAX_CUSTOMER_BYTES)
-      throw new UserFacingError("Imagem maior que 25 MB.");
+    if (bytes.length > CUSTOMER_FILE_RULES[upload.kind].maxBytes)
+      throw new UserFacingError("Arquivo grande demais.");
     const normalized = await normalizeOriginal(bytes, CUSTOMER_MAX_PIXELS);
-    const originalKey = keys.customerUploadOriginal(
-      storeId,
-      uploadId,
-      normalized.ext,
-    );
-    if (normalized.reencoded || originalKey !== upload.originalKey)
+    const keepOriginal = upload.kind !== "cover";
+    const originalKey = keepOriginal
+      ? upload.originalKey
+      : keys.customerUploadOriginal(storeId, uploadId, normalized.ext);
+    if (
+      !keepOriginal &&
+      (normalized.reencoded || originalKey !== upload.originalKey)
+    )
       await putObject(originalKey, normalized.data, normalized.contentType);
     const webKey = keys.customerUploadWeb(storeId, uploadId);
     await putObject(

@@ -36,3 +36,41 @@ export const NO_OPTION_LABELS: Record<OptionalGroupKind, string> = {
 export function noOptionLabel(kind: OptionalGroupKind): string {
   return NO_OPTION_LABELS[kind];
 }
+
+/**
+ * Grupos em que a cliente do "faça você mesmo" pode mandar o próprio arquivo no lugar das opções da
+ * vendedora: miolo (PDF) e envelope canguru (imagem ou PDF). §4.3
+ */
+export const CUSTOMER_FILE_GROUP_KINDS = ["interior", "envelope"] as const;
+export type CustomerFileGroupKind = (typeof CUSTOMER_FILE_GROUP_KINDS)[number];
+
+export function isCustomerFileGroupKind(
+  kind: string,
+): kind is CustomerFileGroupKind {
+  return (CUSTOMER_FILE_GROUP_KINDS as readonly string[]).includes(kind);
+}
+
+/** `optionIds[groupId]` quando a cliente escolheu o próprio arquivo: `file:<uploadId>`. */
+const CUSTOMER_FILE_PREFIX = "file:";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function customerFileOptionId(uploadId: string): string {
+  return `${CUSTOMER_FILE_PREFIX}${uploadId}`;
+}
+
+/** Id do upload quando a escolha é o arquivo da cliente; null caso contrário. */
+export function customerFileUploadId(
+  optionId: string | undefined,
+): string | null {
+  if (!optionId?.startsWith(CUSTOMER_FILE_PREFIX)) return null;
+  const id = optionId.slice(CUSTOMER_FILE_PREFIX.length);
+  return UUID.test(id) ? id : null;
+}
+
+/** Rótulo da escolha "meu arquivo" no pedido, no carrinho e no PDF. */
+export function customerFileLabel(
+  kind: CustomerFileGroupKind,
+  fileName: string,
+): string {
+  return `${kind === "interior" ? "Miolo da cliente" : "Envelope da cliente"}: ${fileName}`;
+}

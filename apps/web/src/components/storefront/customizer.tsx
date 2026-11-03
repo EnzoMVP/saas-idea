@@ -1,6 +1,11 @@
 "use client";
 // Tela de personalização: tamanho, opções, editor da capa (2D) + prévia 3D ao vivo, quantidade e carrinho.
 // O editor e o 3D são carregados só aqui (next/dynamic, sem SSR).
+import {
+  customerFileOptionId,
+  customerFileUploadId,
+  isCustomerFileGroupKind,
+} from "@capaki/domain";
 import type { CoverDesign } from "@capaki/print-engine";
 import {
   AlertTriangle,
@@ -52,9 +57,14 @@ import {
   wireSpecFor,
 } from "@/lib/storefront/design";
 import { formatBRL } from "@/lib/storefront/format";
-import type { CartEntry, CustomizeData } from "@/lib/storefront/types";
+import type {
+  CartEntry,
+  CustomerFileView,
+  CustomizeData,
+} from "@/lib/storefront/types";
 import { uploadCustomerBackground } from "@/lib/storefront/upload";
 import { cn } from "@/lib/utils";
+import { CustomerFilePicker } from "./customer-file-picker";
 import {
   OptionGroupPicker,
   QuantityStepper,
@@ -101,6 +111,8 @@ interface State {
   design: CoverDesign;
   quantity: number;
   uploads: Record<string, ImageRef>;
+  /** Miolo/envelope enviados pela cliente ("faça você mesmo"). */
+  files: Record<string, CustomerFileView>;
 }
 
 export function Customizer({
@@ -142,7 +154,7 @@ export function Customizer({
       adjust: data.design?.adjustBySize[sizeId],
       backCover: backCoverFor(data.groups, optionIds),
     });
-    return { sizeId, optionIds, design, quantity: 1, uploads: {} };
+    return { sizeId, optionIds, design, quantity: 1, uploads: {}, files: {} };
   }, [data, specOf]);
 
   const [state, setState] = useState<State | null>(null);
@@ -172,6 +184,7 @@ export function Customizer({
           design: it.design,
           quantity: it.quantity,
           uploads: found.display.images,
+          files: found.display.files ?? {},
         });
         return;
       }
@@ -193,6 +206,7 @@ export function Customizer({
         design: draft.design,
         quantity: clampQuantity(draft.quantity),
         uploads: draft.images ?? {},
+        files: draft.files ?? {},
       });
       if (!restoredToast.current) {
         restoredToast.current = true;
@@ -234,6 +248,7 @@ export function Customizer({
           design: state.design,
           quantity: state.quantity,
           images: state.uploads,
+          files: state.files,
         }),
       400,
     );
@@ -326,6 +341,52 @@ export function Customizer({
     });
   }
 
+  /** Miolo/envelope: no "faça você mesmo" e se o produto aceita, a cliente pode mandar o próprio arquivo. */
+  function customerFileProps(g: CustomizeData["groups"][number]) {
+    if (!state || mode !== "diy" || !isCustomerFileGroupKind(g.kind)) return {};
+    const kind = g.kind;
+    const accepts =
+      kind === "interior"
+        ? data.product.acceptsCustomerInterior
+        : data.product.acceptsCustomerEnvelope;
+    if (!accepts) return {};
+    const chosenId = customerFileUploadId(state.optionIds[g.id]);
+    const latest =
+      (chosenId ? state.files[chosenId] : undefined) ??
+      Object.values(state.files)
+        .filter((f) => f.kind === kind)
+        .at(-1) ??
+      null;
+    const active = !!latest && chosenId === latest.uploadId;
+    const use = (f: CustomerFileView) =>
+      setState((s) =>
+        s
+          ? {
+              ...s,
+              files: { ...s.files, [f.uploadId]: f },
+              optionIds: {
+                ...s.optionIds,
+                [g.id]: customerFileOptionId(f.uploadId),
+              },
+            }
+          : s,
+      );
+    return {
+      customerFileLabel: active ? "Seu arquivo" : undefined,
+      customerFile: (
+        <CustomerFilePicker
+          kind={kind}
+          storeSlug={store.slug}
+          file={latest}
+          active={active}
+          trimWidthMm={spec.trimWidth}
+          onUploaded={use}
+          onUse={() => latest && use(latest)}
+        />
+      ),
+    };
+  }
+
   function addToCart() {
     if (!state || !size) return;
     if (needsUpload) {
@@ -338,6 +399,14 @@ export function Customizer({
     if (bg.kind === "upload") usedIds.add(bg.uploadId);
     if (state.design.backCover.kind === "art")
       usedIds.add(state.design.backCover.artId);
+    // Só os arquivos da cliente que o item usa (para voltar a editar do carrinho).
+    const usedFiles = Object.fromEntries(
+      Object.values(state.optionIds).flatMap((v) => {
+        const id = customerFileUploadId(v);
+        const f = id ? state.files[id] : undefined;
+        return f ? [[f.uploadId, f]] : [];
+      }),
+    );
     const entry: CartEntry = {
       item: {
         localId: editItemId ?? newLocalId(),
@@ -357,7 +426,8 @@ export function Customizer({
         images: Object.fromEntries(
           [...usedIds].flatMap((id) => (images[id] ? [[id, images[id]]] : [])),
         ),
-        options: optionSummary(data.groups, state.optionIds),
+        options: optionSummary(data.groups, state.optionIds, state.files),
+        files: usedFiles,
         ...(data.design ? { designName: data.design.name } : {}),
       },
       addedAt: Date.now(),
@@ -398,7 +468,7 @@ export function Customizer({
       backCover={state.design.backCover}
       wireColorHex={wireColorHex}
       wire={wireSpecFor(data.groups, state.optionIds)}
-      accessories={accessoriesFor(data.groups, state.optionIds)}
+      accessories={accessoriesFor(data.groups, state.optionIds, state.files)}
       spreadImageUrl={spreadImageFor(data.groups, state.optionIds)}
       insideLayers={insideLayersFor(data.groups, state.optionIds)}
       productKind={data.product.kind}
@@ -535,6 +605,7 @@ export function Customizer({
               themeIds={data.design?.themeIds}
               imageUrl={imageUrl}
               frontUrl={frontUrl}
+              {...customerFileProps(g)}
             />
           ))}
           <Section

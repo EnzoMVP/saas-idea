@@ -196,6 +196,11 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
   pedido como enviados (a vendedora baixa o original), com aviso de DPI < 200 para imagens e a mesma
   caixa "tenho direito de usar". A vendedora decide, por produto, se aceita miolo e envelope da cliente
   (padrão: aceita); se não aceita, o grupo só oferece as opções dela.
+  Na loja, abaixo das opções do grupo miolo/envelope aparece "Tem o seu próprio miolo?" / "Tem a sua própria arte
+  de envelope?" com a caixa de direitos e o envio; o arquivo enviado fica escolhido no lugar das opções da vendedora
+  (o envelope em imagem aparece no 3D). No pedido a opção fica "Miolo da cliente: nome.pdf" / "Envelope da cliente:
+  nome.png" e o painel mostra **Baixar arquivo da cliente** (o original, como veio). O arquivo é apagado na entrega,
+  como a imagem da capa. A vendedora liga/desliga em Produto → Dados do produto → "Arquivos da cliente".
 - Nenhuma proteção anti-print. Imagens servidas em versão otimizada para web (desempenho), originais
   só no servidor.
 

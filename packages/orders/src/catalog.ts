@@ -4,6 +4,10 @@
 import { schema, type Tx } from "@capaki/db";
 import type { ChosenOption } from "@capaki/db/schema";
 import {
+  customerFileLabel,
+  customerFileOptionId,
+  customerFileUploadId,
+  isCustomerFileGroupKind,
   isOptionalGroupKind,
   MAX_ITEM_QUANTITY,
   NO_OPTION,
@@ -140,15 +144,23 @@ function designRefs(d: DesignInput): { arts: string[]; uploads: string[] } {
 export async function loadCatalog(
   tx: Tx,
   storeId: string,
-  items: readonly Pick<
+  items: readonly (Pick<
     CartItemInput,
     "productId" | "productSizeId" | "designId" | "design"
-  >[],
+  > & { optionIds?: Record<string, string> })[],
 ): Promise<Catalog> {
   const productIds = uniq(items.map((i) => i.productId));
   const sizeIds = uniq(items.map((i) => i.productSizeId));
   const designIds = uniq(items.map((i) => i.designId));
-  const uploadIds = uniq(items.flatMap((i) => designRefs(i.design).uploads));
+  // Imagem da capa + miolo/envelope da cliente (escolha `file:<id>` nas opções).
+  const uploadIds = uniq(
+    items.flatMap((i) => [
+      ...designRefs(i.design).uploads,
+      ...Object.values(i.optionIds ?? {}).map(
+        (v) => customerFileUploadId(v) ?? undefined,
+      ),
+    ]),
+  );
 
   const productRows = productIds.length
     ? await tx
@@ -297,6 +309,18 @@ function fitAdjust(
     : undefined;
 }
 
+/**
+ * DPI do envelope da cliente em imagem: o bolso tem a largura do produto, então a referência é a
+ * largura do corte. PDF não tem DPI (null).
+ */
+export function customerFileDpi(
+  up: Pick<UploadRow, "pixelWidth" | "contentType">,
+  spec: Pick<PrintSpec, "trimWidth">,
+): number | null {
+  if (!up.pixelWidth || up.contentType === "application/pdf") return null;
+  return Math.floor(up.pixelWidth / (spec.trimWidth / 25.4));
+}
+
 function dpiOf(size: Size, spec: PrintSpec, adj?: BackgroundAdjust): number {
   const box = pieceGeometry(spec, "front").printBox;
   return effectiveDpi(size, coverFitRect(size, box, adj));
@@ -339,13 +363,59 @@ export function resolveItem(
       );
   }
   const chosen: ChosenOption[] = [];
+  const uploadIds: string[] = [];
   let backOption: OptionRow | undefined;
   for (const group of groups) {
     const active = (catalog.optionsByGroup.get(group.id) ?? []).filter(
       (o) => o.active || lenient,
     );
-    if (active.length === 0) continue;
     const wanted = item.optionIds[group.id];
+    // Miolo/envelope da própria cliente (só "faça você mesmo" e se o produto aceita). §4.3
+    const fileId = customerFileUploadId(wanted);
+    if (fileId) {
+      const kind = group.kind;
+      const accepted =
+        item.mode === "diy" &&
+        isCustomerFileGroupKind(kind) &&
+        (kind === "interior"
+          ? product.acceptsCustomerInterior
+          : product.acceptsCustomerEnvelope);
+      if (!accepted || !isCustomerFileGroupKind(kind))
+        throw invalid(
+          `Esta loja não aceita arquivo próprio em "${group.name}".`,
+        );
+      const up = catalog.uploads.get(fileId);
+      if (
+        !up ||
+        up.kind !== kind ||
+        up.status !== "ready" ||
+        !up.rightsConfirmed ||
+        (up.orderId !== null && up.orderId !== opts.orderId)
+      )
+        throw unavailable(
+          `O arquivo enviado em "${group.name}" não está disponível. Envie de novo.`,
+        );
+      const fileName = up.fileName ?? "arquivo";
+      chosen.push({
+        groupId: group.id,
+        groupName: group.name,
+        groupKind: group.kind,
+        optionId: customerFileOptionId(up.id),
+        optionName: customerFileLabel(kind, fileName),
+        colorHex: null,
+        customerFile: {
+          uploadId: up.id,
+          kind,
+          fileName,
+          contentType: up.contentType ?? "application/octet-stream",
+          bytes: up.bytes,
+          dpi: customerFileDpi(up, spec),
+        },
+      });
+      uploadIds.push(up.id);
+      continue;
+    }
+    if (active.length === 0) continue;
     if (wanted === NO_OPTION) {
       if (!isOptionalGroupKind(group.kind))
         throw invalid(`Escolha uma opção em "${group.name}".`);
@@ -394,7 +464,6 @@ export function resolveItem(
   }
 
   // Fundo (dimensões sempre do banco).
-  const uploadIds: string[] = [];
   const bg = item.design.background;
   let background: Background;
   let frontDpi: number | null = null;

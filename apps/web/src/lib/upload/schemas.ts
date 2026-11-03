@@ -1,9 +1,8 @@
 // Contratos das rotas /api/uploads/* (validados no servidor; tipos usados pelo cliente).
 import {
   ART_CONTENT_TYPES,
-  CUSTOMER_CONTENT_TYPES,
   MAX_ART_BYTES,
-  MAX_CUSTOMER_BYTES,
+  MAX_CUSTOMER_INTERIOR_BYTES,
   MAX_ZIP_BYTES,
 } from "@capaki/db/upload-rules";
 import { z } from "zod";
@@ -107,10 +106,16 @@ export interface BatchStatusResponse {
 
 export const createCustomerUploadBody = z.object({
   storeSlug: z.string().min(1).max(64),
+  /** Onde o arquivo vai: imagem da capa, miolo (PDF) ou envelope canguru (imagem ou PDF). */
+  target: z.enum(["cover", "interior", "envelope"]).default("cover"),
   fileName: z.string().min(1).max(255),
-  /** Vazio é aceito quando o nome termina em .heic/.heif (Windows não informa o tipo). */
-  contentType: z.union([z.enum(CUSTOMER_CONTENT_TYPES), z.literal("")]),
-  bytes: z.number().int().positive().max(MAX_CUSTOMER_BYTES),
+  /**
+   * Tipo informado pelo navegador; vazio é aceito quando o nome diz o formato (HEIC no Windows).
+   * O servidor confere contra as regras de cada lugar (`CUSTOMER_FILE_RULES`).
+   */
+  contentType: z.string().max(100),
+  /** Limite por lugar conferido no servidor; aqui só o maior (miolo, 50 MB). */
+  bytes: z.number().int().positive().max(MAX_CUSTOMER_INTERIOR_BYTES),
   rightsConfirmed: z.literal(true),
 });
 export type CreateCustomerUploadBody = z.input<typeof createCustomerUploadBody>;
@@ -124,6 +129,9 @@ export interface CreateCustomerUploadResponse {
 
 export interface CustomerUploadStatusResponse {
   uploadId: string;
+  kind: "cover" | "interior" | "envelope";
+  fileName: string | null;
+  contentType: string | null;
   status: "uploading" | "processing" | "ready" | "failed";
   /** Versão web (WebP ~1600px). Só quando `ready`. */
   url: string | null;
