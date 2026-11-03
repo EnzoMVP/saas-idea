@@ -244,6 +244,17 @@ export function Customizer({
     () => ({ ...data.images, ...state?.uploads }),
     [data.images, state?.uploads],
   );
+  const imageUrl = useCallback(
+    (id: string) => (images as Record<string, ImageRef | undefined>)[id]?.url,
+    [images],
+  );
+  const bg = state?.design.background;
+  const frontUrl =
+    bg?.kind === "art"
+      ? imageUrl(bg.artId)
+      : bg?.kind === "upload"
+        ? imageUrl(bg.uploadId)
+        : undefined;
   const onWarnings = useCallback((w: EditorWarning[]) => setWarnings(w), []);
 
   const onUpload = useCallback(
@@ -522,6 +533,8 @@ export function Customizer({
               value={state.optionIds[g.id]}
               onChange={(id) => changeOption(g.id, id)}
               themeIds={data.design?.themeIds}
+              imageUrl={imageUrl}
+              frontUrl={frontUrl}
             />
           ))}
           <Section

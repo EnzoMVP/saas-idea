@@ -89,12 +89,31 @@ export function SizePicker({
   );
 }
 
-function BackCoverSwatch({ o }: { o: OptionView }) {
+/**
+ * Miniatura da contracapa: foto da opção, a arte estampada, a cor lisa ou (igual à capa) a capa atual.
+ * `imageUrl` resolve a arte pelo id (artId da opção ou fundo da capa).
+ */
+function BackCoverSwatch({
+  o,
+  imageUrl,
+  frontUrl,
+}: {
+  o: OptionView;
+  imageUrl: (id: string) => string | undefined;
+  frontUrl: string | undefined;
+}) {
   const b = o.backCover;
-  if (o.photoUrl)
+  const src =
+    o.photoUrl ??
+    (b?.kind === "art"
+      ? imageUrl(b.artId)
+      : b?.kind === "same_as_front"
+        ? frontUrl
+        : undefined);
+  if (src)
     return (
       <Image
-        src={o.photoUrl}
+        src={src}
         alt=""
         fill
         unoptimized
@@ -118,12 +137,18 @@ export function OptionGroupPicker({
   value,
   onChange,
   themeIds,
+  imageUrl,
+  frontUrl,
 }: {
   group: OptionGroupView;
   value: string | undefined;
   onChange: (optionId: string) => void;
   /** Temas da capa escolhida: o envelope que combina aparece primeiro. */
   themeIds?: readonly string[];
+  /** Imagens por id (artes da contracapa e fundo enviado), para as miniaturas. */
+  imageUrl?: (id: string) => string | undefined;
+  /** Imagem da capa atual (miniatura de "Igual à capa"). */
+  frontUrl?: string;
 }) {
   const selected = group.options.find((o) => o.id === value);
   // Envelope, marca-página e elástico: a cliente pode tirar (§4.2).
@@ -206,7 +231,11 @@ export function OptionGroupPicker({
                     )}
                   >
                     {group.kind === "back_cover" ? (
-                      <BackCoverSwatch o={o} />
+                      <BackCoverSwatch
+                        o={o}
+                        imageUrl={imageUrl ?? (() => undefined)}
+                        frontUrl={frontUrl}
+                      />
                     ) : (
                       picture && (
                         <Image
