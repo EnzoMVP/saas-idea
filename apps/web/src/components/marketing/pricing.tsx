@@ -1,7 +1,7 @@
 import {
   CREDIT_PACKS,
   packDiscountPercent,
-  packUnitPriceCents,
+  packUnitPriceDisplayCents,
 } from "@capaki/domain";
 import { ArrowRight, Check, Star } from "lucide-react";
 import Link from "next/link";
@@ -15,7 +15,7 @@ export function Pricing() {
   const packs = [...CREDIT_PACKS].sort((a, b) => a.credits - b.credits);
   // O preço por produto "desce" a partir do pacote mais caro por unidade: mostra a economia.
   const baseUnit = Math.round(
-    Math.max(...packs.map((p) => packUnitPriceCents(p))),
+    Math.max(...packs.map((p) => packUnitPriceDisplayCents(p))),
   );
 
   return (
@@ -45,7 +45,7 @@ export function Pricing() {
 
         <ul className="mx-auto mt-14 grid max-w-5xl gap-5 lg:grid-cols-3 lg:items-center lg:gap-0">
           {packs.map((pack, index) => {
-            const unit = packUnitPriceCents(pack);
+            const unit = packUnitPriceDisplayCents(pack);
             const discount = packDiscountPercent(pack);
             const highlighted = pack.highlighted === true;
             return (
@@ -129,11 +129,7 @@ export function Pricing() {
                         highlighted ? "text-6xl" : "text-5xl",
                       )}
                     >
-                      <CountUp
-                        value={Math.round(unit)}
-                        from={baseUnit}
-                        format="brl"
-                      />
+                      <CountUp value={unit} from={baseUnit} format="brl" />
                     </span>
                     <span
                       className={cn(

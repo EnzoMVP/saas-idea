@@ -1,4 +1,4 @@
-import { CREDIT_PACKS, packUnitPriceCents } from "@capaki/domain";
+import { CREDIT_PACKS, packUnitPriceDisplayCents } from "@capaki/domain";
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -14,7 +14,7 @@ export interface FaqItem {
 }
 
 function lowestUnitPriceCents(): number {
-  return Math.round(Math.min(...CREDIT_PACKS.map(packUnitPriceCents)));
+  return Math.min(...CREDIT_PACKS.map(packUnitPriceDisplayCents));
 }
 
 export function faqItems(brand: string): FaqItem[] {

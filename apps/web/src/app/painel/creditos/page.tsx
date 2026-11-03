@@ -3,7 +3,7 @@ import {
   formatBrl,
   LOW_BALANCE_THRESHOLD,
   packDiscountPercent,
-  pricePerCreditCents,
+  packUnitPriceDisplayCents,
 } from "@capaki/domain";
 import { getBalance, getPayment } from "@capaki/orders";
 import { cn } from "cn";
@@ -182,7 +182,7 @@ export default async function CreditsPage(
                 </span>
               </div>
               <span className="text-sm text-muted-foreground">
-                {formatBrl(Math.round(pricePerCreditCents(pack)))} por produto
+                {formatBrl(packUnitPriceDisplayCents(pack))} por produto
                 {packDiscountPercent(pack) > 0 && (
                   <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
                     Economize {packDiscountPercent(pack)}%

@@ -32,6 +32,14 @@ export function packUnitPriceCents(pack: CreditPack): number {
 }
 
 /**
+ * Preço por produto para mostrar (centavos inteiros): **arredonda para baixo**, como preço de vitrine.
+ * Inicial R$ 89,90 / 30 = R$ 2,99 · Popular R$ 159,90 / 80 = R$ 1,99 · Escala R$ 599 / 400 = R$ 1,49.
+ */
+export function packUnitPriceDisplayCents(pack: CreditPack): number {
+  return Math.floor(packUnitPriceCents(pack) + 1e-9);
+}
+
+/**
  * Economia por produto de um pacote em relação ao menor pacote, em % inteiro arredondado
  * (Popular 33%, Escala 50%). O menor pacote dá 0.
  */

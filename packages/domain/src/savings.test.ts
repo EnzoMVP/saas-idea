@@ -4,6 +4,7 @@ import {
   estimateSavings,
   packDiscountPercent,
   packUnitPriceCents,
+  packUnitPriceDisplayCents,
   recommendPack,
 } from "./savings";
 
@@ -196,5 +197,17 @@ describe("estimateSavings", () => {
       estimateSavings({ productsPerMonth: 0, minutesPerProduct: 20 })
         .packMonths,
     ).toBe(0);
+  });
+});
+
+describe("packUnitPriceDisplayCents", () => {
+  it.each([
+    ["p30", 299],
+    ["p80", 199],
+    ["p400", 149],
+  ])("%s → %i centavos (arredonda para baixo)", (key, cents) => {
+    const pack = CREDIT_PACKS.find((p) => p.key === key);
+    if (!pack) throw new Error(key);
+    expect(packUnitPriceDisplayCents(pack)).toBe(cents);
   });
 });
