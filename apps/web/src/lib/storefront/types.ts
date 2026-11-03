@@ -1,3 +1,4 @@
+import type { ProductKind } from "@/components/editor/product-words";
 // Tipos de visualização da loja pública (serializáveis: atravessam servidor → cliente e vão ao localStorage).
 
 import type { OptionGroupKind, WireSpec } from "@capaki/db/schema";
@@ -68,7 +69,7 @@ export interface OptionGroupView {
 }
 
 export interface CustomizeData {
-  product: { id: string; name: string };
+  product: { id: string; name: string; kind: ProductKind };
   sizes: SizeView[];
   /** Tamanho em que o layout de texto foi desenhado (o padrão do produto). */
   layoutSizeId: string;

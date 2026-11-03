@@ -4,6 +4,7 @@
 // Exportações esperadas:
 //   import { CoverEditor, CoverPreview2D } from "@/components/editor";
 //   import { Preview3D } from "@/components/preview3d";   // client-only, carregar com next/dynamic({ ssr: false })
+
 import type { WireSpec } from "@capaki/db/schema";
 import type {
   BackCover,
@@ -11,6 +12,7 @@ import type {
   PrintSpec,
   Size,
 } from "@capaki/print-engine";
+import type { ProductKind } from "./product-words";
 
 /** Fonte disponível no editor. `id` é o valor gravado em TextBox.fontId. */
 export interface FontOption {
@@ -57,6 +59,8 @@ export interface CoverEditorProps {
   onUploadBackground?: (
     file: File,
   ) => Promise<{ uploadId: string; image: ImageRef }>;
+  /** Tipo do produto: a guia da cliente diz "vai para trás da agenda/do caderno...". */
+  productKind?: ProductKind;
   /** Avisos calculados (DPI baixo, texto que não cabe) para a tela mostrar. */
   onWarningsChange?: (warnings: EditorWarning[]) => void;
   className?: string;
@@ -106,5 +110,7 @@ export interface Preview3DProps {
   spreadImageUrl?: string | null;
   /** Folhas entre a capa e o miolo, na ordem em que a cliente vai virando no 3D. */
   insideLayers?: InsideLayer[];
+  /** Tipo do produto: o botão diz "Abrir caderno", "Abrir planner"... */
+  productKind?: ProductKind;
   className?: string;
 }

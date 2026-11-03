@@ -8,11 +8,13 @@ import {
   elasticDims,
   elasticWrapped,
   envelopeDims,
+  flippedSheetLift,
   nextStep,
   OPEN_ANGLE,
   SHEET_GAP_MM,
   sheetFlipped,
   sheetProfile,
+  sheetRestZ,
   WIRE_PITCH_MM,
 } from "./book-geometry";
 
@@ -192,6 +194,44 @@ describe("acessórios", () => {
     expect(e.x + e.width / 2).toBeLessThan(d.P / 2);
     expect(e.y - e.height / 2).toBeGreaterThan(-d.L / 2);
     expect(e.y).toBeLessThan(0);
+  });
+
+  it("folhas viradas deitam por cima do envelope da capa aberta (não atravessam)", () => {
+    const e = envelopeDims(d);
+    const lift = flippedSheetLift(d, true);
+    // Topo do envelope (face que a cliente vê), na capa aberta: reta girada em volta dos anéis.
+    const cos = Math.cos(OPEN_ANGLE);
+    const sin = Math.sin(OPEN_ANGLE);
+    const rot = (u: number, z: number): [number, number] => [
+      d.ringCenterX + (u - d.ringCenterX) * cos + z * sin,
+      -(u - d.ringCenterX) * sin + z * cos,
+    ];
+    const surfZ = d.block / 2 - e.depth;
+    const [ax, az] = rot(e.x - e.width / 2, surfZ);
+    const [bx, bz] = rot(e.x + e.width / 2, surfZ);
+    const envelopeTop = (x: number) => az + ((x - ax) / (bx - ax)) * (bz - az);
+    const [lo, hi] = [Math.min(ax, bx), Math.max(ax, bx)];
+    for (let i = 0; i < 3; i++) {
+      const profile = sheetProfile(
+        d,
+        sheetRestZ(d, i, 1, lift),
+        OPEN_ANGLE,
+        0,
+        24,
+      );
+      let checked = 0;
+      for (const [x, z] of profile) {
+        if (x < lo || x > hi) continue;
+        checked++;
+        expect(z).toBeGreaterThan(envelopeTop(x));
+      }
+      expect(checked).toBeGreaterThan(0);
+    }
+    // Sem envelope não sobe; deitada à direita (progresso 0) fica no lugar de sempre.
+    expect(flippedSheetLift(d, false)).toBe(0);
+    expect(sheetRestZ(d, 0, 0, lift)).toBeCloseTo(
+      d.block / 2 - SHEET_GAP_MM / 2,
+    );
   });
 
   it("elástico abraça o caderno perto da borda de abertura", () => {

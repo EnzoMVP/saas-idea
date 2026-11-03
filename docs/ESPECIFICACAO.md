@@ -182,9 +182,10 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
   painel — §4.2). Cada uma: texto, fonte, cor, tamanho, posição (arrastar), alinhamento,
   **tarja** opcional (com/sem, cor, opacidade, cantos arredondados).
 - Caixa presa à área segura (arrastar e redimensionar respeitam o limite).
-- Na loja a cliente vê a capa **limpa**: sem linhas de corte nem de área segura e sem rótulos técnicos; só um leve
-  escurecido onde a capa some no acabamento (arame e dobra/sangria), com a dica "A faixa mais escura fica no arame e
-  na borda". As marcas técnicas (corte, área segura, área do arame, dobra/sangria, legenda) ficam no painel.
+- Na loja a cliente vê a capa **limpa**: sem linhas de corte nem de área segura e sem rótulos técnicos. As áreas
+  restritas ficam escurecidas e com nomes que ela entende: "Perímetro do arame" e, na capa dura, "Esta parte vai para
+  trás da agenda/do caderno/do planner/do produto" (dobra; na capa mole, "Esta parte é cortada"), com legenda abaixo
+  da capa. As marcas técnicas (corte, área segura, área do arame, dobra/sangria, legenda) ficam no painel.
 - Texto longo: fonte reduz sozinha até um mínimo legível; abaixo disso, aviso e não deixa extrapolar.
 - Funciona com toque no celular.
 - Fontes exibidas escritas com o próprio texto da cliente.

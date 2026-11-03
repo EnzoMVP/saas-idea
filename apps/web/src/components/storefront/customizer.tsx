@@ -375,6 +375,7 @@ export function Customizer({
       allowBackgroundUpload={mode === "diy"}
       onUploadBackground={onUpload}
       onWarningsChange={onWarnings}
+      productKind={data.product.kind}
     />
   );
   const preview3d = (
@@ -389,6 +390,7 @@ export function Customizer({
       accessories={accessoriesFor(data.groups, state.optionIds)}
       spreadImageUrl={spreadImageFor(data.groups, state.optionIds)}
       insideLayers={insideLayersFor(data.groups, state.optionIds)}
+      productKind={data.product.kind}
       className="aspect-square w-full"
     />
   );

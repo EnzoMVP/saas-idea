@@ -145,6 +145,18 @@ export default function CoverCanvas(props: CoverCanvasProps) {
                 <Rect key={i} {...b} fill={CUSTOMER_GUIDE_COLORS.excess} />
               ))}
               <Rect {...guides.binding} fill={CUSTOMER_GUIDE_COLORS.binding} />
+              <Rect
+                {...guides.binding}
+                stroke={CUSTOMER_GUIDE_COLORS.edge}
+                strokeWidth={px}
+                dash={[4 * px, 3 * px]}
+              />
+              <Rect
+                {...guides.trim}
+                stroke={CUSTOMER_GUIDE_COLORS.edge}
+                strokeWidth={px}
+                dash={[4 * px, 3 * px]}
+              />
             </>
           ) : (
             <>
