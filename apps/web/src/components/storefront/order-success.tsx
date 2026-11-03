@@ -3,6 +3,7 @@ import { CheckCircle2, ChevronRight, PackageSearch } from "lucide-react";
 import Link from "next/link";
 import type { SentOrder } from "@/lib/storefront/cart-store";
 import { formatBRL } from "@/lib/storefront/format";
+import { SaveOrderLink } from "./save-order-link";
 import { useStore } from "./store-context";
 import { WhatsappButton } from "./whatsapp-button";
 
@@ -53,11 +54,38 @@ export function OrderSuccess({
             Acompanhar pedido
           </span>
           <span className="block text-sm text-muted-foreground">
-            Guarde este link para ver o andamento
+            Veja o andamento a qualquer momento
           </span>
         </span>
         <ChevronRight className="size-5 text-muted-foreground" />
       </Link>
+
+      <section
+        aria-labelledby="save-link-title"
+        className="mt-3 w-full rounded-2xl bg-accent/50 p-4 text-left"
+      >
+        <h2 id="save-link-title" className="text-[15px] font-semibold">
+          Salve o link do pedido
+        </h2>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+          Ele fica em{" "}
+          <Link
+            href={`/${store.slug}/pedidos`}
+            onClick={onDone}
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            Meus pedidos
+          </Link>{" "}
+          neste aparelho. Para ver em outro celular ou navegador, copie o link
+          ou mande para você no WhatsApp.
+        </p>
+        <SaveOrderLink
+          className="mt-3"
+          token={order.trackingToken}
+          orderNumber={order.orderNumber}
+          storeName={store.name}
+        />
+      </section>
 
       <Link
         href={`/${store.slug}`}

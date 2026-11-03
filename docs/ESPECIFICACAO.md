@@ -166,7 +166,9 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 8. **Finalizar**: só aqui pede **nome e WhatsApp**, com o aviso
    "O pagamento e a entrega são combinados diretamente com a vendedora."
 9. Tela de sucesso: "Pedido #1234 enviado" + botão **"Falar com a vendedora no WhatsApp"**
-   (`wa.me` com mensagem pronta: número, itens, total, link de acompanhamento) + link de acompanhamento.
+   (`wa.me` com mensagem pronta: número, itens, total, link de acompanhamento) + link de acompanhamento
+   + **"Salve o link do pedido"** (copiar link / enviar para mim no WhatsApp). O pedido entra em
+   **"Meus pedidos"** deste aparelho (§4.7).
 
 ### 4.3 Editor de capa
 
@@ -229,6 +231,26 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 - Página por link secreto (sem login): status atual e itens.
 - Enquanto "aguardando aprovação" ou "aguardando créditos": botão **"Cancelar e corrigir"** →
   cancela e reabre o rascunho preenchido. Depois de aprovado, a cliente não cancela (fala com a vendedora).
+
+**Meus pedidos** (`/{slug}/pedidos`, sem login):
+- Atalho "Meus pedidos" no topo da loja, ao lado do carrinho (também no cabeçalho da página de acompanhamento
+  e na tela de sucesso).
+- A lista mora **no aparelho** (localStorage, uma por loja, até 30 pedidos; chave `capaki:my-orders:v1:{storeId}`):
+  token secreto, número, data e total. Nada de nome/WhatsApp. Entra um pedido quando a cliente o envia ou
+  quando abre o link de acompanhamento naquele aparelho (assim, quem pediu pelo navegador do Instagram recupera
+  o pedido abrindo o link salvo em outro navegador). Se o armazenamento estiver bloqueado, a loja funciona
+  normalmente, só sem a lista.
+- O **status atual** vem do servidor: a página manda os tokens; o servidor devolve número, status, data, total,
+  itens resumidos e miniatura **só dos tokens que existem e são desta loja**. Não há busca de pedidos por
+  telefone, nome ou número.
+- Estados: em andamento / entregue / encerrado (recusado, cancelado, expirado: mostra o aviso do status) /
+  **não encontrado** (pedido apagado — §7, loja encerrada — ou link de outra loja). Qualquer um pode ser
+  **removido da lista** (só o atalho sai do aparelho; o pedido continua com a loja).
+- **"Salvar link"** em cada pedido ativo (e na tela de sucesso e na página de acompanhamento): copiar o link
+  ou abrir o WhatsApp com a mensagem pronta para a cliente mandar para si mesma.
+- Perdeu o link e não tem a lista: "Pedir o link à loja" (WhatsApp da vendedora, que vê o link no pedido).
+  Recuperação automática por WhatsApp + número do pedido fica **fora do MVP** (exigiria verificação do
+  número, p.ex. código por WhatsApp, que é serviço pago).
 
 ## 5. Pedidos e créditos
 

@@ -2,6 +2,7 @@ import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import type { PublicStore } from "@/lib/storefront/types";
 import { CartButton } from "./cart-button";
+import { MyOrdersButton } from "./my-orders-button";
 import { StoreAvatar } from "./store-avatar";
 
 /** Barra superior das páginas internas da loja. */
@@ -10,11 +11,13 @@ export function StoreHeader({
   backHref,
   backLabel = "Voltar",
   showCart = true,
+  showOrders = true,
 }: {
   store: PublicStore;
   backHref?: string;
   backLabel?: string;
   showCart?: boolean;
+  showOrders?: boolean;
 }) {
   return (
     <header className="sticky top-0 z-30 border-b border-foreground/5 bg-background/85 backdrop-blur-md supports-backdrop-filter:bg-background/70">
@@ -37,6 +40,7 @@ export function StoreHeader({
             {store.name}
           </span>
         </Link>
+        {showOrders && <MyOrdersButton className="shadow-none ring-0" />}
         {showCart && <CartButton className="shadow-none ring-0" />}
       </div>
     </header>
