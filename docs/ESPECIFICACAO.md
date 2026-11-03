@@ -411,6 +411,14 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 
 - **Push (PWA) + e-mail** para: pedido novo, pedido em espera por falta de crédito, saldo baixo
   (≤ 5 disponíveis), pedido perto de expirar.
+- **Aviso no Início do painel**: sempre que chegaram pedidos desde a última vez que a vendedora viu a lista, um bloco
+  destacado no topo do Início — "3 pedidos novos desde sua última visita" — lista os mais recentes (nº, cliente,
+  hora; até 5, "e mais N") com link para cada um, botão "Ver todos os pedidos" e "Já vi, dispensar".
+  - Entram os pedidos enviados depois de `stores.ordersSeenAt` que ainda esperam a vendedora (aguardando aprovação
+    ou em espera por crédito); aprovar/recusar pelo detalhe já tira o pedido do aviso.
+  - `ordersSeenAt` fica no servidor (vale em qualquer aparelho) e só avança quando ela **abre a lista de pedidos**
+    ou **dispensa o aviso** — nunca só por abrir o Início — e só até o momento em que aquela tela foi montada
+    (pedido que chega nesse meio-tempo continua novo).
 
 ### 6.10 Compra de créditos
 

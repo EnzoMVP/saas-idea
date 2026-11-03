@@ -15,6 +15,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { requireSeller } from "@/lib/auth/session";
 import { getTabCounts, listOrders } from "@/lib/orders/panel";
 import { CoverThumb } from "./_components/cover-thumb";
+import { MarkOrdersSeen } from "./_components/mark-orders-seen";
 import { StatusBadge } from "./_components/status-badge";
 
 export const metadata: Metadata = { title: "Pedidos" };
@@ -32,6 +33,8 @@ export default async function OrdersPage(props: PageProps<"/painel/pedidos">) {
   const { store } = await requireSeller();
   const { aba } = await props.searchParams;
   const tab: OrderTabKey = isOrderTabKey(aba) ? aba : "novos";
+  // Antes das consultas: o que chegar enquanto a tela monta continua "novo".
+  const renderedAt = new Date().toISOString();
   const [counts, rows, balance] = await Promise.all([
     getTabCounts(store.id),
     listOrders(store.id, tab),
@@ -41,6 +44,7 @@ export default async function OrdersPage(props: PageProps<"/painel/pedidos">) {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-5 sm:py-8">
+      <MarkOrdersSeen renderedAt={renderedAt} />
       <header className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Pedidos</h1>
         <Link
