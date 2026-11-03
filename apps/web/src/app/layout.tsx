@@ -12,7 +12,7 @@ const sans = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: `${BRAND_NAME} · capas personalizadas prontas para imprimir`,
+    default: `${BRAND_NAME} · papelaria personalizada pronta para imprimir`,
     template: `%s · ${BRAND_NAME}`,
   },
   description:

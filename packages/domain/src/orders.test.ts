@@ -186,17 +186,15 @@ describe("créditos", () => {
     ).toBe(true);
   });
 
-  it("pacotes da §5.4 com o de 100 em destaque", () => {
-    expect(CREDIT_PACKS.map((p) => [p.credits, p.priceCents])).toEqual([
-      [30, 6000],
-      [60, 9000],
-      [100, 9900],
-      [300, 24900],
-      [1000, 69000],
+  it("pacotes da §5.4 com o Popular (80) em destaque", () => {
+    expect(CREDIT_PACKS.map((p) => [p.name, p.credits, p.priceCents])).toEqual([
+      ["Inicial", 30, 8990],
+      ["Popular", 80, 15990],
+      ["Escala", 400, 59900],
     ]);
     expect(
       CREDIT_PACKS.filter((p) => p.highlighted).map((p) => p.credits),
-    ).toEqual([100]);
+    ).toEqual([80]);
   });
 });
 

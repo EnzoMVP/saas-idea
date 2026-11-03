@@ -332,8 +332,8 @@ describe.skipIf(!hasS3)("exclusão da conta encerrada", () => {
       .insert(schema.payments)
       .values({
         storeId: due.storeId,
-        packKey: "p100",
-        credits: 100,
+        packKey: "p80",
+        credits: 80,
         amountCents: 9900,
         providerPaymentId: `mp-${due.storeId}`,
         status: "approved",

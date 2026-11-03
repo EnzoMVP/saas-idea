@@ -36,19 +36,19 @@ export function SiteFooter() {
         <div className="flex flex-col gap-3">
           <Logo brand={BRAND_NAME} />
           <p className="max-w-xs text-sm text-muted-foreground">
-            Loja de capas personalizadas para quem vende agenda, caderno e
+            Loja de produtos personalizados para quem vende agenda, caderno e
             planner. Sua cliente monta, você imprime.
           </p>
         </div>
         {COLUMNS.map((col) => (
           <nav key={col.title} aria-label={col.title}>
             <h2 className="mb-3 text-sm font-semibold">{col.title}</h2>
-            <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
+            <ul className="flex flex-col text-sm text-muted-foreground">
               {col.links.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="inline-block py-0.5 hover:text-foreground"
+                    className="inline-flex min-h-11 items-center hover:text-foreground"
                   >
                     {link.label}
                   </Link>

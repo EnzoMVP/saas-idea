@@ -3,9 +3,11 @@
 import { findCreditPack } from "@capaki/domain";
 import { isOrdersError } from "@capaki/orders";
 import { refresh } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireSeller } from "@/lib/auth/session";
+import { CHOSEN_PACK_COOKIE } from "@/lib/credits/chosen-pack";
 import { simulateApprovedPayment, startPurchase } from "@/lib/payments";
 
 /** Botão "Comprar" de um pacote: cria o pagamento e leva ao checkout do Mercado Pago. */
@@ -16,6 +18,7 @@ export async function purchaseAction(formData: FormData): Promise<void> {
   let url: string;
   try {
     url = (await startPurchase(store.id, packKey)).redirectUrl;
+    (await cookies()).delete(CHOSEN_PACK_COOKIE);
   } catch (err) {
     console.error("[créditos] falha ao iniciar compra", err);
     redirect(

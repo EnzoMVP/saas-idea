@@ -651,13 +651,13 @@ describe("compra de créditos", () => {
     expect(payment).toMatchObject({
       status: "pending",
       credits: 30,
-      amountCents: 6000,
+      amountCents: 8990,
     });
     const update = {
       paymentId: payment.id,
       status: "approved" as const,
       providerPaymentId: `mp-${payment.id}`,
-      paidAmountCents: 6000,
+      paidAmountCents: 8990,
     };
     const [first, second] = await Promise.all([
       applyPaymentUpdate(update),
@@ -683,7 +683,7 @@ describe("compra de créditos", () => {
       paymentId: payment.id,
       status: "approved",
       providerPaymentId: `mp-${payment.id}`,
-      paidAmountCents: 6000,
+      paidAmountCents: 8990,
     });
     const ledger = await f.ledgerOf(s.storeId);
     const purchase = ledger.find((e) => e.kind === "purchase");
@@ -702,7 +702,7 @@ describe("compra de créditos", () => {
 
   it("recusa valor menor que o pacote", async () => {
     const s = await f.createTestStore();
-    const p = await createPendingPayment(s.storeId, "p100");
+    const p = await createPendingPayment(s.storeId, "p80");
     await expect(
       applyPaymentUpdate({
         paymentId: p.id,
@@ -719,7 +719,7 @@ describe("compra de créditos", () => {
 
   it("pagamento recusado não credita", async () => {
     const s = await f.createTestStore();
-    const p = await createPendingPayment(s.storeId, "p60");
+    const p = await createPendingPayment(s.storeId, "p400");
     const res = await applyPaymentUpdate({
       paymentId: p.id,
       status: "rejected",

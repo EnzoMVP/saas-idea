@@ -33,8 +33,10 @@ O pagamento da cliente final **não passa** pela plataforma. A plataforma só ve
 | Caixa de texto      | `TextBox`           | Texto, fonte, cor, tamanho, posição, tarja                      |
 | Tarja               | `TextBox.plate`     | Fundo opcional atrás do texto                                   |
 | Contracapa          | `BackCover`         | Peça de trás: imagem, "igual à capa" ou cor sólida              |
-| Miolo               | `Interior`          | Páginas internas (só informado, nunca gerado)                   |
-| Grupo de opções     | `OptionGroup`       | Arame, miolo, calendário, contracapa...                         |
+| Miolo               | `Interior`          | Páginas internas: opção da vendedora ou arquivo da cliente      |
+| Envelope canguru    | `PocketEnvelope`    | Bolso interno: opção da vendedora ou arquivo da cliente         |
+| Arquivo da cliente  | `CustomerFile`      | Capa, miolo ou envelope enviados pela cliente (Faça você mesmo) |
+| Grupo de opções     | `OptionGroup`       | Arame, miolo, envelope canguru, calendário, contracapa...       |
 | Pedido              | `Order`             | Compra da cliente, com 1+ itens                                 |
 | Item                | `OrderItem`         | Uma configuração única de produto + quantidade                  |
 | Crédito             | `Credit`            | 1 crédito = 1 produto personalizado (configuração única)        |
@@ -150,11 +152,14 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
    Cada modelo abre com textos já posicionados; selo/botão "Personalizar".
    O modelo pronto é **ponto de partida, totalmente personalizável**: a cliente troca, move, adiciona e apaga
    textos, muda fonte, cor, tamanho e tarja, ajusta o enquadramento e escolhe todas as opções (arame, miolo,
-   envelope...). **A única diferença para o "Faça você mesmo" é a capa**: no modelo pronto a capa é a da
-   vendedora (o servidor confere que é a arte do modelo); só no "Faça você mesmo" a cliente sobe a própria imagem.
-   Painel e loja deixam essa diferença clara.
-4. **Faça você mesmo**: igual ao modelo pronto, mais a **própria imagem como fundo** (substitui a capa da
-   vendedora), com zoom/enquadramento.
+   envelope canguru, contracapa...), sempre entre o que a vendedora cadastrou. A capa é a da vendedora (o
+   servidor confere que é a arte do modelo) e a cliente **não sobe arquivos próprios**. Painel e loja deixam
+   clara a diferença para o "Faça você mesmo".
+4. **Faça você mesmo**: a cliente constrói o produto **do zero**. Pode usar os materiais da vendedora
+   (escolhe uma capa da biblioteca, sem layout pronto, e as opções) **e/ou subir os próprios arquivos**:
+   imagem da **capa** (substitui a capa da vendedora; ajusta zoom/enquadramento), **miolo** e **envelope
+   canguru** (substituem a opção da vendedora naquele grupo). Adiciona textos livremente na capa.
+   A diferença para o modelo pronto é essa liberdade de trazer as imagens e os arquivos dela.
 5. Escolhe **tamanho** e **opções** (arame, contracapa, miolo, calendário, ...). Padrões da vendedora pré-selecionados.
 6. Personaliza textos e vê prévia **2D** (edição) + **3D** (visualização ao vivo).
 7. Define **quantidade**, adiciona ao carrinho; pode montar vários itens.
@@ -172,8 +177,13 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 - Texto longo: fonte reduz sozinha até um mínimo legível; abaixo disso, aviso e não deixa extrapolar.
 - Funciona com toque no celular.
 - Fontes exibidas escritas com o próprio texto da cliente.
-- Imagem da cliente: JPG, PNG, HEIC (conversão automática), até 25 MB, **uma por capa, só como fundo**,
-  aviso de DPI < 200, caixa obrigatória "tenho direito de usar esta imagem".
+- Imagem da cliente na capa: JPG, PNG, HEIC (conversão automática), até 25 MB, **uma por capa, só como
+  fundo**, aviso de DPI < 200, caixa obrigatória "tenho direito de usar esta imagem".
+- Arquivos da cliente fora da capa (só no Faça você mesmo): **miolo** em PDF (até 50 MB) e **envelope
+  canguru** em JPG, PNG, HEIC ou PDF (até 25 MB). **Não são editados nem gerados**: seguem anexados ao
+  pedido como enviados (a vendedora baixa o original), com aviso de DPI < 200 para imagens e a mesma
+  caixa "tenho direito de usar". A vendedora decide, por produto, se aceita miolo e envelope da cliente
+  (padrão: aceita); se não aceita, o grupo só oferece as opções dela.
 - Nenhuma proteção anti-print. Imagens servidas em versão otimizada para web (desempenho), originais
   só no servidor.
 
@@ -255,13 +265,14 @@ envio ──► aguardando_creditos ──(recarga, FIFO)──► aguardando_ap
 
 ### 5.4 Pacotes
 
-| Pacote | Preço  | Por produto |
-| ------ | ------ | ----------- |
-| 30     | R$ 60  | R$ 2,00     |
-| 60     | R$ 90  | R$ 1,50     |
-| 100 ⭐ | R$ 99  | R$ 0,99     |
-| 300    | R$ 249 | R$ 0,83     |
-| 1.000  | R$ 690 | R$ 0,69     |
+| Pacote     | Créditos | Preço     | Por produto | Economia |
+| ---------- | -------- | --------- | ----------- | -------- |
+| Inicial    | 30       | R$ 89,90  | R$ 3,00     | —        |
+| Popular ⭐ | 80       | R$ 159,90 | R$ 2,00     | 33%      |
+| Escala     | 400      | R$ 599,00 | R$ 1,50     | 50%      |
+
+- Economia = desconto no preço por produto em relação ao Inicial, arredondado (`packDiscountPercent`).
+  O Popular é o pacote em destaque.
 - Créditos **não expiram**.
 - Pagamento via **Mercado Pago Checkout Pro** (Pix + cartão), conta no CPF. Créditos liberados
   automaticamente pelo webhook. A plataforma nunca toca em dados de cartão. Sem boleto.
@@ -308,7 +319,9 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
     tema da capa escolhida aparece primeiro, marcado "Combina com a capa", e já vem escolhido.
   - Grupo **contracapa**: imagem / igual à capa / cor sólida.
   - Grupo **miolo**: item tem **categoria** (1 dia por página, 2 dias por página, semanal, mensal, sem datas) e
-    pode ter a imagem do miolo para o 3D. A loja mostra a imagem e a categoria de cada miolo.
+    pode ter a imagem "página aberta" do miolo para o 3D. A loja mostra a imagem e a categoria de cada miolo.
+    No Faça você mesmo, a cliente pode trocar pelo próprio arquivo (§4.3).
+  - No Faça você mesmo, o grupo **envelope canguru** também aceita o arquivo da cliente (§4.3).
   - Demais grupos (calendário, tipo de página...): só informativos, aparecem no detalhe do pedido no painel.
 - Padrões pré-selecionados por grupo.
 
@@ -401,7 +414,7 @@ Tela de vendas: o que é um crédito, pacotes, destaque no de 100, calculadora d
 | O quê                       | Regra                                                                                                                                                             |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | PDF do pedido               | Gerado na aprovação; **apagado ao marcar "entregue"**; refeito sob demanda se a capa ainda existir                                                                |
-| Imagem da cliente           | **Apagada ao marcar "entregue"** (aviso antes: não será possível reimprimir) e quando o pedido termina cancelado/recusado/expirado; rascunhos abandonados: 7 dias |
+| Arquivos da cliente         | **Apagados ao marcar "entregue"** (aviso antes: não será possível reimprimir) e quando o pedido termina cancelado/recusado/expirado; rascunhos abandonados: 7 dias |
 | Registro do pedido          | Mantido (itens, opções, textos, total, datas, miniatura ~20 KB)                                                                                                   |
 | Capas e fontes da vendedora | Até ela apagar; nunca por falta de crédito                                                                                                                        |
 | Nome e WhatsApp da cliente  | Enquanto a conta da vendedora existir; a vendedora pode apagar; a cliente pode pedir exclusão (ver abaixo) |
