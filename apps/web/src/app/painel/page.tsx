@@ -128,7 +128,7 @@ export default async function PanelHome() {
         <span className="flex size-12 items-center justify-center rounded-2xl bg-white/20">
           <CoinsIcon className="size-6" />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-40 flex-1">
           <p className="text-sm text-white/85">Créditos disponíveis</p>
           <p className="text-3xl font-bold tracking-tight">{credits}</p>
           <p className="text-xs text-white/80">
@@ -140,7 +140,7 @@ export default async function PanelHome() {
         </div>
         <Link
           href={chosen ? chosenPackHref(chosen.key) : "/painel/creditos"}
-          className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-white px-4 text-sm font-semibold text-primary shadow-sm transition hover:bg-white/90"
+          className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-white px-4 text-sm font-semibold text-primary shadow-sm transition hover:bg-white/90 sm:w-auto"
         >
           {chosen ? `Comprar o pacote ${chosen.name}` : "Comprar créditos"}
         </Link>

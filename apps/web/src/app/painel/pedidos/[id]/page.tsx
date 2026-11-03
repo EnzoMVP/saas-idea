@@ -220,7 +220,7 @@ export default async function OrderDetailPage(
               <CoverThumb
                 url={item.thumbUrl}
                 alt={`Capa do item ${index + 1}`}
-                className="w-24 sm:w-32"
+                className="w-24 self-start sm:w-32"
               />
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-2">
@@ -231,7 +231,8 @@ export default async function OrderDetailPage(
                     {item.quantity} × {formatBrl(item.unitPriceCents)}
                   </span>
                 </div>
-                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
+                {/* Celular: rótulo em cima do valor (lado a lado não cabia ao lado da miniatura). */}
+                <dl className="grid grid-cols-1 text-sm [&_dd]:mb-1 [&_dt]:text-xs sm:grid-cols-[auto_1fr] sm:gap-x-3 sm:gap-y-0.5 sm:[&_dd]:mb-0 sm:[&_dt]:text-sm">
                   <dt className="text-muted-foreground">Capa</dt>
                   <dd>
                     {COVER_TYPE_LABELS[item.printSpec.coverType]} ·{" "}

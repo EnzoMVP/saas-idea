@@ -13,8 +13,9 @@ export function OnboardingBanner({
   nextStep: number;
 }) {
   const pathname = usePathname();
-  // No próprio guia a barra é redundante.
-  if (pathname.startsWith("/painel/comecar")) return null;
+  // Só no Início: nas telas de trabalho (pedidos, produtos...) a faixa ocupava espaço sem ajudar;
+  // o Início já mostra o passo a passo inteiro logo abaixo.
+  if (pathname !== "/painel") return null;
   const total = ONBOARDING_STEPS.length;
   const step = ONBOARDING_STEPS[nextStep - 1];
   return (

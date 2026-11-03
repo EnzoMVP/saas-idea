@@ -155,7 +155,7 @@ export default async function PanelLayout({
             </div>
           ) : null}
           {showBanner && !store.closedAt ? (
-            <div className="mb-4">
+            <div className="mb-4 empty:hidden">
               <OnboardingBanner
                 done={onboardingDoneCount(onboarding)}
                 nextStep={firstPendingStep(onboarding)}
