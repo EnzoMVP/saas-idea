@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ImagePlus, LayoutTemplate } from "lucide-react";
+import { Check, ImagePlus, LayoutTemplate, Upload } from "lucide-react";
 import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -15,16 +15,30 @@ const MODES: {
   {
     key: "template",
     icon: LayoutTemplate,
-    title: "Personaliza um modelo pronto",
-    text: "Escolhe um dos seus modelos e troca nome, fonte, cor e tarja dos textos que você deixou no lugar.",
+    title: "Modelo pronto",
+    text: "Parte de um modelo seu e personaliza em cima: nome, fonte, cor do arame, miolo, envelope canguru. Tudo dentro do que você oferece.",
   },
   {
     key: "diy",
     icon: ImagePlus,
-    title: "Cria do zero",
-    text: "Sobe uma foto dela como fundo e escreve o que quiser, onde quiser, dentro da área de impressão.",
+    title: "Faça você mesmo",
+    text: "Monta do zero com os seus materiais ou sobe os arquivos dela: capa, miolo e envelope canguru.",
   },
 ];
+
+// O que cada caminho garante; a diferença está na liberdade de trazer arquivos próprios.
+const GUARANTEES: Record<Mode, string[]> = {
+  template: [
+    "Só os tamanhos, arames e opções que você cadastrou",
+    "O texto nunca sai da área segura de impressão",
+    "Ela vê a agenda em 3D antes de enviar o pedido",
+  ],
+  diy: [
+    "Capa, miolo e envelope dela chegam junto com o pedido",
+    "Ela confirma que tem direito de usar as imagens",
+    "Aviso de imagem em baixa resolução antes de enviar",
+  ],
+};
 
 const FONTS = [
   { key: "italic", className: "font-display italic" },
@@ -46,6 +60,15 @@ const WIRES = [
   { name: "Preto", value: "var(--ink)" },
 ];
 const SIZES = ["A5", "A4"];
+const INTERIORS = ["Semanal", "Diário"];
+const ENVELOPES = ["Sem", "Com"];
+// No faça você mesmo, miolo e envelope podem ser o arquivo dela (índice depois das opções).
+const HER_FILE = "Dela";
+const HER_FILES = [
+  { part: "Capa", file: "foto-do-passeio.jpg" },
+  { part: "Miolo", file: "miolo-mariana.pdf" },
+  { part: "Envelope", file: "envelope-canguru.png" },
+];
 
 const STUDIO_RINGS = Array.from({ length: 10 }, (_, i) => `studio-ring-${i}`);
 
@@ -81,6 +104,42 @@ function ChoiceButton({
   );
 }
 
+/** Grupo de opções da vendedora; no faça você mesmo ganha a escolha "Dela" (arquivo próprio). */
+function OptionRow({
+  label,
+  options,
+  herFile,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: string[];
+  herFile: boolean;
+  value: number;
+  onChange: (i: number) => void;
+}) {
+  const all = herFile ? [...options, HER_FILE] : options;
+  return (
+    <fieldset className="flex items-center gap-2">
+      <legend className="sr-only">{label}</legend>
+      <span aria-hidden="true" className="text-xs font-medium">
+        {label}
+      </span>
+      {all.map((o, i) => (
+        <ChoiceButton
+          key={o}
+          selected={value === i}
+          onClick={() => onChange(i)}
+          label={o === HER_FILE ? `${label}: arquivo dela` : `${label} ${o}`}
+          className="px-2 text-sm font-semibold"
+        >
+          {o}
+        </ChoiceButton>
+      ))}
+    </fieldset>
+  );
+}
+
 /**
  * Para a cliente: os dois caminhos da loja (modelo pronto ou do zero), num produto que a visitante
  * edita de verdade. As escolhas ficam presas aos materiais da vendedora.
@@ -94,6 +153,8 @@ export function CustomerStudio() {
   const [plate, setPlate] = useState(true);
   const [wire, setWire] = useState(0);
   const [size, setSize] = useState(0);
+  const [interior, setInterior] = useState(0);
+  const [envelope, setEnvelope] = useState(1);
 
   const shown = name.trim() || "Seu nome";
   const fontClass = FONTS[font]?.className;
@@ -102,12 +163,17 @@ export function CustomerStudio() {
   function pickMode(next: Mode) {
     setMode(next);
     // Na foto, texto branco sem tarja costuma ser a escolha; no modelo, volta ao padrão da vendedora.
+    // No faça você mesmo, miolo e envelope começam com o arquivo dela.
     if (next === "diy") {
       setColor(3);
       setPlate(false);
+      setInterior(INTERIORS.length);
+      setEnvelope(ENVELOPES.length);
     } else {
       setColor(0);
       setPlate(true);
+      setInterior(0);
+      setEnvelope(1);
     }
   }
 
@@ -124,12 +190,20 @@ export function CustomerStudio() {
             className="font-display text-3xl leading-[1.08] font-medium text-balance sm:text-5xl"
           >
             Ela monta o produto dela.{" "}
-            <span className="text-primary italic">Com as suas peças.</span>
+            <span className="text-primary italic">Pronto ou do zero.</span>
           </h2>
           <p className="max-w-xl text-lg text-pretty text-muted-foreground">
-            Na sua loja, a cliente tem liberdade para deixar a agenda com a cara
-            dela, sem sair do que você oferece. Você não desenha nada e ela
-            ainda se sente criando junto.
+            No{" "}
+            <strong className="font-semibold text-foreground">
+              modelo pronto
+            </strong>
+            , ela parte de uma agenda que você montou e ajusta tudo em cima do
+            que você oferece. No{" "}
+            <strong className="font-semibold text-foreground">
+              faça você mesmo
+            </strong>
+            , ela tem liberdade para trazer as imagens e os arquivos dela. Nos
+            dois, você não desenha nada.
           </p>
         </div>
 
@@ -245,7 +319,7 @@ export function CustomerStudio() {
             {mode === "diy" ? (
               <span className="studio-file">
                 <ImagePlus className="size-3.5" aria-hidden="true" />
-                foto-do-passeio.jpg
+                {HER_FILES[0]?.file}
               </span>
             ) : null}
           </div>
@@ -323,7 +397,32 @@ export function CustomerStudio() {
               </fieldset>
             </div>
 
-            {/* Opções da vendedora: aqui a cliente só escolhe, não inventa. */}
+            {/* Faça você mesmo: os arquivos que ela trouxe. */}
+            {mode === "diy" ? (
+              <div className="rounded-2xl border-2 border-dashed border-primary/35 p-3">
+                <p className="mb-2 text-xs font-semibold text-muted-foreground">
+                  Arquivos dela
+                </p>
+                <ul className="flex flex-col gap-1.5 text-sm">
+                  {HER_FILES.map((f) => (
+                    <li key={f.part} className="flex items-center gap-2">
+                      <Upload
+                        className="size-4 shrink-0 text-primary"
+                        aria-hidden="true"
+                      />
+                      <span className="w-16 shrink-0 text-xs font-semibold">
+                        {f.part}
+                      </span>
+                      <span className="min-w-0 truncate text-muted-foreground">
+                        {f.file}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            {/* Opções da vendedora: no modelo pronto, a cliente só escolhe entre elas. */}
             <div className="rounded-2xl bg-muted/70 p-3">
               <p className="mb-2 text-xs font-semibold text-muted-foreground">
                 Opções da Ana Papelaria
@@ -366,17 +465,30 @@ export function CustomerStudio() {
                     </ChoiceButton>
                   ))}
                 </fieldset>
+                <OptionRow
+                  label="Miolo"
+                  options={INTERIORS}
+                  herFile={mode === "diy"}
+                  value={interior}
+                  onChange={setInterior}
+                />
+                <OptionRow
+                  label="Envelope canguru"
+                  options={ENVELOPES}
+                  herFile={mode === "diy"}
+                  value={envelope}
+                  onChange={setEnvelope}
+                />
               </div>
             </div>
           </div>
         </div>
 
-        <ul className="flex flex-col gap-2 text-sm lg:col-start-2 lg:row-start-4">
-          {[
-            "Só os tamanhos, arames e opções que você cadastrou",
-            "O texto nunca sai da área segura de impressão",
-            "Ela vê a agenda em 3D antes de enviar o pedido",
-          ].map((item) => (
+        <ul
+          className="flex flex-col gap-2 text-sm lg:col-start-2 lg:row-start-4"
+          aria-live="polite"
+        >
+          {GUARANTEES[mode].map((item) => (
             <li key={item} className="flex items-start gap-2">
               <Check
                 className="mt-0.5 size-4 shrink-0 text-[var(--sage-deep)]"
