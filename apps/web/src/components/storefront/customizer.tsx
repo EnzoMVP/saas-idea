@@ -393,6 +393,32 @@ export function Customizer({
     />
   );
 
+  // No celular a dica vai para baixo da prévia: o alternador Editar/3D ocupa o lugar e a capa sobe.
+  const hint = (
+    <p
+      className={cn(
+        "rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground",
+        isDesktop ? "mb-3" : "mt-3",
+      )}
+    >
+      {mode === "ready_design" ? (
+        <>
+          Mude o que quiser: textos, fontes, cores, posição, arame, miolo,
+          envelope. Só a capa é da loja; para usar a sua imagem,{" "}
+          <Link
+            href={`/${store.slug}/${data.product.id}/personalizar?modo=diy`}
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            faça você mesmo
+          </Link>
+          .
+        </>
+      ) : (
+        "Envie a sua imagem como capa e mude o que quiser: textos, fontes, cores, posição, arame, miolo, envelope."
+      )}
+    </p>
+  );
+
   return (
     <>
       <div className="mx-auto w-full max-w-5xl px-4 pt-3 pb-32 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
@@ -407,23 +433,7 @@ export function Customizer({
               </p>
             </div>
           </div>
-          <p className="mb-3 rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-            {mode === "ready_design" ? (
-              <>
-                Mude o que quiser: textos, fontes, cores, posição, arame, miolo,
-                envelope. Só a capa é da loja; para usar a sua imagem,{" "}
-                <Link
-                  href={`/${store.slug}/${data.product.id}/personalizar?modo=diy`}
-                  className="font-medium text-foreground underline underline-offset-4"
-                >
-                  faça você mesmo
-                </Link>
-                .
-              </>
-            ) : (
-              "Envie a sua imagem como capa e mude o que quiser: textos, fontes, cores, posição, arame, miolo, envelope."
-            )}
-          </p>
+          {isDesktop && hint}
 
           {!isDesktop && <ViewSwitch view={view} onChange={setView} />}
 
@@ -440,6 +450,8 @@ export function Customizer({
               {preview3d}
             </div>
           )}
+
+          {!isDesktop && hint}
 
           <div className="mt-3 space-y-2" aria-live="polite">
             {needsUpload && (
@@ -597,9 +609,9 @@ function ViewSwitch({
   onChange: (v: "edit" | "3d") => void;
 }) {
   return (
-    <div className="sticky top-14 z-20 -mx-4 mb-1 bg-background/90 px-4 py-2 backdrop-blur-md">
+    <div className="sticky top-16 z-20 mb-3">
       <div
-        className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 ring-1 ring-foreground/5"
+        className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 shadow-md shadow-foreground/5 ring-1 ring-foreground/5"
         role="tablist"
         aria-label="Visualização"
         data-testid="view-switch"
