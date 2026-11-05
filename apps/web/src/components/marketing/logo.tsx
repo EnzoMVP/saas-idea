@@ -19,10 +19,13 @@ export function Logo({
   brand,
   withIcon = false,
   className,
+  imageClassName,
 }: {
   brand: string;
   withIcon?: boolean;
   className?: string;
+  /** Altura da assinatura (a largura acompanha a proporção). */
+  imageClassName?: string;
 }) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
@@ -33,7 +36,7 @@ export function Logo({
         width={442}
         height={151}
         priority
-        className="h-10 w-auto"
+        className={cn("h-10 w-auto max-w-none shrink-0", imageClassName)}
       />
     </span>
   );

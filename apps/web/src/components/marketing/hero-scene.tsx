@@ -233,7 +233,9 @@ export function HeroScene() {
           </div>
           <div className="scene-sheet-foot">
             <span>A5 · {orderOf(printedModel).interior}</span>
-            <span className="scene-stamp">Pronto para imprimir</span>
+            <span className="scene-stamp">
+              Pronto<span className="scene-stamp-more"> para imprimir</span>
+            </span>
           </div>
         </div>
 

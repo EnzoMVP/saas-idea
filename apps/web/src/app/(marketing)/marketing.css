@@ -115,6 +115,8 @@
 }
 
 .notebook[data-animated] {
+  /* A folha se ajusta à altura que sobra na tela (celular pequeno): ver @container abaixo. */
+  container: notebook / size;
   perspective: 1400px;
   perspective-origin: 50% 0;
   border-radius: 0.5rem 0.5rem 1.25rem 1.25rem;
@@ -128,7 +130,6 @@
   transform-origin: 50% 0;
   transform: rotateX(calc(var(--flip, 0) * 180deg));
   transform-style: preserve-3d;
-  will-change: transform;
 }
 
 .notebook[data-animated] .notebook-face,
@@ -242,6 +243,40 @@
   }
   .notebook-mock {
     height: 8rem;
+  }
+}
+
+/* Caderno baixo (celular pequeno ou com a barra do navegador aberta): a folha aperta o respiro,
+   o texto e a ilustração para tudo caber. Se ainda não couber, o componente mostra a lista. */
+@container notebook (max-height: 31rem) {
+  .notebook-face {
+    gap: 0.6rem;
+    padding: 1.6rem 1rem 1rem;
+  }
+  .notebook-cover .notebook-face {
+    padding-top: 2rem;
+  }
+  .notebook-face > p {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  .notebook-face li {
+    font-size: 0.8125rem;
+  }
+  .notebook-mock {
+    height: 5.5rem;
+  }
+}
+
+@container notebook (max-height: 25rem) {
+  .notebook-face {
+    gap: 0.5rem;
+  }
+  .notebook-face h3 {
+    font-size: 1.125rem;
+  }
+  .notebook-mock {
+    height: 4.75rem;
   }
 }
 
@@ -619,6 +654,16 @@
   opacity: 0;
 }
 
+/* Cena estreita (celular): o carimbo diz só "Pronto", em tamanho legível. */
+@container (max-width: 26rem) {
+  .scene-stamp {
+    font-size: 0.625rem;
+  }
+  .scene-stamp-more {
+    display: none;
+  }
+}
+
 .scene[data-phase="done"] .scene-stamp {
   opacity: 1;
   animation: scene-stamp 420ms cubic-bezier(0.22, 1, 0.36, 1) 180ms backwards;
@@ -689,7 +734,8 @@
   align-items: flex-start;
   padding: 2.6cqw 3.8cqw 2.8cqw;
   border-radius: 4.5cqw;
-  background: var(--sage);
+  /* Sálvia clareada: Sálvia Profunda sobre ela passa de 5:1 (sobre a Sálvia cheia fica em 3,7). */
+  background: color-mix(in oklch, var(--sage) 50%, var(--card));
   color: var(--sage-deep);
   box-shadow:
     0 0 0 1.2cqw var(--card),
@@ -698,7 +744,7 @@
 }
 
 .scene-sticker-label {
-  font-size: 2.5cqw;
+  font-size: max(0.6875rem, 2.5cqw);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -713,7 +759,7 @@
 }
 
 .scene-sticker-note {
-  font-size: 2.6cqw;
+  font-size: max(0.6875rem, 2.6cqw);
   font-weight: 600;
 }
 
@@ -784,8 +830,11 @@
   transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.studio-stage:hover .studio-cover {
-  transform: rotateY(-6deg) rotateX(2deg);
+/* Só com mouse: no toque o :hover gruda depois do toque. */
+@media (hover: hover) {
+  .studio-stage:hover .studio-cover {
+    transform: rotateY(-6deg) rotateX(2deg);
+  }
 }
 
 .studio-art {

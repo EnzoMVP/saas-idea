@@ -10,25 +10,27 @@ export function Hero() {
       aria-labelledby="hero-title"
       className="paper-grain relative overflow-hidden"
     >
-      <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 pt-10 pb-12 sm:px-6 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:pt-20 lg:pb-20">
-        <div className="flex flex-col items-start gap-6">
+      {/* Celular: título, texto e logo a cena (a prova) antes dos botões; o cabeçalho fixo já
+          oferece "Criar loja". A partir de lg, texto e cena lado a lado. */}
+      <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 pt-7 pb-12 sm:gap-8 sm:px-6 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:pt-20 lg:pb-20">
+        <div className="contents lg:flex lg:flex-col lg:items-start lg:gap-6">
           <h1
             id="hero-title"
-            className="font-display text-[2.6rem] leading-[1.02] font-medium text-balance sm:text-6xl lg:text-[4.1rem]"
+            className="font-display text-[clamp(2.15rem,10.5vw,2.6rem)] leading-[1.02] font-medium text-balance sm:text-6xl lg:text-[4.1rem]"
           >
             Sua cliente monta o produto.{" "}
             <span className="text-primary italic">
               Você <Scribble draw>só imprime.</Scribble>
             </span>
           </h1>
-          <p className="max-w-xl text-lg text-pretty text-muted-foreground">
+          <p className="max-w-xl text-pretty text-muted-foreground sm:text-lg">
             Para quem vende papelaria personalizada: crie sua loja, mande o link
             no WhatsApp ou na bio do Instagram e a cliente escolhe capa,
             tamanho, arame, miolo e o nome. Cada pedido chega em PDF, no
             gabarito certo, pronto para a impressora. Sem montar arte e sem vai
             e vem de mensagens.
           </p>
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <div className="order-1 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:justify-self-start lg:order-none">
             <Link href={SIGNUP_HREF} className={ctaClass("lg")}>
               Criar minha loja grátis
               <ArrowRight className="size-4" aria-hidden="true" />
@@ -46,7 +48,7 @@ export function Hero() {
               </Link>
             )}
           </div>
-          <ul className="hero-checks flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+          <ul className="hero-checks order-1 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground lg:order-none">
             {[
               "Sem mensalidade",
               "Crédito só ao aprovar o pedido",
