@@ -409,6 +409,8 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 - **Painel do tema**: "Novo tema" abre um painel com o **nome e as capas** da biblioteca (toca para pôr/tirar;
   busca por nome; filtros "Sem tema" / "Escolhidas"; "Marcar todas estas"), salvos juntos. Tocar num tema da
   lista abre o mesmo painel para editar nome e capas ou apagar o tema (as capas continuam na biblioteca).
+- **Enviar capas**: a tela de envio lista os temas para as capas já entrarem neles e tem **"Novo tema"** ao
+  lado: cria o tema na hora (só o nome), antes de as capas subirem, e já o deixa marcado para este envio.
   Também dá para fazer pelo outro lado: selecionar capas na aba "Capas" e tocar em "Temas".
 - Enquadramento automático por tamanho de produto + DPI efetivo por tamanho (pode estar ok no A5 e baixo no A4);
   ajuste manual onde precisar.
