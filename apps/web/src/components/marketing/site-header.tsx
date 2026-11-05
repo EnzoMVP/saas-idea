@@ -41,6 +41,7 @@ export function SiteHeader() {
         </nav>
         <Link
           href={LOGIN_HREF}
+          prefetch={false}
           className="hidden h-11 items-center rounded-full px-3 text-sm font-medium text-foreground/80 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-primary min-[400px]:inline-flex"
         >
           Entrar

@@ -1,5 +1,6 @@
 import { CREDIT_PACKS } from "@capaki/domain";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { CustomerStudio } from "@/components/marketing/customer-studio";
 import { Faq, faqItems } from "@/components/marketing/faq";
 import { JsonLd } from "@/components/marketing/json-ld";
@@ -26,12 +27,24 @@ export default function LandingPage() {
 
   return (
     <>
-      <Hero />
-      <CustomerStudio />
-      <StoreTutorial />
+      {/* Cada seção interativa em seu Suspense: o React hidrata uma de cada vez, cedendo a vez
+          ao navegador entre elas, em vez de uma tarefa única longa (e prioriza a que for tocada). */}
+      <Suspense>
+        <Hero />
+      </Suspense>
+      <Suspense>
+        <CustomerStudio />
+      </Suspense>
+      <Suspense>
+        <StoreTutorial />
+      </Suspense>
       <Benefits />
-      <SavingsCalculator />
-      <Pricing />
+      <Suspense>
+        <SavingsCalculator />
+      </Suspense>
+      <Suspense>
+        <Pricing />
+      </Suspense>
       <Faq items={faq} />
       <FinalCta />
       <JsonLd

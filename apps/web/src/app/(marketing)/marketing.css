@@ -291,6 +291,12 @@
   width: 100%;
 }
 
+/* Cada letra digitada refaz só o celular (ou só a folha): o layout não sai da peça. */
+.scene-phone,
+.scene-sheet {
+  contain: layout style;
+}
+
 /* Capa de agenda: estampa de bolinhas, espiral à esquerda e tarja com o nome.
    É um container próprio, então desenha igual no celular e na folha. */
 .scene-cover {

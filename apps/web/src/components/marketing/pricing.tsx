@@ -164,6 +164,8 @@ export function Pricing() {
 
                 <Link
                   href={choosePackHref(pack.key)}
+                  // Três links para a mesma tela: carrega só a escolhida, ao tocar.
+                  prefetch={false}
                   className={cn(
                     ctaClass(
                       highlighted ? "lg" : "md",

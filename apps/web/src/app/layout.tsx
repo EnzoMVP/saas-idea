@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { LazyToaster } from "@/components/ui/lazy-toaster";
 import { BRAND_NAME } from "@/lib/brand";
 import "./globals.css";
 
+// Só "latin" é pré-carregado (cobre o português); latin-ext baixa sob demanda pelo unicode-range.
 const sans = Plus_Jakarta_Sans({
   variable: "--font-sans",
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
@@ -29,8 +29,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${sans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-background text-foreground">
-        <TooltipProvider>{children}</TooltipProvider>
-        <Toaster position="top-center" richColors />
+        {children}
+        <LazyToaster position="top-center" richColors />
       </body>
     </html>
   );

@@ -5,9 +5,11 @@ import { SiteHeader } from "@/components/marketing/site-header";
 import { APP_URL } from "@/lib/brand";
 import "./marketing.css";
 
+// Só "latin" é pré-carregado (cobre o português: ã, ç, é…). Os outros alfabetos continuam no CSS
+// com unicode-range e só baixam se a página usar um caractere deles.
 const display = Fraunces({
   variable: "--font-display",
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
   style: ["normal", "italic"],
   axes: ["SOFT", "opsz"],
 });

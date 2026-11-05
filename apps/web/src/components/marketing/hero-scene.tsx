@@ -4,6 +4,7 @@ import { estimateSavings, SAVINGS_DEFAULT_MINUTES } from "@capaki/domain";
 import { FileCheck2 } from "lucide-react";
 import {
   type CSSProperties,
+  memo,
   type RefObject,
   useEffect,
   useRef,
@@ -52,6 +53,10 @@ const FIRST = ORDERS[0];
 const orderOf = (model: CoverModel): Order =>
   ORDERS.find((o) => o.model === model) ?? FIRST;
 const RINGS = Array.from({ length: 9 }, (_, i) => `ring-${i}`);
+const HERO_SAVINGS = estimateSavings({
+  productsPerMonth: EXAMPLE_PRODUCTS_PER_MONTH,
+  minutesPerProduct: SAVINGS_DEFAULT_MINUTES,
+});
 
 type Phase = "type" | "press" | "send" | "done";
 
@@ -165,8 +170,17 @@ function useSceneLoop(target: RefObject<HTMLElement | null>): SceneState {
   return state;
 }
 
-/** Capa de agenda com espiral: a mesma no celular e impressa no PDF. */
-function AgendaCover({ name, model }: { name: string; model: CoverModel }) {
+/**
+ * Capa de agenda com espiral: a mesma no celular e impressa no PDF. Memo: enquanto a cliente
+ * digita, só a capa do celular muda; a do PDF não refaz.
+ */
+const AgendaCover = memo(function AgendaCover({
+  name,
+  model,
+}: {
+  name: string;
+  model: CoverModel;
+}) {
   return (
     <div
       className="scene-cover"
@@ -187,7 +201,7 @@ function AgendaCover({ name, model }: { name: string; model: CoverModel }) {
       </div>
     </div>
   );
-}
+});
 
 /**
  * Hero: antes → depois numa cena só. A cliente digita o nome no celular, envia, e o mesmo nome
@@ -197,10 +211,7 @@ export function HeroScene() {
   const sceneRef = useRef<HTMLDivElement>(null);
   const { typed, printed, model, printedModel, phase, looping } =
     useSceneLoop(sceneRef);
-  const { hoursSaved } = estimateSavings({
-    productsPerMonth: EXAMPLE_PRODUCTS_PER_MONTH,
-    minutesPerProduct: SAVINGS_DEFAULT_MINUTES,
-  });
+  const { hoursSaved } = HERO_SAVINGS;
 
   return (
     <figure className="mx-auto w-full max-w-[30rem]">

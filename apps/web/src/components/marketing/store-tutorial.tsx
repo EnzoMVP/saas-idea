@@ -217,13 +217,22 @@ export function StoreTutorial() {
       }
     };
 
-    const targetFromScroll = () => {
+    // Posição e altura da seção ficam guardadas: a rolagem só lê scrollY, sem forçar layout a
+    // cada evento. Medidas de novo quando a página muda de tamanho (resize, seção acima abre).
+    let sectionTop = 0;
+    let scrollable = 0;
+    const measure = () => {
       const section = sectionRef.current;
-      if (!section) return 0;
-      const scrollable = section.offsetHeight - window.innerHeight;
+      if (!section) return;
+      sectionTop = section.getBoundingClientRect().top + window.scrollY;
+      scrollable = section.offsetHeight - window.innerHeight;
+    };
+    measure();
+
+    const targetFromScroll = () => {
       if (scrollable <= 0) return 0;
       const perFlip = scrollable / FLIPS;
-      const scrolled = -section.getBoundingClientRect().top;
+      const scrolled = window.scrollY - sectionTop;
       const page = Math.floor(scrolled / perFlip + 1 - FLIP_THRESHOLD);
       return Math.min(FLIPS, Math.max(0, page));
     };
@@ -250,7 +259,13 @@ export function StoreTutorial() {
     setCurrent(target);
     paint(shown);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    const onResize = () => {
+      measure();
+      onScroll();
+    };
+    const resizes = new ResizeObserver(onResize);
+    resizes.observe(document.body);
+    window.addEventListener("resize", onResize);
     return () => {
       cancelAnimationFrame(frame);
       setWillChange(false);
@@ -258,7 +273,8 @@ export function StoreTutorial() {
         page?.style.removeProperty("visibility");
       }
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      resizes.disconnect();
+      window.removeEventListener("resize", onResize);
     };
   }, [animated]);
 

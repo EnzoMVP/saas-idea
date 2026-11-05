@@ -78,11 +78,19 @@ export function Faq({ items }: { items: FaqItem[] }) {
           />
           <p className="text-sm text-muted-foreground">
             Ficou alguma dúvida? Leia os{" "}
-            <Link href="/termos" className="underline underline-offset-4">
+            <Link
+              href="/termos"
+              prefetch={false}
+              className="underline underline-offset-4"
+            >
               Termos de Uso
             </Link>{" "}
             e a{" "}
-            <Link href="/privacidade" className="underline underline-offset-4">
+            <Link
+              href="/privacidade"
+              prefetch={false}
+              className="underline underline-offset-4"
+            >
               Política de Privacidade
             </Link>
             .

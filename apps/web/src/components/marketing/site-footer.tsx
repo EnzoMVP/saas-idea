@@ -48,6 +48,8 @@ export function SiteFooter() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
+                    // Rodapé: só carrega a página ao tocar (poupa os dados de quem só lê).
+                    prefetch={link.href === SIGNUP_HREF ? undefined : false}
                     className="inline-flex min-h-11 items-center hover:text-foreground"
                   >
                     {link.label}

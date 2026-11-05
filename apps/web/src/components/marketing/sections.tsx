@@ -38,6 +38,7 @@ export function Hero() {
             {DEMO_STORE_HREF ? (
               <Link
                 href={DEMO_STORE_HREF}
+                prefetch={false}
                 className={ctaClass("lg", "outline")}
               >
                 Ver uma loja de exemplo
