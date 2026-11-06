@@ -1,9 +1,9 @@
 import { DEFAULT_SPEC } from "@capaki/print-engine";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { listDpiSizes } from "./catalog";
-import { getSystemDb, withStore } from "./client";
-import { coverArts, designs, productSizes, products, stores } from "./schema";
+import { getSystemDb } from "./client";
+import { coverArts, productSizes, products, stores } from "./schema";
 
 // Requer o Postgres local (pnpm infra:up && pnpm db:migrate).
 describe("listDpiSizes", () => {

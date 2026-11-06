@@ -850,11 +850,10 @@ function envelopeArt(kind: "bears" | "flowers" | "stars"): string {
     if (kind === "bears")
       body += `<g opacity=".85"><circle cx="${x - 22}" cy="${y - 22}" r="14" fill="#b08968"/><circle cx="${x + 22}" cy="${y - 22}" r="14" fill="#b08968"/><circle cx="${x}" cy="${y}" r="32" fill="#c8a27a"/><circle cx="${x}" cy="${y + 8}" r="12" fill="#fff8f0"/></g>`;
     else if (kind === "flowers")
-      body +=
-        Array.from({ length: 6 }, (_, i) => {
-          const a = (i / 6) * Math.PI * 2;
-          return `<circle cx="${x + Math.cos(a) * 26}" cy="${y + Math.sin(a) * 26}" r="20" fill="${pick(["#ffafcc", "#cdb4db", "#ffffff"])}"/>`;
-        }).join("") + `<circle cx="${x}" cy="${y}" r="15" fill="#ffd166"/>`;
+      body += `${Array.from({ length: 6 }, (_, i) => {
+        const a = (i / 6) * Math.PI * 2;
+        return `<circle cx="${x + Math.cos(a) * 26}" cy="${y + Math.sin(a) * 26}" r="20" fill="${pick(["#ffafcc", "#cdb4db", "#ffffff"])}"/>`;
+      }).join("")}<circle cx="${x}" cy="${y}" r="15" fill="#ffd166"/>`;
     else
       body += star(
         x,

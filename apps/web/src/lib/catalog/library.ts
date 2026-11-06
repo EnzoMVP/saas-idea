@@ -381,8 +381,7 @@ export async function getDesignLayout(
     };
   });
   if (!data) return null;
-  const { productKind, groups, opts, themeIds, optionDefaults, ...rest } =
-    data;
+  const { productKind, groups, opts, themeIds, optionDefaults, ...rest } = data;
   const backArtIds = opts.flatMap((o) =>
     o.backCover?.kind === "art" ? [o.backCover.artId] : [],
   );
