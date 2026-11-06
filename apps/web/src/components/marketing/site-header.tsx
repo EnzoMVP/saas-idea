@@ -4,12 +4,11 @@ import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
 import { ctaClass } from "./primitives";
-import { LOGIN_HREF, SIGNUP_HREF } from "./site";
+import { CREATE_STORE_HREF, LOGIN_HREF } from "./site";
 
 const NAV = [
   { href: "/#sem-retrabalho", label: "Sem retrabalho" },
   { href: "/#como-funciona", label: "Como funciona" },
-  { href: "/#calculadora", label: "Calculadora" },
   { href: "/#precos", label: "Preços" },
   { href: "/#duvidas", label: "Dúvidas" },
 ];
@@ -46,9 +45,9 @@ export function SiteHeader() {
         >
           Entrar
         </Link>
-        <Link href={SIGNUP_HREF} className={cn(ctaClass("sm"), "h-11")}>
+        <Link href={CREATE_STORE_HREF} className={cn(ctaClass("sm"), "h-11")}>
           <span>
-            Criar loja<span className="hidden sm:inline"> grátis</span>
+            Criar <span className="hidden sm:inline">minha </span>loja
           </span>
         </Link>
         {/* Abaixo de 400px, "Entrar" mora no menu para o cabeçalho caber sem espremer o logo. */}

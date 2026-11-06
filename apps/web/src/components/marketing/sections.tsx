@@ -2,7 +2,7 @@ import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import { HeroScene } from "./hero-scene";
 import { ctaClass, Scribble } from "./primitives";
-import { DEMO_STORE_HREF, SIGNUP_HREF } from "./site";
+import { CREATE_STORE_HREF, DEMO_STORE_HREF } from "./site";
 
 export function Hero() {
   return (
@@ -30,8 +30,8 @@ export function Hero() {
             impressora. Sem montar arte e sem vai e vem de mensagens.
           </p>
           <div className="order-1 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:justify-self-start lg:order-none">
-            <Link href={SIGNUP_HREF} className={ctaClass("lg")}>
-              Criar minha loja grátis
+            <Link href={CREATE_STORE_HREF} className={ctaClass("lg")}>
+              Criar minha loja
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             {DEMO_STORE_HREF ? (
@@ -163,15 +163,15 @@ export function FinalCta() {
           <span className="text-primary italic">prontinha</span>.
         </h2>
         <p className="max-w-xl text-pretty text-muted-foreground sm:text-lg">
-          Crie a loja agora, cadastre seus materiais e mande o link para as suas
-          clientes ainda hoje.
+          Escolha seu pacote de créditos, monte a loja com seus materiais e
+          mande o link para as suas clientes ainda hoje.
         </p>
-        <Link href={SIGNUP_HREF} className={ctaClass("lg")}>
-          Criar minha loja grátis
+        <Link href={CREATE_STORE_HREF} className={ctaClass("lg")}>
+          Escolher meu pacote
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
         <p className="text-xs text-muted-foreground">
-          Sem cartão no cadastro. Você só compra créditos quando quiser.
+          Sem mensalidade. Créditos não expiram.
         </p>
       </div>
     </section>

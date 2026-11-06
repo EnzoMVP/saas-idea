@@ -310,7 +310,10 @@ envio ──► aguardando_creditos ──(recarga, FIFO)──► aguardando_ap
 - Pagamento via **Mercado Pago Checkout Pro** (Pix + cartão), conta no CPF. Créditos liberados
   automaticamente pelo webhook. A plataforma nunca toca em dados de cartão. Sem boleto.
 - **Extrato** de toda movimentação: compra, reserva, liberação, consumo, ajuste manual (com motivo).
-- Créditos grátis no cadastro: **pendente** (ver §11). Até decidir, o admin concede manualmente.
+- **A loja não é grátis**: para criar a loja, a vendedora compra um pacote de créditos primeiro. Todo "criar loja"
+  da landing leva aos pacotes (§8); o pacote escolhido leva ao cadastro e ao pagamento. Motivo: montar a loja dá
+  trabalho, e quem já pagou tem motivo para terminar. Não há créditos grátis no cadastro (o admin ainda pode
+  conceder por ajuste manual).
 
 ## 6. Área da vendedora
 
@@ -498,10 +501,13 @@ prontos no lançamento (licenças de capas e fontes são responsabilidade da ven
 Em `dominio.com.br/`. Objetivo único: fazer a vendedora começar e comprar créditos.
 O texto fala da **dor da vendedora** (montar pedido no WhatsApp, refazer capa, nome errado, tempo perdido), não do
 trabalho da cliente: "a cliente monta o pedido" passa a impressão de esforço e afasta a cliente final.
-Seções: o que é; **a dor que resolvemos** (logo abaixo do hero); como funciona; demo (3D); **calculadora**; pacotes e preços; dúvidas frequentes; chamada para começar.
+Seções: o que é; **a dor que resolvemos** (logo abaixo do hero); como funciona; demo (3D); **pacotes e preços com a
+calculadora** (mesma seção); dúvidas frequentes; chamada para começar. A chamada "Criar loja" fica sempre visível
+(cabeçalho fixo) e leva aos pacotes. O pacote em destaque leva o selo "Melhor escolha".
 
 **Calculadora**: "Quantos produtos personalizados você faz por mês?" (10–500) + "Quanto tempo você leva hoje
 em cada um?" (padrão **20 min**, editável) → horas economizadas no mês, pacote ideal, custo e custo por hora economizada.
+O botão da calculadora compra o pacote ideal.
 
 ## 9. Painel administrativo (dono da plataforma)
 
@@ -520,7 +526,7 @@ produtos gerados, receita do mês). Fora do MVP: entrar como a vendedora.
 
 ## 11. Pendências do dono
 
-1. Créditos grátis no cadastro (quantos, ou se haverá).
+1. ~~Créditos grátis no cadastro~~ — decidido: não há; a loja exige compra de pacote antes (§5.4).
 2. Domínio da plataforma. O nome está decidido: **Capricha** (`NEXT_PUBLIC_BRAND_NAME`; identidade em `DESIGN.md`).
 3. Validar presets de tamanho (A6, colegial, universitário, A4) com fornecedores.
 4. Texto final dos Termos de Uso e da Política de Privacidade.

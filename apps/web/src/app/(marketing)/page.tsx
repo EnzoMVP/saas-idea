@@ -6,7 +6,6 @@ import { Faq, faqItems } from "@/components/marketing/faq";
 import { JsonLd } from "@/components/marketing/json-ld";
 import { Pain } from "@/components/marketing/pain";
 import { Pricing } from "@/components/marketing/pricing";
-import { SavingsCalculator } from "@/components/marketing/savings-calculator";
 import { Benefits, FinalCta, Hero } from "@/components/marketing/sections";
 import { absoluteUrl, socialMetadata } from "@/components/marketing/site";
 import { StoreTutorial } from "@/components/marketing/store-tutorial";
@@ -42,9 +41,6 @@ export default function LandingPage() {
         <StoreTutorial />
       </Suspense>
       <Benefits />
-      <Suspense>
-        <SavingsCalculator />
-      </Suspense>
       <Suspense>
         <Pricing />
       </Suspense>
