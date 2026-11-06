@@ -1,4 +1,3 @@
-import type { ChosenCustomerFile } from "@capaki/db/schema";
 import {
   formatBrl,
   formatWhatsapp,
@@ -6,7 +5,7 @@ import {
   LOW_BALANCE_THRESHOLD,
 } from "@capaki/domain";
 import { countOrdersByWhatsapp } from "@capaki/orders";
-import { COVER_TYPE_LABELS, LOW_DPI_THRESHOLD } from "@capaki/print-engine";
+import { COVER_TYPE_LABELS } from "@capaki/print-engine";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -250,17 +249,7 @@ export default async function OrderDetailPage(
                             aria-hidden
                           />
                         )}
-                        {o.customerFile ? (
-                          <CustomerFileLink
-                            orderId={order.id}
-                            file={o.customerFile}
-                            available={item.availableFileIds.includes(
-                              o.customerFile.uploadId,
-                            )}
-                          />
-                        ) : (
-                          o.optionName
-                        )}
+                        {o.optionName}
                       </dd>
                     </div>
                   ))}
@@ -351,46 +340,5 @@ export default async function OrderDetailPage(
         </ol>
       </section>
     </div>
-  );
-}
-
-/** Miolo/envelope da cliente: segue como ela enviou; a vendedora baixa o original (§4.3). */
-function CustomerFileLink({
-  orderId,
-  file,
-  available,
-}: {
-  orderId: string;
-  file: ChosenCustomerFile;
-  available: boolean;
-}) {
-  const what = file.kind === "interior" ? "Miolo" : "Envelope";
-  return (
-    <span className="flex min-w-0 flex-col gap-1">
-      <span className="break-all">
-        {what} da cliente: {file.fileName}
-        {file.dpi !== null && file.dpi < LOW_DPI_THRESHOLD ? (
-          <span className="ml-1 text-xs text-amber-700 dark:text-amber-300">
-            (baixa resolução, {file.dpi} DPI)
-          </span>
-        ) : null}
-      </span>
-      {available ? (
-        <a
-          href={`/painel/pedidos/${orderId}/arquivos/${file.uploadId}`}
-          className={buttonVariants({
-            variant: "outline",
-            size: "sm",
-            className: "w-fit",
-          })}
-        >
-          <Download aria-hidden /> Baixar arquivo da cliente
-        </a>
-      ) : (
-        <span className="text-xs text-muted-foreground">
-          Arquivo apagado na entrega do pedido.
-        </span>
-      )}
-    </span>
   );
 }

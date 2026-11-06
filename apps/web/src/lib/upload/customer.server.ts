@@ -2,11 +2,9 @@
 import "server-only";
 import { getSystemDb, schema, withStore } from "@capaki/db";
 import {
-  CUSTOMER_FILE_RULES,
-  customerContentType,
+  contentTypeFromName,
   extForContentType,
-  formatBytes,
-  isPdfType,
+  MAX_CUSTOMER_BYTES,
 } from "@capaki/db/upload-rules";
 import { enqueue } from "@capaki/queue";
 import { keys, signedPutUrl } from "@capaki/storage";
@@ -40,19 +38,14 @@ export async function createCustomerUpload(
       "rate_limited",
       "Muitas imagens em pouco tempo. Espere alguns minutos e tente de novo.",
     );
-  const rule = CUSTOMER_FILE_RULES[body.target];
-  const contentType = customerContentType(
-    body.target,
-    body.fileName,
-    body.contentType,
-  );
+  const contentType =
+    body.contentType ||
+    (contentTypeFromName(body.fileName) === "image/heic" ? "image/heic" : "");
   if (!contentType)
-    throw new HttpError(415, "unsupported", UNSUPPORTED[body.target]);
-  if (body.bytes > rule.maxBytes)
     throw new HttpError(
-      413,
-      "too_large",
-      `Arquivo maior que ${formatBytes(rule.maxBytes)}.`,
+      415,
+      "unsupported",
+      "Use uma foto JPG, PNG ou HEIC (do iPhone).",
     );
 
   // Resolver a loja pela vitrine pública: conexão de sistema, só o id.
@@ -82,10 +75,6 @@ export async function createCustomerUpload(
     tx.insert(customerUploads).values({
       id,
       storeId: store.id,
-      kind: body.target,
-      fileName: body.fileName,
-      contentType,
-      bytes: body.bytes,
       originalKey: key,
       rightsConfirmed: true,
       status: "uploading",
@@ -99,12 +88,6 @@ export async function createCustomerUpload(
     expiresAt: expiresAt.toISOString(),
   };
 }
-
-const UNSUPPORTED = {
-  cover: "Use uma foto JPG, PNG ou HEIC (do iPhone).",
-  interior: "Envie o miolo em PDF.",
-  envelope: "Use uma imagem JPG, PNG ou HEIC, ou um PDF.",
-} as const;
 
 /** O id (uuid aleatório) é o segredo: quem o tem é quem fez o upload. */
 async function findUpload(uploadId: string) {
@@ -128,34 +111,14 @@ export async function completeCustomerUpload(
         "missing",
         "A imagem não chegou. Envie de novo.",
       );
-    const maxBytes = CUSTOMER_FILE_RULES[row.kind].maxBytes;
-    if (size > maxBytes) {
+    if (size > MAX_CUSTOMER_BYTES) {
       await withStore(row.storeId, (tx) =>
         tx
           .update(customerUploads)
           .set({ status: "failed" })
           .where(eq(customerUploads.id, uploadId)),
       );
-      throw new HttpError(
-        413,
-        "too_large",
-        `Arquivo maior que ${formatBytes(maxBytes)}.`,
-      );
-    }
-    // PDF (miolo ou envelope) não é processado: segue como enviado para a vendedora (§4.3).
-    if (isPdfType(row.contentType)) {
-      await withStore(row.storeId, (tx) =>
-        tx
-          .update(customerUploads)
-          .set({ status: "ready", bytes: size })
-          .where(
-            and(
-              eq(customerUploads.id, uploadId),
-              eq(customerUploads.status, "uploading"),
-            ),
-          ),
-      );
-      return toStatus({ ...row, status: "ready", bytes: size });
+      throw new HttpError(413, "too_large", "Imagem maior que 25 MB.");
     }
     await withStore(row.storeId, (tx) =>
       tx
@@ -189,9 +152,6 @@ function toStatus(
   const ready = row.status === "ready" && row.pixelWidth && row.pixelHeight;
   return {
     uploadId: row.id,
-    kind: row.kind,
-    fileName: row.fileName,
-    contentType: row.contentType,
     status: row.status,
     url: ready ? mediaUrl(row.webKey) : null,
     pixelSize: ready
@@ -199,9 +159,7 @@ function toStatus(
       : null,
     error:
       row.status === "failed"
-        ? row.kind === "cover"
-          ? "Não conseguimos usar esta imagem. Tente outra foto (JPG ou PNG)."
-          : "Não conseguimos usar este arquivo. Tente outro (JPG, PNG ou PDF)."
+        ? "Não conseguimos usar esta imagem. Tente outra foto (JPG ou PNG)."
         : null,
   };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ImagePlus, LayoutTemplate, Upload } from "lucide-react";
+import { Check, ImagePlus, LayoutTemplate } from "lucide-react";
 import { type KeyboardEvent, useId, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -22,11 +22,11 @@ const MODES: {
     key: "diy",
     icon: ImagePlus,
     title: "Faça você mesmo",
-    text: "Monta do zero com os seus materiais ou sobe os arquivos dela: capa, miolo e envelope canguru.",
+    text: "Monta do zero: escolhe qualquer capa da sua biblioteca ou sobe a foto dela para a capa. O resto são os seus materiais.",
   },
 ];
 
-// O que cada caminho garante; a diferença está na liberdade de trazer arquivos próprios.
+// O que cada caminho garante; a diferença está na liberdade de escolher qualquer capa ou trazer a dela.
 const GUARANTEES: Record<Mode, string[]> = {
   template: [
     "Só os tamanhos, arames e opções que você cadastrou",
@@ -34,8 +34,8 @@ const GUARANTEES: Record<Mode, string[]> = {
     "Ela vê a agenda em 3D antes de enviar o pedido",
   ],
   diy: [
-    "Capa, miolo e envelope dela chegam junto com o pedido",
-    "Ela confirma que tem direito de usar as imagens",
+    "Qualquer capa da sua biblioteca ou a foto dela",
+    "Ela confirma que tem direito de usar a imagem",
     "Aviso de imagem em baixa resolução antes de enviar",
   ],
 };
@@ -62,13 +62,8 @@ const WIRES = [
 const SIZES = ["A5", "A4"];
 const INTERIORS = ["Semanal", "Diário"];
 const ENVELOPES = ["Sem", "Com"];
-// No faça você mesmo, miolo e envelope podem ser o arquivo dela (índice depois das opções).
-const HER_FILE = "Dela";
-const HER_FILES = [
-  { part: "Capa", file: "foto-do-passeio.jpg" },
-  { part: "Miolo", file: "miolo-mariana.pdf" },
-  { part: "Envelope", file: "envelope-canguru.png" },
-];
+// No faça você mesmo, a capa pode ser a foto dela (o único arquivo que ela envia).
+const HER_COVER_FILE = "foto-do-passeio.jpg";
 
 const STUDIO_RINGS = Array.from({ length: 10 }, (_, i) => `studio-ring-${i}`);
 
@@ -104,33 +99,30 @@ function ChoiceButton({
   );
 }
 
-/** Grupo de opções da vendedora; no faça você mesmo ganha a escolha "Dela" (arquivo próprio). */
+/** Grupo de opções da vendedora (nos dois caminhos, só o que ela cadastrou). */
 function OptionRow({
   label,
   options,
-  herFile,
   value,
   onChange,
 }: {
   label: string;
   options: string[];
-  herFile: boolean;
   value: number;
   onChange: (i: number) => void;
 }) {
-  const all = herFile ? [...options, HER_FILE] : options;
   return (
     <fieldset className="flex min-w-0 flex-wrap items-center gap-2">
       <legend className="sr-only">{label}</legend>
       <span aria-hidden="true" className="text-xs font-medium">
         {label}
       </span>
-      {all.map((o, i) => (
+      {options.map((o, i) => (
         <ChoiceButton
           key={o}
           selected={value === i}
           onClick={() => onChange(i)}
-          label={o === HER_FILE ? `${label}: arquivo dela` : `${label} ${o}`}
+          label={`${label} ${o}`}
           className="px-2 text-sm font-semibold"
         >
           {o}
@@ -164,17 +156,12 @@ export function CustomerStudio() {
   function pickMode(next: Mode) {
     setMode(next);
     // Na foto, texto branco sem tarja costuma ser a escolha; no modelo, volta ao padrão da vendedora.
-    // No faça você mesmo, miolo e envelope começam com o arquivo dela.
     if (next === "diy") {
       setColor(3);
       setPlate(false);
-      setInterior(INTERIORS.length);
-      setEnvelope(ENVELOPES.length);
     } else {
       setColor(0);
       setPlate(true);
-      setInterior(0);
-      setEnvelope(1);
     }
   }
 
@@ -220,8 +207,9 @@ export function CustomerStudio() {
             <strong className="font-semibold text-foreground">
               faça você mesmo
             </strong>
-            , ela tem liberdade para trazer as imagens e os arquivos dela. Nos
-            dois, você não desenha nada.
+            , ela escolhe qualquer capa da sua biblioteca ou sobe a foto dela
+            para a capa; o resto são sempre os seus materiais. Nos dois, você
+            não desenha nada.
           </p>
         </div>
 
@@ -342,7 +330,7 @@ export function CustomerStudio() {
             {mode === "diy" ? (
               <span className="studio-file">
                 <ImagePlus className="size-3.5" aria-hidden="true" />
-                {HER_FILES[0]?.file}
+                {HER_COVER_FILE}
               </span>
             ) : null}
           </div>
@@ -420,32 +408,7 @@ export function CustomerStudio() {
               </fieldset>
             </div>
 
-            {/* Faça você mesmo: os arquivos que ela trouxe. */}
-            {mode === "diy" ? (
-              <div className="rounded-2xl border-2 border-dashed border-primary/35 p-3">
-                <p className="mb-2 text-xs font-semibold text-muted-foreground">
-                  Arquivos dela
-                </p>
-                <ul className="flex flex-col gap-1.5 text-sm">
-                  {HER_FILES.map((f) => (
-                    <li key={f.part} className="flex items-center gap-2">
-                      <Upload
-                        className="size-4 shrink-0 text-primary"
-                        aria-hidden="true"
-                      />
-                      <span className="w-16 shrink-0 text-xs font-semibold">
-                        {f.part}
-                      </span>
-                      <span className="min-w-0 truncate text-muted-foreground">
-                        {f.file}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-
-            {/* Opções da vendedora: no modelo pronto, a cliente só escolhe entre elas. */}
+            {/* Opções da vendedora: nos dois caminhos, a cliente só escolhe entre elas. */}
             <div className="rounded-2xl bg-muted/70 p-3">
               <p className="mb-2 text-xs font-semibold text-muted-foreground">
                 Opções da Ana Papelaria
@@ -491,14 +454,12 @@ export function CustomerStudio() {
                 <OptionRow
                   label="Miolo"
                   options={INTERIORS}
-                  herFile={mode === "diy"}
                   value={interior}
                   onChange={setInterior}
                 />
                 <OptionRow
                   label="Envelope canguru"
                   options={ENVELOPES}
-                  herFile={mode === "diy"}
                   value={envelope}
                   onChange={setEnvelope}
                 />

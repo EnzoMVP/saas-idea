@@ -57,6 +57,13 @@
       "when": 1793718578301,
       "tag": "0007_arquivos_da_cliente",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793969810123,
+      "tag": "0008_remove_arquivos_da_cliente",
+      "breakpoints": true
     }
   ]
 }

@@ -33,9 +33,9 @@ O pagamento da cliente final **não passa** pela plataforma. A plataforma só ve
 | Caixa de texto      | `TextBox`           | Texto, fonte, cor, tamanho, posição, tarja                      |
 | Tarja               | `TextBox.plate`     | Fundo opcional atrás do texto                                   |
 | Contracapa          | `BackCover`         | Peça de trás: imagem, "igual à capa" ou cor sólida              |
-| Miolo               | `Interior`          | Páginas internas: opção da vendedora ou arquivo da cliente      |
-| Envelope canguru    | `PocketEnvelope`    | Bolso interno: opção da vendedora ou arquivo da cliente         |
-| Arquivo da cliente  | `CustomerFile`      | Capa, miolo ou envelope enviados pela cliente (Faça você mesmo) |
+| Miolo               | `Interior`          | Páginas internas: sempre uma opção da vendedora                 |
+| Envelope canguru    | `PocketEnvelope`    | Bolso interno: sempre uma opção da vendedora                    |
+| Imagem da cliente   | `CustomerUpload`    | Imagem de capa enviada pela cliente (só no Faça você mesmo)     |
 | Grupo de opções     | `OptionGroup`       | Arame, miolo, envelope canguru, calendário, contracapa...       |
 | Pedido              | `Order`             | Compra da cliente, com 1+ itens                                 |
 | Item                | `OrderItem`         | Uma configuração única de produto + quantidade                  |
@@ -155,11 +155,12 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
    envelope canguru, contracapa...), sempre entre o que a vendedora cadastrou. A capa é a da vendedora (o
    servidor confere que é a arte do modelo) e a cliente **não sobe arquivos próprios**. Painel e loja deixam
    clara a diferença para o "Faça você mesmo".
-4. **Faça você mesmo**: a cliente constrói o produto **do zero**. Pode usar os materiais da vendedora
-   (escolhe uma capa da biblioteca, sem layout pronto, e as opções) **e/ou subir os próprios arquivos**:
-   imagem da **capa** (substitui a capa da vendedora; ajusta zoom/enquadramento), **miolo** e **envelope
-   canguru** (substituem a opção da vendedora naquele grupo). Adiciona textos livremente na capa.
-   A diferença para o modelo pronto é essa liberdade de trazer as imagens e os arquivos dela.
+4. **Faça você mesmo**: a cliente constrói o produto **do zero**. Para a capa, escolhe entre
+   **todas as capas da biblioteca da vendedora** (sem layout pronto) ou **sobe a própria imagem de capa**
+   (substitui a capa da vendedora; ajusta zoom/enquadramento). Adiciona textos livremente na capa.
+   Todo o resto (arame, miolo, envelope canguru, contracapa...) são sempre os materiais da vendedora: a cliente
+   **não envia** miolo, envelope nem outro arquivo além da capa. A diferença para o modelo pronto é só essa
+   liberdade de escolher qualquer capa ou trazer a dela.
 5. Escolhe **tamanho** e **opções** (arame, contracapa, miolo, calendário, ...). Padrões da vendedora pré-selecionados.
    **Acessórios são opcionais**: nos grupos **envelope canguru**, **marca-página** e **elástico** a cliente pode
    escolher "sem" (chip "Sem envelope canguru" / "Sem marca-página" / "Sem elástico"), mesmo com o padrão da
@@ -191,16 +192,8 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 - Fontes exibidas escritas com o próprio texto da cliente.
 - Imagem da cliente na capa: JPG, PNG, HEIC (conversão automática), até 25 MB, **uma por capa, só como
   fundo**, aviso de DPI < 200, caixa obrigatória "tenho direito de usar esta imagem".
-- Arquivos da cliente fora da capa (só no Faça você mesmo): **miolo** em PDF (até 50 MB) e **envelope
-  canguru** em JPG, PNG, HEIC ou PDF (até 25 MB). **Não são editados nem gerados**: seguem anexados ao
-  pedido como enviados (a vendedora baixa o original), com aviso de DPI < 200 para imagens e a mesma
-  caixa "tenho direito de usar". A vendedora decide, por produto, se aceita miolo e envelope da cliente
-  (padrão: aceita); se não aceita, o grupo só oferece as opções dela.
-  Na loja, abaixo das opções do grupo miolo/envelope aparece "Tem o seu próprio miolo?" / "Tem a sua própria arte
-  de envelope?" com a caixa de direitos e o envio; o arquivo enviado fica escolhido no lugar das opções da vendedora
-  (o envelope em imagem aparece no 3D). No pedido a opção fica "Miolo da cliente: nome.pdf" / "Envelope da cliente:
-  nome.png" e o painel mostra **Baixar arquivo da cliente** (o original, como veio). O arquivo é apagado na entrega,
-  como a imagem da capa. A vendedora liga/desliga em Produto → Dados do produto → "Arquivos da cliente".
+- A imagem da capa é o **único arquivo** que a cliente envia: miolo, envelope canguru e demais opções são sempre
+  os materiais da vendedora.
 - Nenhuma proteção anti-print. Imagens servidas em versão otimizada para web (desempenho), originais
   só no servidor.
 
@@ -360,8 +353,6 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
   - Grupo **contracapa**: imagem / igual à capa / cor sólida.
   - Grupo **miolo**: item tem **categoria** (1 dia por página, 2 dias por página, semanal, mensal, sem datas) e
     pode ter a imagem "página aberta" do miolo para o 3D. A loja mostra a imagem e a categoria de cada miolo.
-    No Faça você mesmo, a cliente pode trocar pelo próprio arquivo (§4.3).
-  - No Faça você mesmo, o grupo **envelope canguru** também aceita o arquivo da cliente (§4.3).
   - Demais grupos (calendário, tipo de página...): só informativos, aparecem no detalhe do pedido no painel.
 - Padrões pré-selecionados por grupo.
 - Grupos **envelope canguru**, **marca-página** e **elástico** são sempre **opcionais** para a cliente: a loja
@@ -478,7 +469,7 @@ Tela de vendas: o que é um crédito, pacotes, destaque no de 100, calculadora d
 | O quê                       | Regra                                                                                                                                                             |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | PDF do pedido               | Gerado na aprovação; **apagado ao marcar "entregue"**; refeito sob demanda se a capa ainda existir                                                                |
-| Arquivos da cliente         | **Apagados ao marcar "entregue"** (aviso antes: não será possível reimprimir) e quando o pedido termina cancelado/recusado/expirado; rascunhos abandonados: 7 dias |
+| Imagem da cliente           | **Apagados ao marcar "entregue"** (aviso antes: não será possível reimprimir) e quando o pedido termina cancelado/recusado/expirado; rascunhos abandonados: 7 dias |
 | Registro do pedido          | Mantido (itens, opções, textos, total, datas, miniatura ~20 KB)                                                                                                   |
 | Capas e fontes da vendedora | Até ela apagar; nunca por falta de crédito                                                                                                                        |
 | Nome e WhatsApp da cliente  | Enquanto a conta da vendedora existir; a vendedora pode apagar; a cliente pode pedir exclusão (ver abaixo) |

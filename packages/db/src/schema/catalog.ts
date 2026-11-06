@@ -48,14 +48,6 @@ export const products = pgTable(
       .$type<TextBox[]>()
       .notNull()
       .default([]),
-    /** No "faça você mesmo", a cliente pode mandar o próprio miolo (PDF) no lugar das opções (§4.3). */
-    acceptsCustomerInterior: boolean("accepts_customer_interior")
-      .notNull()
-      .default(true),
-    /** No "faça você mesmo", a cliente pode mandar o próprio envelope canguru (§4.3). */
-    acceptsCustomerEnvelope: boolean("accepts_customer_envelope")
-      .notNull()
-      .default(true),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

@@ -19,8 +19,7 @@ import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { APP_URL } from "@/lib/brand";
 import { customerContactLink } from "@/lib/whatsapp";
 
-const { orders, orderItems, orderEvents, orderItemVersions, customerUploads } =
-  schema;
+const { orders, orderItems, orderEvents, orderItemVersions } = schema;
 
 export interface OrderListRow {
   id: string;
@@ -127,8 +126,6 @@ export interface OrderDetailItem {
   /** Download do PDF deste item (null se ainda não gerado/apagado). */
   pdfAvailable: boolean;
   usesCustomerImage: boolean;
-  /** Miolo/envelope enviados pela cliente: uploadIds ainda guardados (os outros já foram apagados). */
-  availableFileIds: string[];
 }
 
 export interface OrderDetail {
@@ -198,24 +195,6 @@ export async function getOrderDetail(
           )
           .groupBy(orderItemVersions.orderItemId)
       : [];
-    // Arquivos da cliente (miolo/envelope) ainda guardados: apagados na entrega (§7).
-    const fileIds = items.flatMap((i) =>
-      i.options.flatMap((op) =>
-        op.customerFile ? [op.customerFile.uploadId] : [],
-      ),
-    );
-    const storedFiles = fileIds.length
-      ? await tx
-          .select({ id: customerUploads.id })
-          .from(customerUploads)
-          .where(
-            and(
-              inArray(customerUploads.id, fileIds),
-              eq(customerUploads.orderId, o.id),
-            ),
-          )
-      : [];
-    const stored = new Set(storedFiles.map((f) => f.id));
     const events = await tx
       .select()
       .from(orderEvents)
@@ -288,11 +267,6 @@ export async function getOrderDetail(
               keys.orderItemPdf(storeId, o.id, i.id, i.version),
             )),
           usesCustomerImage: i.design.background.kind === "upload",
-          availableFileIds: i.options.flatMap((op) =>
-            op.customerFile && stored.has(op.customerFile.uploadId)
-              ? [op.customerFile.uploadId]
-              : [],
-          ),
         })),
       ),
       timeline: events.map((e) => {
@@ -336,39 +310,5 @@ export async function getPdfKey(
     const key = keys.orderItemPdf(storeId, orderId, i.id, i.version);
     if (!(await objectExists(key))) return null;
     return { key, fileName: `pedido-${o.number}-item-${i.position + 1}.pdf` };
-  });
-}
-
-/**
- * Original do miolo/envelope que a cliente enviou, para a vendedora baixar como veio. Só arquivos
- * escolhidos num item deste pedido e ainda guardados. Null se não existe (ou já foi apagado).
- */
-export async function getCustomerFileKey(
-  storeId: string,
-  orderId: string,
-  uploadId: string,
-): Promise<{ key: string; fileName: string } | null> {
-  return withStore(storeId, async (tx) => {
-    const items = await tx
-      .select({ options: orderItems.options })
-      .from(orderItems)
-      .where(
-        and(eq(orderItems.orderId, orderId), eq(orderItems.storeId, storeId)),
-      );
-    const chosen = items
-      .flatMap((i) => i.options)
-      .find((op) => op.customerFile?.uploadId === uploadId);
-    if (!chosen?.customerFile) return null;
-    const [up] = await tx
-      .select({ key: customerUploads.originalKey })
-      .from(customerUploads)
-      .where(
-        and(
-          eq(customerUploads.id, uploadId),
-          eq(customerUploads.orderId, orderId),
-        ),
-      );
-    if (!up) return null;
-    return { key: up.key, fileName: chosen.customerFile.fileName };
   });
 }

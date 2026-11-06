@@ -5,7 +5,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import type { ImageRef } from "@/components/editor/contract";
 import type { SubmitOrderResult } from "@/lib/orders/contract";
 import { emptyCart, parseCart } from "./cart";
-import type { CartState, CustomerFileView } from "./types";
+import type { CartState } from "./types";
 
 const cartKey = (storeId: string) => `capaki:cart:v1:${storeId}`;
 const CHANGE_EVENT = "capaki:cart-change";
@@ -96,8 +96,6 @@ export interface Draft {
   quantity: number;
   /** Imagens enviadas pela cliente (as artes da loja vêm sempre do servidor). */
   images: Record<string, ImageRef>;
-  /** Miolo/envelope enviados pela cliente. */
-  files?: Record<string, CustomerFileView>;
 }
 
 export const draftKey = (

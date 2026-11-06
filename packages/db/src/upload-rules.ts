@@ -29,48 +29,6 @@ export const CUSTOMER_CONTENT_TYPES = [
 ] as const;
 export type CustomerContentType = (typeof CUSTOMER_CONTENT_TYPES)[number];
 
-/** Miolo da cliente ("faça você mesmo"): PDF até 50 MB. §4.3 */
-export const MAX_CUSTOMER_INTERIOR_BYTES = 50 * MB;
-
-/** O que a cliente pode enviar em cada lugar (capa, miolo, envelope canguru). §4.3 */
-export const CUSTOMER_FILE_RULES = {
-  cover: { types: CUSTOMER_CONTENT_TYPES, maxBytes: MAX_CUSTOMER_BYTES },
-  interior: {
-    types: ["application/pdf"],
-    maxBytes: MAX_CUSTOMER_INTERIOR_BYTES,
-  },
-  envelope: {
-    types: [...CUSTOMER_CONTENT_TYPES, "application/pdf"],
-    maxBytes: MAX_CUSTOMER_BYTES,
-  },
-} as const satisfies Record<
-  string,
-  { types: readonly string[]; maxBytes: number }
->;
-export type CustomerFileTarget = keyof typeof CUSTOMER_FILE_RULES;
-
-/**
- * Tipo aceito para o arquivo da cliente naquele lugar: o informado pelo navegador ou, se vier vazio
- * (HEIC no Windows, PDF em alguns celulares), o deduzido pelo nome. Null se o formato não é aceito.
- */
-export function customerContentType(
-  target: CustomerFileTarget,
-  fileName: string,
-  declared: string,
-): string | null {
-  const allowed: readonly string[] = CUSTOMER_FILE_RULES[target].types;
-  const byName = contentTypeFromName(fileName);
-  const type =
-    declared === "image/heif" ? "image/heic" : declared || byName || "";
-  if (allowed.includes(type)) return type;
-  // Navegador mandou um tipo genérico (application/octet-stream), mas o nome é de um formato aceito.
-  if (byName && allowed.includes(byName)) return byName;
-  return null;
-}
-
-export const isPdfType = (type: string | null | undefined) =>
-  type === "application/pdf";
-
 const EXT_TYPES: Record<string, ArtContentType | "image/heic"> = {
   png: "image/png",
   jpg: "image/jpeg",

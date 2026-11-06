@@ -139,8 +139,6 @@ export function OptionGroupPicker({
   themeIds,
   imageUrl,
   frontUrl,
-  customerFile,
-  customerFileLabel,
 }: {
   group: OptionGroupView;
   value: string | undefined;
@@ -151,10 +149,6 @@ export function OptionGroupPicker({
   imageUrl?: (id: string) => string | undefined;
   /** Imagem da capa atual (miniatura de "Igual à capa"). */
   frontUrl?: string;
-  /** "Faça você mesmo": envio do próprio miolo/envelope, abaixo das opções. */
-  customerFile?: React.ReactNode;
-  /** Rótulo quando o grupo usa o arquivo da cliente (ex.: "Seu arquivo"). */
-  customerFileLabel?: string;
 }) {
   const selected = group.options.find((o) => o.id === value);
   // Envelope, marca-página e elástico: a cliente pode tirar (§4.2).
@@ -172,7 +166,7 @@ export function OptionGroupPicker({
   return (
     <Section
       title={group.name}
-      aside={selected?.name ?? (noneActive ? noneLabel : customerFileLabel)}
+      aside={selected?.name ?? (noneActive ? noneLabel : undefined)}
     >
       <fieldset
         aria-label={group.name}
@@ -307,7 +301,6 @@ export function OptionGroupPicker({
           />
         ) : null}
       </fieldset>
-      {customerFile}
     </Section>
   );
 }

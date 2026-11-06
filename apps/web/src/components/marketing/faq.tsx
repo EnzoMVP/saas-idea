@@ -41,7 +41,7 @@ export function faqItems(brand: string): FaqItem[] {
     },
     {
       q: "Qual a diferença entre modelo pronto e faça você mesmo?",
-      a: "No modelo pronto, a cliente parte de um modelo seu e personaliza em cima: nome, fontes, cor do arame, miolo, envelope canguru, sempre entre as opções que você cadastrou. No faça você mesmo, ela monta do zero com os seus materiais ou sobe os próprios arquivos de capa, miolo e envelope canguru. Você decide, por produto, se aceita miolo e envelope dela.",
+      a: "No modelo pronto, a cliente parte de um modelo seu e personaliza em cima: nome, fontes, cor do arame, miolo, envelope canguru, sempre entre as opções que você cadastrou. No faça você mesmo, ela monta do zero: escolhe qualquer capa da sua biblioteca ou sobe a própria foto para a capa. Miolo, envelope canguru e as demais opções são sempre os seus materiais.",
     },
     {
       q: "Meus modelos ficam visíveis para outras vendedoras?",

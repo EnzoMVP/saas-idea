@@ -1,15 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   baseName,
-  CUSTOMER_FILE_RULES,
   classifyZipEntry,
   contentTypeFromName,
-  customerContentType,
   extForContentType,
   formatBytes,
   MAX_ART_BYTES,
-  MAX_CUSTOMER_BYTES,
-  MAX_CUSTOMER_INTERIOR_BYTES,
 } from "./upload-rules";
 
 describe("classifyZipEntry", () => {
@@ -70,43 +66,5 @@ describe("tipos e nomes", () => {
     expect(formatBytes(500)).toBe("500 B");
     expect(formatBytes(2048)).toBe("2 KB");
     expect(formatBytes(12.44 * 1024 * 1024)).toBe("12,4 MB");
-  });
-});
-
-describe("arquivos da cliente (capa, miolo, envelope)", () => {
-  it("miolo só em PDF até 50 MB", () => {
-    expect(
-      customerContentType("interior", "miolo.pdf", "application/pdf"),
-    ).toBe("application/pdf");
-    expect(customerContentType("interior", "miolo.pdf", "")).toBe(
-      "application/pdf",
-    );
-    expect(
-      customerContentType("interior", "foto.jpg", "image/jpeg"),
-    ).toBeNull();
-    expect(CUSTOMER_FILE_RULES.interior.maxBytes).toBe(
-      MAX_CUSTOMER_INTERIOR_BYTES,
-    );
-    expect(MAX_CUSTOMER_INTERIOR_BYTES).toBe(50 * 1024 * 1024);
-  });
-  it("envelope em imagem ou PDF até 25 MB", () => {
-    expect(customerContentType("envelope", "e.png", "image/png")).toBe(
-      "image/png",
-    );
-    expect(customerContentType("envelope", "e.heic", "")).toBe("image/heic");
-    expect(
-      customerContentType("envelope", "e.pdf", "application/octet-stream"),
-    ).toBe("application/pdf");
-    expect(customerContentType("envelope", "e.webp", "image/webp")).toBeNull();
-    expect(CUSTOMER_FILE_RULES.envelope.maxBytes).toBe(MAX_CUSTOMER_BYTES);
-  });
-  it("capa continua só imagem (sem PDF)", () => {
-    expect(customerContentType("cover", "c.pdf", "application/pdf")).toBeNull();
-    expect(customerContentType("cover", "c.jpg", "image/jpeg")).toBe(
-      "image/jpeg",
-    );
-    expect(customerContentType("cover", "c.heif", "image/heif")).toBe(
-      "image/heic",
-    );
   });
 });

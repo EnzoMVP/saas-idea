@@ -12,9 +12,6 @@ export interface EditorProduct {
   description: string | null;
   active: boolean;
   photoUrl: string | null;
-  /** "Faça você mesmo": aceita o miolo / o envelope da própria cliente (§4.3). */
-  acceptsCustomerInterior: boolean;
-  acceptsCustomerEnvelope: boolean;
 }
 
 export interface EditorSize {

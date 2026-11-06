@@ -445,8 +445,6 @@ export async function getCustomizeData(
       id: data.product.id,
       name: data.product.name,
       kind: data.product.kind,
-      acceptsCustomerInterior: data.product.acceptsCustomerInterior,
-      acceptsCustomerEnvelope: data.product.acceptsCustomerEnvelope,
     },
     sizes: data.sizes.map(toSizeView),
     layoutSizeId: layoutSize?.id ?? "",
