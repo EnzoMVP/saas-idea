@@ -37,12 +37,13 @@ export default function LandingPage() {
       <Suspense>
         <CustomerStudio />
       </Suspense>
-      <Suspense>
-        <StoreTutorial />
-      </Suspense>
       <Benefits />
       <Suspense>
         <Pricing />
+      </Suspense>
+      {/* Logo depois dos pacotes e da calculadora: como a loja funciona, depois da compra. */}
+      <Suspense>
+        <StoreTutorial />
       </Suspense>
       <Faq items={faq} />
       <FinalCta />

@@ -7,8 +7,8 @@ const COLUMNS = [
   {
     title: "Produto",
     links: [
-      { href: "/#como-funciona", label: "Como funciona" },
       { href: "/#precos", label: "Preços" },
+      { href: "/#como-funciona", label: "Como funciona" },
       { href: "/#duvidas", label: "Dúvidas frequentes" },
     ],
   },

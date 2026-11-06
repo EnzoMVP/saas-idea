@@ -501,8 +501,9 @@ prontos no lançamento (licenças de capas e fontes são responsabilidade da ven
 Em `dominio.com.br/`. Objetivo único: fazer a vendedora começar e comprar créditos.
 O texto fala da **dor da vendedora** (montar pedido no WhatsApp, refazer capa, nome errado, tempo perdido), não do
 trabalho da cliente: "a cliente monta o pedido" passa a impressão de esforço e afasta a cliente final.
-Seções: o que é; **a dor que resolvemos** (logo abaixo do hero); como funciona; demo (3D); **pacotes e preços com a
-calculadora** (mesma seção); dúvidas frequentes; chamada para começar. A chamada "Criar loja" fica sempre visível
+Seções: o que é; **a dor que resolvemos** (logo abaixo do hero); demo (3D); **pacotes e preços com a calculadora**
+(mesma seção, com um botão "Veja como a loja funciona"); como funciona (passo a passo da loja, logo abaixo da
+calculadora); dúvidas frequentes; chamada para começar. A chamada "Criar loja" fica sempre visível
 (cabeçalho fixo) e leva aos pacotes. O pacote em destaque leva o selo "Melhor escolha".
 
 **Calculadora**: "Quantos produtos personalizados você faz por mês?" (10–500) + "Quanto tempo você leva hoje

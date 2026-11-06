@@ -3,7 +3,7 @@ import {
   packDiscountPercent,
   packUnitPriceDisplayCents,
 } from "@capaki/domain";
-import { ArrowRight, Check, Star } from "lucide-react";
+import { ArrowDown, ArrowRight, Check, Star } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { formatBRLShort, formatNumber } from "./money";
@@ -44,6 +44,15 @@ export function Pricing() {
             </>
           }
         />
+        <div className="mt-5 flex justify-center">
+          <a
+            href="#como-funciona"
+            className={cn(ctaClass("sm", "outline"), "h-10")}
+          >
+            Veja como a loja funciona
+            <ArrowDown className="size-4" aria-hidden="true" />
+          </a>
+        </div>
 
         <ul className="mx-auto mt-14 grid max-w-5xl gap-5 lg:grid-cols-3 lg:items-center lg:gap-0">
           {packs.map((pack, index) => {

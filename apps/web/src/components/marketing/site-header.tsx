@@ -8,8 +8,8 @@ import { CREATE_STORE_HREF, LOGIN_HREF } from "./site";
 
 const NAV = [
   { href: "/#sem-retrabalho", label: "Sem retrabalho" },
-  { href: "/#como-funciona", label: "Como funciona" },
   { href: "/#precos", label: "Preços" },
+  { href: "/#como-funciona", label: "Como funciona" },
   { href: "/#duvidas", label: "Dúvidas" },
 ];
 
