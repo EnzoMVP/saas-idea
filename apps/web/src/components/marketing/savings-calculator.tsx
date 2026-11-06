@@ -121,7 +121,8 @@ export function SavingsCalculator() {
               onValueChange={(v) =>
                 setProducts(Array.isArray(v) ? (v[0] ?? MIN_PRODUCTS) : v)
               }
-              aria-label="Produtos personalizados por mês"
+              // O nome do polegar repete o rótulo visível (comando de voz acha pelo que se lê).
+              aria-label="Quantos produtos personalizados você faz por mês?"
               className="py-3 [&_[data-slot=slider-thumb]]:size-6 [&_[data-slot=slider-thumb]]:border-2 [&_[data-slot=slider-thumb]]:border-primary [&_[data-slot=slider-thumb]]:shadow-md [&_[data-slot=slider-track]]:h-2"
             />
             <div className="flex justify-between text-xs text-muted-foreground">
@@ -206,7 +207,9 @@ export function SavingsCalculator() {
               >
                 {result.recommendedPack.name}:{" "}
                 {formatNumber(result.recommendedPack.credits, 0)} créditos por{" "}
-                {formatBRLShort(result.recommendedPack.priceCents)}
+                <span className="whitespace-nowrap">
+                  {formatBRLShort(result.recommendedPack.priceCents)}
+                </span>
               </dd>
               <dd className="mt-1 text-xs text-muted-foreground">
                 {packDurationLabel(result.packMonths, products)}
@@ -215,7 +218,7 @@ export function SavingsCalculator() {
             <div className="py-4">
               <dt className="text-muted-foreground">Custo no mês</dt>
               <dd
-                className="mt-1 text-lg font-semibold tabular-nums"
+                className="mt-1 text-lg font-semibold whitespace-nowrap tabular-nums"
                 data-testid="monthly-cost"
               >
                 {formatBRL(result.monthlyCostCents)}
@@ -224,7 +227,7 @@ export function SavingsCalculator() {
             <div className="py-4">
               <dt className="text-muted-foreground">Por hora economizada</dt>
               <dd
-                className="mt-1 text-lg font-semibold tabular-nums text-primary"
+                className="mt-1 text-lg font-semibold whitespace-nowrap tabular-nums text-[var(--rose-deep)]"
                 data-testid="cost-per-hour"
               >
                 {formatBRL(result.costPerHourCents)}

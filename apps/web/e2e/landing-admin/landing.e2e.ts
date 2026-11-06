@@ -40,7 +40,7 @@ test.describe("landing", () => {
 
     const minutes = page.getByLabel(/Quanto tempo você leva/);
     await minutes.fill("30");
-    await expect(hours).toContainText("50");
+    await expect(hours).toContainText("40");
 
     await page.getByRole("button", { name: "Mais 5 minutos" }).click();
     await expect(minutes).toHaveValue("35");

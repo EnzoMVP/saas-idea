@@ -107,7 +107,7 @@ export function Pricing() {
                           : "bg-[var(--sage)]/40 text-[var(--sage-deep)]",
                       )}
                     >
-                      <span className="text-[0.65rem] font-semibold tracking-wider uppercase">
+                      <span className="text-[0.6875rem] font-semibold tracking-wider uppercase">
                         Economize
                       </span>
                       <span className="font-display text-4xl font-semibold tabular-nums">
@@ -153,7 +153,7 @@ export function Pricing() {
                     Pacote de {formatNumber(pack.credits, 0)} créditos por{" "}
                     <strong
                       className={cn(
-                        "font-semibold tabular-nums",
+                        "font-semibold whitespace-nowrap tabular-nums",
                         highlighted ? "text-[var(--paper)]" : "text-foreground",
                       )}
                     >
@@ -164,6 +164,8 @@ export function Pricing() {
 
                 <Link
                   href={choosePackHref(pack.key)}
+                  // Três links para a mesma tela: carrega só a escolhida, ao tocar.
+                  prefetch={false}
                   className={cn(
                     ctaClass(
                       highlighted ? "lg" : "md",

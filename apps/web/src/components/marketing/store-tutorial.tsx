@@ -52,7 +52,7 @@ const STEPS: TutorialStep[] = [
   },
   {
     title: "Monte os modelos prontos",
-    text: "Junte as peças que você cadastrou: uma capa, um tamanho, o arame, o marcador. Marque onde vai o nome e o modelo vai para a vitrine.",
+    text: "Junte as peças que você cadastrou: uma capa, um tamanho, o arame, o marcador. Marque onde vai o nome e o modelo entra na sua loja.",
     bullets: [
       "Combine só materiais que você já tem",
       "Textos no lugar, como “Seu nome” e “2027”",
@@ -115,17 +115,58 @@ function clamp01(n: number) {
 export function StoreTutorial() {
   const sectionRef = useRef<HTMLElement>(null);
   const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
-  // Começa animado (o caso comum) para não pular de layout ao hidratar; sem movimento, vira lista.
-  const [animated, setAnimated] = useState(true);
+  // Começa animado (o caso comum) para não pular de layout ao hidratar. Vira lista sem movimento
+  // ou quando alguma folha não cabe na tela (celular pequeno, celular deitado).
+  const [motionOk, setMotionOk] = useState(true);
+  const [fits, setFits] = useState(true);
+  const animated = motionOk && fits;
   const [current, setCurrent] = useState(0);
+  // Tamanho da janela em que a folha não coube: só tenta de novo se a janela mudar.
+  const failedAt = useRef<{ w: number; h: number } | null>(null);
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setAnimated(!reduce.matches);
+    const sync = () => setMotionOk(!reduce.matches);
     sync();
     reduce.addEventListener("change", sync);
     return () => reduce.removeEventListener("change", sync);
   }, []);
+
+  // Cabe? Mede cada folha no modo caderno; se o texto passar da folha, usa a lista.
+  useEffect(() => {
+    if (!motionOk) return;
+    if (!fits) {
+      const retry = () => {
+        const f = failedAt.current;
+        if (!f || window.innerWidth !== f.w || window.innerHeight > f.h + 40) {
+          failedAt.current = null;
+          setFits(true);
+        }
+      };
+      window.addEventListener("resize", retry);
+      return () => window.removeEventListener("resize", retry);
+    }
+    let alive = true;
+    const check = () => {
+      if (!alive) return;
+      const overflows = pageRefs.current.some((page) => {
+        const face = page?.querySelector<HTMLElement>(".notebook-face");
+        return face ? face.scrollHeight > face.clientHeight + 1 : false;
+      });
+      if (overflows) {
+        failedAt.current = { w: window.innerWidth, h: window.innerHeight };
+        setFits(false);
+      }
+    };
+    check();
+    // A fonte do título chega depois e pode mudar a altura do texto.
+    document.fonts?.ready.then(check);
+    window.addEventListener("resize", check);
+    return () => {
+      alive = false;
+      window.removeEventListener("resize", check);
+    };
+  }, [motionOk, fits]);
 
   useEffect(() => {
     if (!animated) return;
@@ -156,6 +197,13 @@ export function StoreTutorial() {
       });
     };
 
+    // Camada de GPU só enquanto a folha vira; parada, a folha volta a ser comum.
+    const setWillChange = (on: boolean) => {
+      for (const page of pageRefs.current) {
+        if (page) page.style.willChange = on ? "transform" : "";
+      }
+    };
+
     const tick = (now: number) => {
       frame = 0;
       if (!tween) return;
@@ -163,16 +211,28 @@ export function StoreTutorial() {
       shown = tween.from + (target - tween.from) * easeInOutCubic(t);
       paint(shown);
       if (t < 1) frame = requestAnimationFrame(tick);
-      else tween = null;
+      else {
+        tween = null;
+        setWillChange(false);
+      }
     };
 
-    const targetFromScroll = () => {
+    // Posição e altura da seção ficam guardadas: a rolagem só lê scrollY, sem forçar layout a
+    // cada evento. Medidas de novo quando a página muda de tamanho (resize, seção acima abre).
+    let sectionTop = 0;
+    let scrollable = 0;
+    const measure = () => {
       const section = sectionRef.current;
-      if (!section) return 0;
-      const scrollable = section.offsetHeight - window.innerHeight;
+      if (!section) return;
+      sectionTop = section.getBoundingClientRect().top + window.scrollY;
+      scrollable = section.offsetHeight - window.innerHeight;
+    };
+    measure();
+
+    const targetFromScroll = () => {
       if (scrollable <= 0) return 0;
       const perFlip = scrollable / FLIPS;
-      const scrolled = -section.getBoundingClientRect().top;
+      const scrolled = window.scrollY - sectionTop;
       const page = Math.floor(scrolled / perFlip + 1 - FLIP_THRESHOLD);
       return Math.min(FLIPS, Math.max(0, page));
     };
@@ -189,6 +249,7 @@ export function StoreTutorial() {
         start: performance.now(),
         duration: FLIP_MS * Math.min(2, Math.max(0.5, Math.sqrt(distance))),
       };
+      setWillChange(true);
       if (!frame) frame = requestAnimationFrame(tick);
     };
 
@@ -198,11 +259,22 @@ export function StoreTutorial() {
     setCurrent(target);
     paint(shown);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    const onResize = () => {
+      measure();
+      onScroll();
+    };
+    const resizes = new ResizeObserver(onResize);
+    resizes.observe(document.body);
+    window.addEventListener("resize", onResize);
     return () => {
       cancelAnimationFrame(frame);
+      setWillChange(false);
+      for (const page of pageRefs.current) {
+        page?.style.removeProperty("visibility");
+      }
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      resizes.disconnect();
+      window.removeEventListener("resize", onResize);
     };
   }, [animated]);
 
@@ -234,7 +306,7 @@ export function StoreTutorial() {
     >
       <div
         className={cn(
-          "mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-14",
+          "mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-14",
           animated
             ? "sticky top-16 h-[calc(100svh-4rem)] grid-rows-[auto_1fr] content-center py-4 lg:grid-rows-1 lg:py-10"
             : "py-16 sm:py-24",
@@ -254,82 +326,84 @@ export function StoreTutorial() {
             acompanha os pedidos.
           </p>
           {animated ? (
-            <a
-              href="#beneficios"
-              className="-my-2 inline-flex min-h-11 w-fit items-center text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:underline lg:order-last"
-            >
-              Pular o passo a passo
-            </a>
-          ) : null}
-          {animated ? (
-            <ol className="flex gap-1.5 lg:flex-col lg:gap-1">
-              {STEPS.map((step, i) => {
-                const page = i + 1;
-                const state =
-                  current === page ? "now" : current > page ? "done" : "next";
-                return (
-                  <li key={step.title} className="flex-1 lg:flex-none">
-                    <button
-                      type="button"
-                      onClick={() => goTo(page)}
-                      aria-current={state === "now" ? "step" : undefined}
-                      aria-label={`Passo ${page}: ${step.title}`}
-                      className={cn(
-                        "group flex h-11 w-full items-center gap-3 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-primary lg:h-auto lg:px-3 lg:py-2",
-                        state === "now" && "lg:bg-card lg:shadow-sm",
-                      )}
-                    >
-                      {/* Celular: barra de progresso segmentada. */}
-                      <span
+            // Celular: "Pular" na mesma linha da barra de progresso (vem antes no Tab).
+            <div className="flex items-center gap-4 lg:contents">
+              <a
+                href="#beneficios"
+                className="order-last inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:underline lg:-my-2 lg:w-fit"
+              >
+                Pular
+                <span className="sr-only sm:not-sr-only"> o passo a passo</span>
+              </a>
+              <ol className="flex min-w-0 flex-1 gap-1.5 lg:flex-none lg:flex-col lg:gap-1">
+                {STEPS.map((step, i) => {
+                  const page = i + 1;
+                  const state =
+                    current === page ? "now" : current > page ? "done" : "next";
+                  return (
+                    <li key={step.title} className="flex-1 lg:flex-none">
+                      <button
+                        type="button"
+                        onClick={() => goTo(page)}
+                        aria-current={state === "now" ? "step" : undefined}
+                        aria-label={`Passo ${page}: ${step.title}`}
                         className={cn(
-                          "h-1.5 w-full rounded-full transition-colors lg:hidden",
-                          state === "next" ? "bg-border" : "bg-primary",
-                        )}
-                      />
-                      <span
-                        className={cn(
-                          "hidden size-8 shrink-0 place-items-center rounded-full border text-sm font-semibold transition-colors lg:grid",
-                          state === "now" &&
-                            "border-primary bg-primary text-primary-foreground",
-                          state === "done" &&
-                            "border-[var(--sage-deep)]/30 bg-[var(--sage)]/30 text-[var(--sage-deep)]",
-                          state === "next" &&
-                            "border-border text-muted-foreground",
+                          "group flex h-11 w-full items-center gap-3 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-primary lg:h-auto lg:px-3 lg:py-2",
+                          state === "now" && "lg:bg-card lg:shadow-sm",
                         )}
                       >
-                        {state === "done" ? (
-                          <Check className="size-4" aria-hidden="true" />
-                        ) : (
-                          page
-                        )}
-                      </span>
-                      <span
-                        className={cn(
-                          "hidden text-left font-medium transition-colors lg:block",
-                          state === "next"
-                            ? "text-muted-foreground"
-                            : "text-foreground",
-                        )}
-                      >
-                        {/* Passo já lido: o marca-texto passa por cima do título. */}
+                        {/* Celular: barra de progresso segmentada. */}
                         <span
-                          className="step-marker"
-                          data-done={state === "done" || undefined}
+                          className={cn(
+                            "h-1.5 w-full rounded-full transition-colors lg:hidden",
+                            state === "next" ? "bg-border" : "bg-primary",
+                          )}
+                        />
+                        <span
+                          className={cn(
+                            "hidden size-8 shrink-0 place-items-center rounded-full border text-sm font-semibold transition-colors lg:grid",
+                            state === "now" &&
+                              "border-primary bg-primary text-primary-foreground",
+                            state === "done" &&
+                              "border-[var(--sage-deep)]/30 bg-[var(--sage)]/30 text-[var(--sage-deep)]",
+                            state === "next" &&
+                              "border-border text-muted-foreground",
+                          )}
                         >
-                          {step.title}
+                          {state === "done" ? (
+                            <Check className="size-4" aria-hidden="true" />
+                          ) : (
+                            page
+                          )}
                         </span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
+                        <span
+                          className={cn(
+                            "hidden text-left font-medium transition-colors lg:block",
+                            state === "next"
+                              ? "text-muted-foreground"
+                              : "text-foreground",
+                          )}
+                        >
+                          {/* Passo já lido: o marca-texto passa por cima do título. */}
+                          <span
+                            className="step-marker"
+                            data-done={state === "done" || undefined}
+                          >
+                            {step.title}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
           ) : null}
         </div>
 
         <div
           className={cn(
-            "notebook relative mx-auto w-full max-w-[26rem]",
+            "notebook relative mx-auto w-full max-w-[26rem] min-w-0",
             animated
               ? "h-full max-h-[34rem] min-h-0 lg:h-[34rem]"
               : "flex flex-col gap-6",

@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ImagePlus, LayoutTemplate, Upload } from "lucide-react";
-import { useId, useState } from "react";
+import { type KeyboardEvent, useId, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 type Mode = "template" | "diy";
@@ -120,7 +120,7 @@ function OptionRow({
 }) {
   const all = herFile ? [...options, HER_FILE] : options;
   return (
-    <fieldset className="flex items-center gap-2">
+    <fieldset className="flex min-w-0 flex-wrap items-center gap-2">
       <legend className="sr-only">{label}</legend>
       <span aria-hidden="true" className="text-xs font-medium">
         {label}
@@ -155,6 +155,7 @@ export function CustomerStudio() {
   const [size, setSize] = useState(0);
   const [interior, setInterior] = useState(0);
   const [envelope, setEnvelope] = useState(1);
+  const modeRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const shown = name.trim() || "Seu nome";
   const fontClass = FONTS[font]?.className;
@@ -177,13 +178,30 @@ export function CustomerStudio() {
     }
   }
 
+  // Grupo de rádio: um só ponto de Tab; as setas trocam e selecionam (padrão ARIA).
+  function onModeKey(e: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const step =
+      e.key === "ArrowDown" || e.key === "ArrowRight"
+        ? 1
+        : e.key === "ArrowUp" || e.key === "ArrowLeft"
+          ? -1
+          : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = (index + step + MODES.length) % MODES.length;
+    const target = MODES[next];
+    if (!target) return;
+    pickMode(target.key);
+    modeRefs.current[next]?.focus();
+  }
+
   return (
     <section
       id="para-a-cliente"
       aria-labelledby="para-a-cliente-title"
       className="scroll-mt-16 border-y border-border/70 bg-[var(--paper)] py-16 sm:py-24"
     >
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:grid-rows-[1fr_auto_auto_auto_1fr] lg:gap-x-16">
+      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:grid-rows-[1fr_auto_auto_auto_1fr] lg:gap-x-16">
         <div className="flex flex-col gap-6 lg:col-start-2 lg:row-start-2">
           <h2
             id="para-a-cliente-title"
@@ -212,16 +230,21 @@ export function CustomerStudio() {
           aria-label="Como a cliente começa"
           className="flex flex-col gap-2 lg:col-start-2 lg:row-start-3"
         >
-          {MODES.map((m) => {
+          {MODES.map((m, index) => {
             const selected = mode === m.key;
             return (
               // biome-ignore lint/a11y/useSemanticElements: cartões grandes com descrição, não rádios nativos
               <button
                 key={m.key}
+                ref={(el) => {
+                  modeRefs.current[index] = el;
+                }}
                 type="button"
                 role="radio"
                 aria-checked={selected}
+                tabIndex={selected ? 0 : -1}
                 onClick={() => pickMode(m.key)}
+                onKeyDown={(e) => onModeKey(e, index)}
                 className={cn(
                   "flex items-start gap-4 rounded-2xl border-2 p-4 text-left transition-[border-color,background-color] outline-none focus-visible:ring-3 focus-visible:ring-primary",
                   selected
@@ -248,7 +271,7 @@ export function CustomerStudio() {
         </div>
 
         {/* Demonstração: a visitante monta o produto como a cliente faria. */}
-        <div className="studio rounded-[1.75rem] border border-border bg-card p-4 shadow-[0_30px_60px_-40px_oklch(0.3_0.06_15/0.5)] sm:p-6 lg:col-start-1 lg:row-span-5 lg:row-start-1 lg:self-center">
+        <div className="studio min-w-0 rounded-[1.75rem] border border-border bg-card p-4 shadow-[0_30px_60px_-40px_oklch(0.3_0.06_15/0.5)] sm:p-6 lg:col-start-1 lg:row-span-5 lg:row-start-1 lg:self-center">
           <div className="mb-4 flex items-center justify-between gap-3 text-xs">
             <span className="font-semibold">Ana Papelaria · Agenda 2027</span>
             <span className="rounded-full bg-[var(--butter)]/70 px-2.5 py-1 font-semibold">
@@ -324,7 +347,7 @@ export function CustomerStudio() {
             ) : null}
           </div>
 
-          <div className="mt-5 grid gap-4">
+          <div className="mt-5 grid min-w-0 gap-4">
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-muted-foreground">
                 Nome na capa
@@ -333,11 +356,11 @@ export function CustomerStudio() {
                 value={name}
                 maxLength={16}
                 onChange={(e) => setName(e.target.value)}
-                className="h-11 rounded-xl border-2 border-[color-mix(in_oklch,var(--muted-foreground),var(--card)_20%)] bg-background px-3 font-medium outline-none focus-visible:border-primary"
+                className="h-11 rounded-xl border-2 border-[color-mix(in_oklch,var(--muted-foreground),var(--card)_20%)] bg-background px-3 text-base font-medium outline-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/30"
               />
             </label>
 
-            <fieldset className="flex flex-col gap-1.5">
+            <fieldset className="flex min-w-0 flex-col gap-1.5">
               <legend className="mb-1.5 text-xs font-semibold text-muted-foreground">
                 Fonte
               </legend>
@@ -347,7 +370,7 @@ export function CustomerStudio() {
                     key={f.key}
                     selected={font === i}
                     onClick={() => setFont(i)}
-                    label={`Fonte ${i + 1}`}
+                    label={`Fonte ${i + 1}: ${shown}`}
                     className="overflow-hidden px-2"
                   >
                     <span
@@ -360,12 +383,12 @@ export function CustomerStudio() {
               </div>
             </fieldset>
 
-            <div className="grid grid-cols-[1fr_auto] gap-4">
-              <fieldset className="flex flex-col">
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+              <fieldset className="flex min-w-0 flex-col">
                 <legend className="mb-1.5 text-xs font-semibold text-muted-foreground">
                   Cor do texto
                 </legend>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {COLORS.map((c, i) => (
                     <ChoiceButton
                       key={c.name}
@@ -382,14 +405,14 @@ export function CustomerStudio() {
                   ))}
                 </div>
               </fieldset>
-              <fieldset className="flex flex-col">
+              <fieldset className="flex min-w-0 flex-col">
                 <legend className="mb-1.5 text-xs font-semibold text-muted-foreground">
                   Tarja
                 </legend>
                 <ChoiceButton
                   selected={plate}
                   onClick={() => setPlate((p) => !p)}
-                  label={plate ? "Tirar tarja" : "Pôr tarja"}
+                  label={`Tarja: ${plate ? "com" : "sem"}`}
                   className="px-3 text-sm font-semibold"
                 >
                   {plate ? "Com" : "Sem"}
@@ -428,7 +451,7 @@ export function CustomerStudio() {
                 Opções da Ana Papelaria
               </p>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-                <fieldset className="flex items-center gap-2">
+                <fieldset className="flex min-w-0 flex-wrap items-center gap-2">
                   <legend className="sr-only">Arame</legend>
                   <span aria-hidden="true" className="text-xs font-medium">
                     Arame
@@ -448,7 +471,7 @@ export function CustomerStudio() {
                     </ChoiceButton>
                   ))}
                 </fieldset>
-                <fieldset className="flex items-center gap-2">
+                <fieldset className="flex min-w-0 flex-wrap items-center gap-2">
                   <legend className="sr-only">Tamanho</legend>
                   <span aria-hidden="true" className="text-xs font-medium">
                     Tamanho
