@@ -109,6 +109,7 @@ export const RESERVED_SLUGS = [
 ];
 
 export * from "./account";
+export * from "./auto-renew";
 export * from "./credits";
 export * from "./design-rules";
 export * from "./expiry";

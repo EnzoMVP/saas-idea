@@ -2,7 +2,12 @@
 // de cartão: a vendedora é redirecionada para o checkout_url e o crédito só sai pelo webhook aprovado.
 import "server-only";
 import { formatBrl } from "@capaki/domain";
-import type { PaymentRow, ProviderPaymentUpdate } from "@capaki/orders";
+import {
+  decimalToCents,
+  mapOrderStatus,
+  type PaymentRow,
+  type ProviderPaymentUpdate,
+} from "@capaki/orders";
 import {
   InvalidWebhookSignatureError,
   MercadoPagoConfig,
@@ -25,13 +30,8 @@ function client(): Order {
 
 const centsToDecimal = (cents: number) => (cents / 100).toFixed(2);
 
-export function decimalToCents(
-  value: string | undefined | null,
-): number | null {
-  if (value === undefined || value === null || value === "") return null;
-  const n = Number(value);
-  return Number.isFinite(n) ? Math.round(n * 100) : null;
-}
+// Mapeamento de status compartilhado com a cobrança da renovação automática (worker).
+export { decimalToCents, mapOrderStatus };
 
 export const PAYMENT_RETURN_PATH = "/painel/creditos";
 export const WEBHOOK_PATH = "/api/webhooks/mercadopago";
@@ -100,30 +100,6 @@ export function validateWebhookSignature(input: {
     if (err instanceof InvalidWebhookSignatureError)
       return { ok: false, reason: err.reason };
     throw err;
-  }
-}
-
-/** Status da order no Mercado Pago → nosso status de pagamento (null = ainda pendente). */
-export function mapOrderStatus(
-  status: string | undefined,
-  detail: string | undefined,
-): ProviderPaymentUpdate["status"] | null {
-  switch (status) {
-    case "processed":
-      return detail === undefined || detail === "accomplished"
-        ? "approved"
-        : null;
-    case "failed":
-      return "rejected";
-    case "canceled":
-    case "cancelled":
-    case "expired":
-      return "cancelled";
-    case "refunded":
-    case "charged_back":
-      return "refunded";
-    default:
-      return null;
   }
 }
 

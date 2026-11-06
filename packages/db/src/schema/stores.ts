@@ -1,4 +1,4 @@
-import type { CreditEntryKind } from "@capaki/domain";
+import type { AutoRenewCycleStatus, CreditEntryKind } from "@capaki/domain";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -169,12 +169,87 @@ export const payments = pgTable(
       .notNull()
       .default("pending"),
     raw: jsonb("raw"),
+    /** checkout = compra pela vendedora (Checkout Pro); auto_renewal = cobrança da renovação automática (§5.5). */
+    source: text("source", { enum: ["checkout", "auto_renewal"] })
+      .notNull()
+      .default("checkout"),
+    /** Na primeira compra: a vendedora deixou marcada "Renovar automaticamente" (§5.5). */
+    autoRenewOptIn: boolean("auto_renew_opt_in").notNull().default(false),
     createdAt: createdAt(),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
   },
   (t) => [
     uniqueIndex("payments_provider_payment_key").on(t.providerPaymentId),
     index("payments_store_idx").on(t.storeId, t.createdAt),
+    tenantPolicy(),
+  ],
+).enableRLS();
+
+/**
+ * Renovação automática de créditos (§5.5): uma linha por loja. O cartão fica no Mercado Pago
+ * (cliente + perfil de pagamento); aqui só os ids e o final do cartão para exibir.
+ */
+export const autoRenewSettings = pgTable(
+  "auto_renew_settings",
+  {
+    storeId: storeId(() => stores.id).primaryKey(),
+    enabled: boolean("enabled").notNull().default(false),
+    /** Pacote cobrado a cada renovação (chave de CREDIT_PACKS). */
+    packKey: text("pack_key").notNull(),
+    providerCustomerId: text("provider_customer_id"),
+    providerPaymentProfileId: text("provider_payment_profile_id"),
+    cardBrand: text("card_brand"),
+    cardLast4: text("card_last4"),
+    /** Por que foi desligada pelo sistema (ex.: cobrança recusada). null = ligada/desligada pela vendedora. */
+    disabledReason: text("disabled_reason", { enum: ["charge_failed"] }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  () => [tenantPolicy()],
+).enableRLS();
+
+/**
+ * Cada renovação: aviso → (24 h) → cobrança. No máximo UM ciclo aberto por loja (índice parcial) e
+ * no máximo um pagamento por ciclo (índice único): nunca cobra duas vezes.
+ */
+export const autoRenewCycles = pgTable(
+  "auto_renew_cycles",
+  {
+    id: id(),
+    storeId: storeId(() => stores.id),
+    status: text("status").$type<AutoRenewCycleStatus>().notNull(),
+    packKey: text("pack_key").notNull(),
+    credits: integer("credits").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    /** Disponível no momento do aviso. */
+    availableAtNotice: integer("available_at_notice").notNull(),
+    /** Abertura do ciclo (ou reenvio do aviso). */
+    notifiedAt: timestamp("notified_at", { withTimezone: true }).notNull(),
+    /** Quando o push/e-mail do aviso saiu. A cobrança só sai 24 h depois disso. */
+    noticeSentAt: timestamp("notice_sent_at", { withTimezone: true }),
+    /** A cobrança não sai antes disso (aviso com antecedência). */
+    chargeAfter: timestamp("charge_after", { withTimezone: true }).notNull(),
+    paymentId: uuid("payment_id").references(() => payments.id, {
+      onDelete: "set null",
+    }),
+    chargedAt: timestamp("charged_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    /** skipped: AutoRenewSkipReason; failed: status/detalhe do provedor. */
+    outcomeReason: text("outcome_reason"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("auto_renew_cycles_open_key")
+      .on(t.storeId)
+      .where(sql`${t.status} IN ('notified', 'charging')`),
+    uniqueIndex("auto_renew_cycles_payment_key")
+      .on(t.paymentId)
+      .where(sql`${t.paymentId} IS NOT NULL`),
+    index("auto_renew_cycles_store_idx").on(t.storeId, t.createdAt),
+    check(
+      "auto_renew_cycles_status_check",
+      sql`${t.status} IN ('notified', 'charging', 'succeeded', 'failed', 'skipped')`,
+    ),
     tenantPolicy(),
   ],
 ).enableRLS();

@@ -42,6 +42,8 @@ O pagamento da cliente final **não passa** pela plataforma. A plataforma só ve
 | Item                | `OrderItem`         | Uma configuração única de produto + quantidade                  |
 | Crédito             | `Credit`            | 1 crédito = 1 produto personalizado (configuração única)        |
 | Extrato             | `CreditLedgerEntry` | Movimentação de crédito (auditoria)                             |
+| Renovação automática | `AutoRenewSettings` | Recompra automática do pacote quando os créditos acabam (§5.5) |
+| Ciclo de renovação  | `AutoRenewCycle`    | Um aviso + (24 h) + uma cobrança da renovação automática        |
 | Folha               | `Sheet`             | A4 ou A3, onde as peças são impostas                            |
 | Sangria             | `bleed`             | Excesso impresso além do corte                                  |
 | Dobra               | `wrap`              | Excesso que dobra em volta do papelão (capa dura com dobra)     |
@@ -328,6 +330,42 @@ envio ──► aguardando_creditos ──(recarga, FIFO)──► aguardando_ap
   automaticamente pelo webhook. A plataforma nunca toca em dados de cartão. Sem boleto.
 - **Extrato** de toda movimentação: compra, reserva, liberação, consumo, ajuste manual (com motivo).
 - Créditos grátis no cadastro: **pendente** (ver §11). Até decidir, o admin concede manualmente.
+- **Renovação automática** opcional (cartão salvo): ver §5.5.
+
+### 5.5 Renovação automática
+
+A vendedora pode deixar o pacote ser recomprado sozinho quando os créditos estiverem acabando.
+
+- **Onde liga/desliga.** Na **primeira compra** (nenhum pagamento aprovado ainda) a tela de compra mostra
+  "Renovar automaticamente quando os créditos estiverem acabando", **já marcada**; ela pode desmarcar ali.
+  Quando essa compra é aprovada com a opção marcada, a renovação fica ligada com o pacote comprado (se ela já
+  tinha mexido na configuração, vale a escolha dela). Depois, em **Créditos → Renovação automática**
+  (`/painel/creditos#renovacao`), liga/desliga a qualquer momento, troca o pacote e cadastra/troca/remove o cartão.
+- **Cartão.** A cobrança é no cartão (crédito ou débito) salvo no Mercado Pago — Pix não serve para cobrança
+  sem a vendedora presente. O cartão é digitado nos campos seguros do Mercado Pago (MercadoPago.js); a plataforma
+  só guarda os ids do cliente/perfil de pagamento, a bandeira e os 4 últimos dígitos. Ligada sem cartão = não
+  renova (o painel pede o cartão). Cadastrar o cartão liga a renovação.
+- **"Perto do fim" (limiar).** Disponível (saldo − reservado) **≤ 10% dos créditos do pacote da renovação,
+  arredondado para cima, mínimo 5**: Inicial 5, Popular 8, Escala 40 (`autoRenewThreshold`).
+- **Aviso sempre antes da cobrança.** Ao chegar no limiar abre-se um ciclo e a vendedora recebe **push + e-mail**
+  ("Seus créditos estão acabando… em DD/MM às HH:MM vamos renovar o pacote X no cartão •••• 1234") e um
+  **aviso no painel** (Início e Créditos) com o botão "Não renovar agora". A cobrança só sai **24 horas depois do
+  aviso entregue** (push/e-mail enviados); aviso que não saiu em 1 h é reenviado e o prazo recomeça. Sem aviso
+  entregue, não há cobrança.
+- **Conferência na hora de cobrar.** Passadas as 24 h, só cobra se a renovação continua ligada, com cartão,
+  a loja ativa (não suspensa nem encerrada) e o disponível ainda ≤ limiar. Senão o ciclo é encerrado sem cobrança
+  (`skipped`: desligada, sem cartão ou saldo recuperado — ex. comprou um pacote na mão). O valor é o do pacote
+  escolhido no momento da cobrança.
+- **Um ciclo por vez, uma cobrança por ciclo.** No máximo um ciclo aberto por loja (avisado ou cobrando) e no
+  máximo um pagamento por ciclo (índices únicos); o id do pagamento é a chave de idempotência no Mercado Pago;
+  os créditos entram pelo mesmo caminho da compra (pagamento travado + um lançamento `purchase` por pagamento no
+  extrato). O extrato mostra "Renovação automática".
+- **Recusada.** Cobrança recusada/cancelada: o ciclo termina `failed`, a renovação é **desligada** (não tenta de
+  novo sozinha) e a vendedora recebe push + e-mail "Não conseguimos renovar seus créditos". Ela religa ou troca o
+  cartão no painel. Desligar depois de a cobrança já ter sido enviada não desfaz a cobrança.
+- **Worker.** `cron.auto-renew` a cada 15 min: abre ciclos (aviso), cobra os vencidos e concilia cobranças sem
+  resposta há 30 min (consulta a order; sem order, reenvia com a mesma chave de idempotência).
+- Com a renovação pronta (ligada + cartão), o aviso de saldo baixo (§6.9) é substituído pelo aviso da renovação.
 
 ## 6. Área da vendedora
 
@@ -543,7 +581,8 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 ### 6.9 Notificações à vendedora (sem WhatsApp automático)
 
 - **Push (PWA) + e-mail** para: pedido novo, pedido em espera por falta de crédito, saldo baixo
-  (≤ 5 disponíveis), pedido perto de expirar.
+  (≤ 5 disponíveis; não sai quando a renovação automática está pronta), pedido perto de expirar, e na renovação
+  automática (§5.5): aviso de renovação agendada (24 h antes), créditos renovados, cobrança recusada.
 - **Aviso no Início do painel**: sempre que chegaram pedidos desde a última vez que a vendedora viu a lista, um bloco
   destacado no topo do Início — "3 pedidos novos desde sua última visita" — lista os mais recentes (nº, cliente,
   hora; até 5, "e mais N") com link para cada um, botão "Ver todos os pedidos" e "Já vi, dispensar".
@@ -556,6 +595,9 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 ### 6.10 Compra de créditos
 
 Tela de vendas: o que é um crédito, pacotes, destaque no de 100, calculadora de horas economizadas (§8).
+Na primeira compra, a opção "Renovar automaticamente quando os créditos estiverem acabando" (marcada) fica acima dos
+botões de compra; depois, o bloco "Renovação automática" (liga/desliga, pacote, cartão, aviso pendente) fica na
+mesma tela (§5.5).
 
 ## 7. Retenção de dados (LGPD e custo)
 

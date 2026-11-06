@@ -2,9 +2,9 @@
 import "server-only";
 import { schema, withStore } from "@capaki/db";
 import { CREDIT_ENTRY_LABELS, type CreditEntryKind } from "@capaki/domain";
-import { desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 
-const { creditLedger, orders } = schema;
+const { creditLedger, orders, payments } = schema;
 
 export interface StatementEntry {
   id: string;
@@ -44,7 +44,26 @@ export async function getStatement(
           ).map((o) => [o.id, o.number])
         : [],
     );
+    const paymentIds = [
+      ...new Set(rows.flatMap((r) => (r.paymentId ? [r.paymentId] : []))),
+    ];
+    const renewals = new Set(
+      paymentIds.length
+        ? (
+            await tx
+              .select({ id: payments.id })
+              .from(payments)
+              .where(
+                and(
+                  inArray(payments.id, paymentIds),
+                  eq(payments.source, "auto_renewal"),
+                ),
+              )
+          ).map((p) => p.id)
+        : [],
+    );
     return rows.map((r) => {
+      const renewal = r.paymentId !== null && renewals.has(r.paymentId);
       const n = r.orderId ? numbers.get(r.orderId) : undefined;
       const detail =
         r.kind === "manual_adjustment"
@@ -57,7 +76,7 @@ export async function getStatement(
       return {
         id: r.id,
         kind: r.kind,
-        label: CREDIT_ENTRY_LABELS[r.kind],
+        label: renewal ? "Renovação automática" : CREDIT_ENTRY_LABELS[r.kind],
         detail,
         availableDelta: r.balanceDelta - r.reservedDelta,
         balanceAfter: r.balanceAfter,
