@@ -1702,6 +1702,22 @@
     width: 0;
   }
 
+  /* Com o Capricha: o link vai, a notificação cai, o pedido aparece. */
+  .flow-step {
+    transition:
+      opacity 500ms ease-out calc(var(--i) * 450ms),
+      translate 700ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i) * 450ms);
+  }
+
+  [data-play="pending"] .flow-step {
+    opacity: 0;
+    translate: 0 1rem;
+  }
+
+  [data-play="pending"] .flow-step:nth-child(2) {
+    translate: 0 -1.25rem;
+  }
+
   [data-play="pending"] .compare-saved {
     opacity: 0;
     scale: 0.92;
