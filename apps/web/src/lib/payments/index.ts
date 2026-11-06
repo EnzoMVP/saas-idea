@@ -23,13 +23,15 @@ export function paymentSimulationEnabled(): boolean {
 export async function startPurchase(
   storeId: string,
   packKey: string,
+  /** "Renovar automaticamente" marcado no checkout (§5.5). */
+  autoRenewOptIn = false,
 ): Promise<{ paymentId: string; redirectUrl: string }> {
   if (!mercadoPagoEnabled() && !paymentSimulationEnabled())
     throw new OrdersError(
       "invalid_input",
       "Pagamentos indisponíveis no momento. Tente mais tarde.",
     );
-  const payment = await createPendingPayment(storeId, packKey);
+  const payment = await createPendingPayment(storeId, packKey, autoRenewOptIn);
   if (!mercadoPagoEnabled())
     return {
       paymentId: payment.id,
