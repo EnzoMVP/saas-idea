@@ -1,6 +1,7 @@
 // Registro de tarefas. Cada tarefa vive no próprio arquivo (um dono por arquivo) e entra nesta lista.
 import type { JobName } from "@capaki/queue";
 import type { JobDefinition } from "../define";
+import { autoRenewJob } from "./auto-renew";
 import { cleanupJob } from "./cleanup";
 import { coverArtJob } from "./cover-art";
 import { customerUploadJob } from "./customer-upload";
@@ -24,6 +25,8 @@ export const jobs: JobDefinition<JobName>[] = [
   notifySellerJob,
   expireOrdersJob,
   cleanupJob,
+  // renovação automática de créditos (§5.5)
+  autoRenewJob,
   // conta encerrada (§7)
   deleteClosedStoresJob,
 ];

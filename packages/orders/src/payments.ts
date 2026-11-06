@@ -4,6 +4,10 @@
 import { getSystemDb, schema, withStore } from "@capaki/db";
 import { findCreditPack } from "@capaki/domain";
 import { eq } from "drizzle-orm";
+import {
+  applyCheckoutOptIn,
+  settleAutoRenewPayment,
+} from "./auto-renew/settle";
 import { OrdersError } from "./errors";
 import { dispatchJobs, type QueuedJob } from "./jobs";
 import { addPurchasedCredits } from "./ledger";
@@ -18,6 +22,8 @@ export type PaymentStatus = PaymentRow["status"];
 export async function createPendingPayment(
   storeId: string,
   packKey: string,
+  /** "Renovar automaticamente" marcado no checkout (só conta na primeira compra, §5.5). */
+  autoRenewOptIn = false,
 ): Promise<PaymentRow> {
   const pack = findCreditPack(packKey);
   if (!pack)
@@ -30,6 +36,7 @@ export async function createPendingPayment(
         packKey: pack.key,
         credits: pack.credits,
         amountCents: pack.priceCents,
+        autoRenewOptIn,
       })
       .returning();
     if (!row) throw new Error("falha ao criar pagamento");
@@ -103,6 +110,14 @@ export async function applyPaymentUpdate(
           jobs,
         };
       }
+      // Repetição (webhook duplicado, conciliação): garante o ciclo da renovação encerrado.
+      jobs.push(
+        ...(await settleAutoRenewPayment(
+          tx,
+          payment,
+          update.now ?? new Date(),
+        )),
+      );
       return {
         result: { payment, credited: false, promotedOrderIds: [] },
         jobs,
@@ -120,6 +135,14 @@ export async function applyPaymentUpdate(
         })
         .where(eq(payments.id, payment.id))
         .returning();
+      // Renovação recusada/cancelada: encerra o ciclo e desliga a renovação.
+      jobs.push(
+        ...(await settleAutoRenewPayment(
+          tx,
+          row ?? payment,
+          update.now ?? new Date(),
+        )),
+      );
       return {
         result: {
           payment: row ?? payment,
@@ -154,6 +177,9 @@ export async function applyPaymentUpdate(
     await addPurchasedCredits(tx, payment.storeId, payment.id, payment.credits);
     const promoted = await promoteHeldOrders(tx, payment.storeId, now);
     jobs.push(...promoted.jobs);
+    const approvedRow = row ?? { ...payment, status: "approved" as const };
+    await applyCheckoutOptIn(tx, approvedRow);
+    jobs.push(...(await settleAutoRenewPayment(tx, approvedRow, now)));
     return {
       result: {
         payment: row ?? payment,
