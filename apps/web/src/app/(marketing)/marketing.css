@@ -1556,92 +1556,81 @@
   }
 }
 
-/* ---------- Seção da dor: conversa de WhatsApp e listas de dores/soluções ---------- */
+/* ---------- Seção da dor: sem × com o Capricha, e a lista da virada ---------- */
 
 .chat-wall {
   background: var(--chat-wall);
 }
 
 .chat-bubble {
-  max-width: 82%;
-  padding: 0.45rem 0.65rem 0.3rem;
-  border-radius: 0.9rem;
+  max-width: 88%;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.8rem;
   box-shadow: 0 1px 1px oklch(0.3 0.03 15 / 0.08);
 }
 
 .chat-in {
   background: var(--card);
-  border-top-left-radius: 0.25rem;
+  border-top-left-radius: 0.2rem;
 }
 
 .chat-out {
   background: var(--chat-out);
-  border-top-right-radius: 0.25rem;
+  border-top-right-radius: 0.2rem;
 }
 
-/* Miniaturas de capa feitas só com CSS (mesma família de estampas do vídeo). */
-.pain-cover {
-  border-radius: 0.35rem;
-  background-color: var(--blush);
+/* Barra de tempo: comprida e rosada sem a loja, curta e verde com ela. */
+.compare-bar {
+  width: var(--w);
 }
 
-.pain-cover[data-cover="bolinhas"] {
-  background:
-    radial-gradient(
-      circle at 25% 30%,
-      oklch(0.95 0.03 15) 0 14%,
-      transparent 15%
-    ),
-    radial-gradient(
-      circle at 75% 70%,
-      oklch(0.95 0.03 15) 0 18%,
-      transparent 19%
-    ),
-    radial-gradient(circle at 80% 15%, oklch(0.95 0.03 15) 0 8%, transparent 9%),
-    oklch(0.78 0.09 12);
-}
-
-.pain-cover[data-cover="folhas"] {
-  background:
-    radial-gradient(
-      ellipse 40% 18% at 50% 50%,
-      oklch(0.9 0.04 150) 0 60%,
-      transparent 62%
-    )
-    0 0 / 50% 33%,
-    var(--sage);
-}
-
-.pain-cover[data-cover="listras"] {
+.compare-bar[data-tone="bad"] {
   background: repeating-linear-gradient(
     -45deg,
-    var(--primary) 0 7px,
-    oklch(0.88 0.06 12) 7px 14px
+    var(--primary) 0 8px,
+    color-mix(in oklch, var(--primary), white 25%) 8px 16px
   );
 }
 
-.pain-cover[data-cover="poa"] {
-  background:
-    radial-gradient(circle, oklch(0.97 0.02 300) 0 2px, transparent 2.5px) 0 0 /
-    10px 10px,
-    oklch(0.82 0.06 305);
+.compare-bar[data-tone="good"] {
+  background: var(--sage-deep);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .pain-item,
-  .pain-chat .chat-bubble {
+  .compare .chat-bubble,
+  .compare-card,
+  .compare-saved {
     transition:
       opacity 500ms ease-out,
-      translate 600ms cubic-bezier(0.16, 1, 0.3, 1);
+      translate 600ms cubic-bezier(0.16, 1, 0.3, 1),
+      scale 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .pain-item {
     transition-delay: calc(var(--i) * 140ms);
   }
 
-  /* A conversa "acontece": um balão por vez, como mensagens chegando. */
-  .pain-chat .chat-bubble {
-    transition-delay: calc(var(--i) * 260ms);
+  .compare-card + .compare-card {
+    transition-delay: 150ms;
+  }
+
+  /* As mensagens chegam uma a uma, enquanto a barra do WhatsApp "demora" a encher. */
+  .compare .chat-bubble {
+    transition-delay: calc(400ms + var(--i) * 300ms);
+  }
+
+  .compare-bar {
+    transition: width 1800ms cubic-bezier(0.3, 0.7, 0.4, 1) 300ms;
+  }
+
+  .compare-bar[data-tone="good"] {
+    transition-duration: 450ms;
+    transition-delay: 600ms;
+  }
+
+  .compare-saved {
+    transition-delay: 1100ms;
   }
 
   [data-play="pending"] .pain-item {
@@ -1649,8 +1638,22 @@
     translate: -1.25rem 0;
   }
 
+  [data-play="pending"] .compare-card {
+    opacity: 0;
+    translate: 0 1.5rem;
+  }
+
   [data-play="pending"] .chat-bubble {
     opacity: 0;
-    translate: 0 0.75rem;
+    translate: 0 0.5rem;
+  }
+
+  [data-play="pending"] .compare-bar {
+    width: 0;
+  }
+
+  [data-play="pending"] .compare-saved {
+    opacity: 0;
+    scale: 0.92;
   }
 }
