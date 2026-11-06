@@ -6,6 +6,11 @@
 //   GET  /api/uploads/customer/{id} → {status, url, pixelSize} (consultado até status = "ready")
 import {
   CUSTOMER_CONTENT_TYPES,
+  CUSTOMER_FILE_RULES,
+  type CustomerFileTarget,
+  customerContentType,
+  formatBytes,
+  isPdfType,
   MAX_CUSTOMER_BYTES,
 } from "@capaki/db/upload-rules";
 import type { ImageRef } from "@/components/editor/contract";
@@ -14,6 +19,7 @@ import type {
   CreateCustomerUploadResponse,
   CustomerUploadStatusResponse,
 } from "@/lib/upload/schemas";
+import type { CustomerFileView } from "./types";
 
 export const MAX_UPLOAD_BYTES = MAX_CUSTOMER_BYTES;
 const ACCEPTED_EXT = /\.(jpe?g|png|heic|heif)$/i;
@@ -53,14 +59,88 @@ export async function uploadCustomerBackground(
     throw new UploadError("Confirme que você tem direito de usar esta imagem.");
   const invalid = validateUploadFile(file);
   if (invalid) throw new UploadError(invalid);
+  const s = await sendCustomerFile(file, {
+    storeSlug: o.storeSlug,
+    target: "cover",
+    contentType: contentTypeOf(file),
+  });
+  if (!s.url || !s.pixelSize)
+    throw new UploadError(
+      "Não conseguimos processar esta imagem. Tente outra.",
+    );
+  return {
+    uploadId: s.uploadId,
+    image: { url: s.url, pixelSize: s.pixelSize },
+  };
+}
 
+/** Formatos aceitos no seletor de arquivo de cada lugar (atributo `accept`). */
+export const CUSTOMER_FILE_ACCEPT: Record<"interior" | "envelope", string> = {
+  interior: "application/pdf,.pdf",
+  envelope:
+    "image/jpeg,image/png,image/heic,image/heif,.heic,.heif,application/pdf,.pdf",
+};
+
+export function validateCustomerFile(
+  target: "interior" | "envelope",
+  file: { name: string; type: string; size: number },
+): string | null {
+  if (!customerContentType(target, file.name, file.type))
+    return target === "interior"
+      ? "Envie o miolo em PDF."
+      : "Use uma imagem JPG, PNG ou HEIC, ou um PDF.";
+  const max = CUSTOMER_FILE_RULES[target].maxBytes;
+  if (file.size > max)
+    return `O arquivo passa de ${formatBytes(max)}. Escolha um menor.`;
+  return null;
+}
+
+/** Miolo (PDF) ou envelope canguru (imagem ou PDF) da cliente: segue para a vendedora como enviado. */
+export async function uploadCustomerFile(
+  file: File,
+  o: {
+    storeSlug: string;
+    target: "interior" | "envelope";
+    rightsConfirmed: boolean;
+  },
+): Promise<CustomerFileView> {
+  if (!o.rightsConfirmed)
+    throw new UploadError(
+      "Confirme que você tem direito de usar este arquivo.",
+    );
+  const invalid = validateCustomerFile(o.target, file);
+  if (invalid) throw new UploadError(invalid);
+  const contentType = customerContentType(o.target, file.name, file.type) ?? "";
+  const s = await sendCustomerFile(file, {
+    storeSlug: o.storeSlug,
+    target: o.target,
+    contentType,
+  });
+  return {
+    uploadId: s.uploadId,
+    kind: o.target,
+    fileName: file.name,
+    contentType,
+    image:
+      !isPdfType(contentType) && s.url && s.pixelSize
+        ? { url: s.url, pixelSize: s.pixelSize }
+        : null,
+  };
+}
+
+/** POST → PUT → complete → espera ficar pronto. */
+async function sendCustomerFile(
+  file: File,
+  o: { storeSlug: string; target: CustomerFileTarget; contentType: string },
+): Promise<CustomerUploadStatusResponse> {
   const start = await fetch("/api/uploads/customer", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       storeSlug: o.storeSlug,
+      target: o.target,
       fileName: file.name,
-      contentType: contentTypeOf(file),
+      contentType: o.contentType,
       bytes: file.size,
       rightsConfirmed: true,
     }),
@@ -68,7 +148,7 @@ export async function uploadCustomerBackground(
   if (!start?.ok) {
     const err = (await start?.json().catch(() => null)) as ApiError | null;
     throw new UploadError(
-      err?.message ?? "Não conseguimos enviar a imagem. Tente de novo.",
+      err?.message ?? "Não conseguimos enviar o arquivo. Tente de novo.",
     );
   }
   const { uploadId, uploadUrl, headers } =
@@ -80,12 +160,18 @@ export async function uploadCustomerBackground(
     body: file,
   }).catch(() => null);
   if (!put?.ok)
-    throw new UploadError("O envio da imagem falhou. Confira sua internet.");
+    throw new UploadError("O envio do arquivo falhou. Confira sua internet.");
   const done = await fetch(`/api/uploads/customer/${uploadId}/complete`, {
     method: "POST",
   }).catch(() => null);
-  if (!done?.ok)
-    throw new UploadError("O envio da imagem falhou. Tente de novo.");
+  if (!done?.ok) {
+    const err = (await done?.json().catch(() => null)) as ApiError | null;
+    throw new UploadError(
+      err?.message ?? "O envio do arquivo falhou. Tente de novo.",
+    );
+  }
+  const first = (await done.json()) as CustomerUploadStatusResponse;
+  if (first.status === "ready") return first;
 
   const deadline = Date.now() + 90_000;
   while (Date.now() < deadline) {
@@ -94,16 +180,15 @@ export async function uploadCustomerBackground(
     }).catch(() => null);
     if (r?.ok) {
       const s = (await r.json()) as CustomerUploadStatusResponse;
-      if (s.status === "ready" && s.url && s.pixelSize)
-        return { uploadId, image: { url: s.url, pixelSize: s.pixelSize } };
+      if (s.status === "ready") return s;
       if (s.status === "failed")
         throw new UploadError(
-          s.error ?? "Não conseguimos processar esta imagem. Tente outra.",
+          s.error ?? "Não conseguimos processar este arquivo. Tente outro.",
         );
     }
     await sleep(1200);
   }
   throw new UploadError(
-    "A imagem está demorando para processar. Tente de novo.",
+    "O arquivo está demorando para processar. Tente de novo.",
   );
 }

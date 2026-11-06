@@ -2,6 +2,9 @@
 
 import type { WireSpec } from "@capaki/db/schema";
 import {
+  customerFileLabel,
+  customerFileUploadId,
+  isCustomerFileGroupKind,
   isNoOption,
   isOptionalGroupKind,
   NO_OPTION,
@@ -20,7 +23,23 @@ import type {
   Accessories3D,
   InsideLayer,
 } from "../../components/editor/contract";
-import type { OptionGroupView, OptionView } from "./types";
+import type { CustomerFileView, OptionGroupView, OptionView } from "./types";
+
+/** Cor do envelope da cliente no 3D (papel claro, sob a arte dela quando é imagem). */
+export const CUSTOMER_ENVELOPE_COLOR = "#f4efe8";
+
+/** Miolo/envelope da cliente escolhido no grupo `kind` (null se escolheu uma opção da vendedora). */
+export function chosenCustomerFile(
+  groups: readonly OptionGroupView[],
+  optionIds: Record<string, string>,
+  files: Record<string, CustomerFileView> | undefined,
+  kind: "interior" | "envelope",
+): CustomerFileView | null {
+  const g = groups.find((x) => x.kind === kind);
+  const id = g ? customerFileUploadId(optionIds[g.id]) : null;
+  const f = id ? files?.[id] : undefined;
+  return f && f.kind === kind ? f : null;
+}
 
 /** Fundo neutro do "faça você mesmo" enquanto a cliente não envia a imagem. */
 export const DIY_PLACEHOLDER_COLOR = "#f3eee8";
@@ -119,7 +138,10 @@ export function reconcileOptionIds(
   for (const g of groups) {
     const c = chosen[g.id];
     const valid =
-      c && (isNoOption(g.kind, c) || g.options.some((o) => o.id === c));
+      c &&
+      (isNoOption(g.kind, c) ||
+        (isCustomerFileGroupKind(g.kind) && customerFileUploadId(c) !== null) ||
+        g.options.some((o) => o.id === c));
     const v = valid ? c : defaults[g.id];
     if (v) out[g.id] = v;
   }
@@ -168,13 +190,18 @@ export function wireSpecFor(
 export function accessoriesFor(
   groups: readonly OptionGroupView[],
   optionIds: Record<string, string>,
+  files?: Record<string, CustomerFileView>,
 ): Accessories3D {
   const color = (kind: OptionGroupView["kind"]) =>
     selectedOption(groups, optionIds, kind)?.colorHex ?? null;
+  // Envelope da cliente: papel claro com a imagem dela (PDF: só o papel).
+  const own = chosenCustomerFile(groups, optionIds, files, "envelope");
   return {
-    envelopeHex: color("envelope"),
-    envelopeImageUrl:
-      selectedOption(groups, optionIds, "envelope")?.patternImageUrl ?? null,
+    envelopeHex: own ? CUSTOMER_ENVELOPE_COLOR : color("envelope"),
+    envelopeImageUrl: own
+      ? (own.image?.url ?? null)
+      : (selectedOption(groups, optionIds, "envelope")?.patternImageUrl ??
+        null),
     bookmarkHex: color("bookmark"),
     elasticHex: color("elastic"),
   };
@@ -225,8 +252,18 @@ export function insideLayersFor(
 export function optionSummary(
   groups: readonly OptionGroupView[],
   optionIds: Record<string, string>,
+  files?: Record<string, CustomerFileView>,
 ): { groupName: string; optionName: string; colorHex?: string | null }[] {
   return groups.flatMap((g) => {
+    const fileId = customerFileUploadId(optionIds[g.id]);
+    const file = fileId ? files?.[fileId] : undefined;
+    if (file && isCustomerFileGroupKind(g.kind))
+      return [
+        {
+          groupName: g.name,
+          optionName: customerFileLabel(g.kind, file.fileName),
+        },
+      ];
     if (
       g.options.length > 0 &&
       optionIds[g.id] === NO_OPTION &&

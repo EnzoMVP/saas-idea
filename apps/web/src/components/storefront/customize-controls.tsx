@@ -89,12 +89,31 @@ export function SizePicker({
   );
 }
 
-function BackCoverSwatch({ o }: { o: OptionView }) {
+/**
+ * Miniatura da contracapa: foto da opção, a arte estampada, a cor lisa ou (igual à capa) a capa atual.
+ * `imageUrl` resolve a arte pelo id (artId da opção ou fundo da capa).
+ */
+function BackCoverSwatch({
+  o,
+  imageUrl,
+  frontUrl,
+}: {
+  o: OptionView;
+  imageUrl: (id: string) => string | undefined;
+  frontUrl: string | undefined;
+}) {
   const b = o.backCover;
-  if (o.photoUrl)
+  const src =
+    o.photoUrl ??
+    (b?.kind === "art"
+      ? imageUrl(b.artId)
+      : b?.kind === "same_as_front"
+        ? frontUrl
+        : undefined);
+  if (src)
     return (
       <Image
-        src={o.photoUrl}
+        src={src}
         alt=""
         fill
         unoptimized
@@ -118,12 +137,24 @@ export function OptionGroupPicker({
   value,
   onChange,
   themeIds,
+  imageUrl,
+  frontUrl,
+  customerFile,
+  customerFileLabel,
 }: {
   group: OptionGroupView;
   value: string | undefined;
   onChange: (optionId: string) => void;
   /** Temas da capa escolhida: o envelope que combina aparece primeiro. */
   themeIds?: readonly string[];
+  /** Imagens por id (artes da contracapa e fundo enviado), para as miniaturas. */
+  imageUrl?: (id: string) => string | undefined;
+  /** Imagem da capa atual (miniatura de "Igual à capa"). */
+  frontUrl?: string;
+  /** "Faça você mesmo": envio do próprio miolo/envelope, abaixo das opções. */
+  customerFile?: React.ReactNode;
+  /** Rótulo quando o grupo usa o arquivo da cliente (ex.: "Seu arquivo"). */
+  customerFileLabel?: string;
 }) {
   const selected = group.options.find((o) => o.id === value);
   // Envelope, marca-página e elástico: a cliente pode tirar (§4.2).
@@ -141,7 +172,7 @@ export function OptionGroupPicker({
   return (
     <Section
       title={group.name}
-      aside={selected?.name ?? (noneActive ? noneLabel : undefined)}
+      aside={selected?.name ?? (noneActive ? noneLabel : customerFileLabel)}
     >
       <fieldset
         aria-label={group.name}
@@ -206,7 +237,11 @@ export function OptionGroupPicker({
                     )}
                   >
                     {group.kind === "back_cover" ? (
-                      <BackCoverSwatch o={o} />
+                      <BackCoverSwatch
+                        o={o}
+                        imageUrl={imageUrl ?? (() => undefined)}
+                        frontUrl={frontUrl}
+                      />
                     ) : (
                       picture && (
                         <Image
@@ -272,6 +307,7 @@ export function OptionGroupPicker({
           />
         ) : null}
       </fieldset>
+      {customerFile}
     </Section>
   );
 }

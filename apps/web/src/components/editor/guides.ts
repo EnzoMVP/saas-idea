@@ -34,12 +34,14 @@ export const GUIDE_COLORS = {
 };
 
 /**
- * Guias da cliente (loja): sem linhas de corte nem área segura — só um leve escurecido onde a capa
- * some no acabamento (dobra/sangria e arame). As marcas técnicas ficam no painel da vendedora.
+ * Guias da cliente (loja): sem linhas de corte nem área segura — só as áreas restritas escurecidas,
+ * com nomes que a cliente entende ("Perímetro do arame", "Esta parte vai para trás da agenda").
+ * As marcas técnicas ficam no painel da vendedora.
  */
 export const CUSTOMER_GUIDE_COLORS = {
-  excess: "rgba(15,23,42,0.16)",
-  binding: "rgba(15,23,42,0.12)",
+  excess: "rgba(15,23,42,0.38)",
+  binding: "rgba(15,23,42,0.3)",
+  edge: "rgba(255,255,255,0.85)",
 };
 
 export function guideShapes(
@@ -70,6 +72,20 @@ export function guideShapes(
     safe: geometry.safeBox,
     binding: geometry.bindingBox,
     bindingVertical: bindingEdge(spec, geometry.side) !== "top",
+  };
+}
+
+/** Nomes das áreas restritas para a cliente (loja). */
+export function customerGuideLabels(
+  spec: Pick<PrintSpec, "coverType">,
+  ofThe: string,
+): { binding: string; excess: string } {
+  return {
+    binding: "Perímetro do arame",
+    excess:
+      spec.coverType === "hard_wrap"
+        ? `Esta parte vai para trás ${ofThe}`
+        : "Esta parte é cortada",
   };
 }
 

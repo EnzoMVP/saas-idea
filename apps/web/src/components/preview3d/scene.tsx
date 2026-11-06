@@ -27,10 +27,12 @@ import {
   elasticDims,
   elasticWrapped,
   envelopeDims,
+  flippedSheetLift,
   OPEN_ANGLE,
   SHEET_GAP_MM,
   sheetFlipped,
   sheetProfile,
+  sheetRestZ,
 } from "./book-geometry";
 import {
   layerTexture,
@@ -225,8 +227,11 @@ function Envelope({
       <mesh material={faces}>
         <boxGeometry args={[e.width * U, e.height * U, e.thickness * U]} />
       </mesh>
-      <mesh position={[0, (e.height / 2 - 1) * U, -0.3 * U]} material={lip}>
-        <boxGeometry args={[e.width * U, 2 * U, (e.thickness + 0.6) * U]} />
+      <mesh
+        position={[0, (e.height / 2 - 1) * U, -e.lipInset * U]}
+        material={lip}
+      >
+        <boxGeometry args={[e.width * U, 2 * U, e.lipThickness * U]} />
       </mesh>
     </group>
   );
@@ -556,6 +561,8 @@ function Book(props: SceneProps & { opened: Progress }) {
 
     const f = sheetF.current;
     f.length = layers.length;
+    // Com envelope na capa da frente, as folhas viradas deitam por cima dele (não atravessam).
+    const lift = flippedSheetLift(dims, Boolean(accessories?.envelopeHex));
     for (let i = 0; i < layers.length; i++) {
       const cur = f[i] ?? 0;
       let next: number;
@@ -575,9 +582,9 @@ function Book(props: SceneProps & { opened: Progress }) {
         if (next !== target) moving = true;
       }
       f[i] = next;
-      const restZ = dims.block / 2 - (i + 0.5) * SHEET_GAP_MM;
+      const restZ = sheetRestZ(dims, i, next, lift);
       const angle = OPEN_ANGLE * easeInOut(next);
-      const key = `${angle.toFixed(5)}:${curl.toFixed(5)}`;
+      const key = `${angle.toFixed(5)}:${curl.toFixed(5)}:${lift}`;
       const sheet = sheets[i];
       if (sheet && drawnState.current[i] !== key) {
         drawnState.current[i] = key;

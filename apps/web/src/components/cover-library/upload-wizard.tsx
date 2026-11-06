@@ -11,12 +11,16 @@ import {
   Loader2Icon,
   PauseIcon,
   PlayIcon,
+  PlusIcon,
   WifiIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { toast } from "sonner";
+import { saveTheme } from "@/app/painel/capas/actions";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import {
   type AnalysisSummary,
@@ -430,37 +434,148 @@ export function UploadWizard({
         />
       </label>
 
-      {usage === "cover" && themes.length > 0 && (
-        <fieldset className="space-y-2 rounded-2xl border bg-card p-4">
-          <legend className="px-1 text-sm font-semibold">
-            Colocar em temas (opcional)
-          </legend>
-          <div className="flex flex-wrap gap-2">
-            {themes.map((t) => (
-              <label
-                key={t.id}
-                htmlFor={`upload-theme-${t.id}`}
-                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm"
-              >
-                <Checkbox
-                  id={`upload-theme-${t.id}`}
-                  checked={themeIds.has(t.id)}
-                  onCheckedChange={(c) =>
-                    setThemeIds((s) => {
-                      const n = new Set(s);
-                      if (c) n.add(t.id);
-                      else n.delete(t.id);
-                      return n;
-                    })
-                  }
-                />
-                {t.name}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+      {usage === "cover" && (
+        <ThemePicker
+          themes={themes}
+          selected={themeIds}
+          onToggle={(id, on) =>
+            setThemeIds((s) => {
+              const n = new Set(s);
+              if (on) n.add(id);
+              else n.delete(id);
+              return n;
+            })
+          }
+        />
       )}
     </div>
+  );
+}
+
+/** Temas em que as capas enviadas entram. "Novo tema" cria o tema na hora, antes do envio, já marcado. */
+function ThemePicker({
+  themes: initial,
+  selected,
+  onToggle,
+}: {
+  themes: { id: string; name: string }[];
+  selected: Set<string>;
+  onToggle: (id: string, on: boolean) => void;
+}) {
+  const [themes, setThemes] = useState(initial);
+  const [creating, setCreating] = useState(false);
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function create() {
+    const n = name.trim();
+    if (!n) {
+      setError("Dê um nome ao tema.");
+      return;
+    }
+    if (themes.some((t) => t.name.toLowerCase() === n.toLowerCase())) {
+      setError("Já existe um tema com esse nome.");
+      return;
+    }
+    setError(null);
+    startTransition(async () => {
+      const r = await saveTheme({ themeId: null, name: n, artIds: [] });
+      if (!r.ok || !r.themeId) {
+        setError(r.ok ? "Não conseguimos criar o tema." : r.message);
+        return;
+      }
+      const id = r.themeId;
+      setThemes((ts) => [...ts, { id, name: n }]);
+      onToggle(id, true);
+      setName("");
+      setCreating(false);
+      toast.success(`Tema “${n}” criado`);
+    });
+  }
+
+  return (
+    <fieldset className="space-y-2 rounded-2xl border bg-card p-4">
+      <legend className="px-1 text-sm font-semibold">
+        Colocar em temas (opcional)
+      </legend>
+      <div className="flex flex-wrap gap-2">
+        {themes.map((t) => (
+          <label
+            key={t.id}
+            htmlFor={`upload-theme-${t.id}`}
+            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm"
+          >
+            <Checkbox
+              id={`upload-theme-${t.id}`}
+              checked={selected.has(t.id)}
+              onCheckedChange={(c) => onToggle(t.id, c === true)}
+            />
+            {t.name}
+          </label>
+        ))}
+        {!creating && (
+          <button
+            type="button"
+            onClick={() => setCreating(true)}
+            className="flex min-h-11 items-center gap-1.5 rounded-full border border-dashed border-primary/50 px-3 text-sm font-medium text-primary hover:bg-primary/5"
+          >
+            <PlusIcon className="size-4" /> Novo tema
+          </button>
+        )}
+      </div>
+      {creating && (
+        <form
+          className="flex flex-col gap-2 sm:flex-row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            create();
+          }}
+        >
+          <Input
+            autoFocus
+            value={name}
+            maxLength={40}
+            placeholder="Nome do tema. Ex.: Ursinhos"
+            aria-label="Nome do novo tema"
+            aria-invalid={error ? true : undefined}
+            onChange={(e) => setName(e.target.value)}
+            className="h-11 flex-1"
+          />
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 flex-1 sm:flex-none"
+              onClick={() => {
+                setCreating(false);
+                setName("");
+                setError(null);
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              className="h-11 flex-1 sm:flex-none"
+              disabled={pending}
+            >
+              {pending ? "Criando…" : "Criar tema"}
+            </Button>
+          </div>
+        </form>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      {themes.length === 0 && !creating && (
+        <p className="text-sm text-muted-foreground">
+          Crie um tema agora e as capas deste envio já entram nele.
+        </p>
+      )}
+    </fieldset>
   );
 }
 

@@ -310,6 +310,27 @@ export async function setProductActive(
   return { ok: true };
 }
 
+/** "Faça você mesmo": a cliente pode mandar o próprio miolo / envelope neste produto (§4.3). */
+export async function setProductCustomerFiles(
+  productId: string,
+  accepts: { interior: boolean; envelope: boolean },
+): Promise<ActionResult> {
+  const { store } = await requireSeller();
+  const updated = await withStore(store.id, (tx) =>
+    tx
+      .update(products)
+      .set({
+        acceptsCustomerInterior: accepts.interior === true,
+        acceptsCustomerEnvelope: accepts.envelope === true,
+      })
+      .where(eq(products.id, productId))
+      .returning({ id: products.id }),
+  );
+  if (updated.length === 0) return fail("Produto não encontrado.");
+  refresh(productId);
+  return { ok: true };
+}
+
 export async function setProductPhoto(
   productId: string,
   key: string | null,

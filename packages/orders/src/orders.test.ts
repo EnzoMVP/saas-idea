@@ -1,6 +1,6 @@
 // Integração contra o Postgres do worktree (pnpm infra:up && pnpm db:migrate).
 import { getSystemDb, schema, withStore } from "@capaki/db";
-import { addDays, NO_OPTION } from "@capaki/domain";
+import { addDays, customerFileOptionId, NO_OPTION } from "@capaki/domain";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TestStore } from "./test/fixtures";
@@ -480,6 +480,158 @@ describe("envio do pedido", () => {
     expect((await submit(s, [diy])).result).toMatchObject({
       ok: false,
       error: "item_unavailable",
+    });
+  });
+
+  describe("miolo e envelope da cliente (faça você mesmo)", () => {
+    /** Grupos miolo e envelope com uma opção da vendedora + os arquivos da cliente já prontos. */
+    async function withFileGroups(s: TestStore) {
+      const [interior, envelope] = await db
+        .insert(schema.optionGroups)
+        .values([
+          {
+            storeId: s.storeId,
+            productId: s.productId,
+            name: "Miolo",
+            kind: "interior",
+            position: 2,
+          },
+          {
+            storeId: s.storeId,
+            productId: s.productId,
+            name: "Envelope canguru",
+            kind: "envelope",
+            position: 3,
+          },
+        ])
+        .returning();
+      if (!interior || !envelope) throw new Error("grupos");
+      await db.insert(schema.options).values([
+        { storeId: s.storeId, groupId: interior.id, name: "Semanal" },
+        {
+          storeId: s.storeId,
+          groupId: envelope.id,
+          name: "Rosa",
+          colorHex: "#f6dfe4",
+        },
+      ]);
+      const file = (kind: "interior" | "envelope", name: string, px?: number) =>
+        db
+          .insert(schema.customerUploads)
+          .values({
+            storeId: s.storeId,
+            kind,
+            fileName: name,
+            contentType: px ? "image/png" : "application/pdf",
+            bytes: 1234,
+            originalKey: `stores/${s.storeId}/customer-uploads/${crypto.randomUUID()}/original.bin`,
+            status: "ready",
+            pixelWidth: px ?? null,
+            pixelHeight: px ?? null,
+            rightsConfirmed: true,
+            expiresAt: addDays(new Date(), 7),
+          })
+          .returning()
+          .then(([r]) => {
+            if (!r) throw new Error("upload");
+            return r;
+          });
+      const pdf = await file("interior", "meu-miolo.pdf");
+      const env = await file("envelope", "envelope.png", 600);
+      const diy = (optionIds: Record<string, string>) =>
+        f.cartItem(s, {
+          mode: "diy",
+          designId: undefined,
+          optionIds: { [s.wireGroupId]: s.wireOptionIds[0], ...optionIds },
+        });
+      return { interior, envelope, pdf, env, diy };
+    }
+
+    it("grava o arquivo no item, liga ao pedido e mostra o nome para a vendedora", async () => {
+      const s = await f.createTestStore({ credits: 5 });
+      const g = await withFileGroups(s);
+      const r = await okOrder(s, [
+        g.diy({
+          [g.interior.id]: customerFileOptionId(g.pdf.id),
+          [g.envelope.id]: customerFileOptionId(g.env.id),
+        }),
+      ]);
+      const [item] = await db
+        .select()
+        .from(schema.orderItems)
+        .where(eq(schema.orderItems.orderId, r.orderId));
+      const miolo = item?.options.find((o) => o.groupKind === "interior");
+      const envelope = item?.options.find((o) => o.groupKind === "envelope");
+      expect(miolo).toMatchObject({
+        optionName: "Miolo da cliente: meu-miolo.pdf",
+        customerFile: {
+          uploadId: g.pdf.id,
+          kind: "interior",
+          fileName: "meu-miolo.pdf",
+          contentType: "application/pdf",
+          dpi: null,
+        },
+      });
+      // 600 px na largura de 155 mm ≈ 98 DPI (aviso de resolução baixa para a vendedora).
+      expect(envelope?.customerFile).toMatchObject({
+        kind: "envelope",
+        dpi: 98,
+      });
+      const ups = await db
+        .select()
+        .from(schema.customerUploads)
+        .where(eq(schema.customerUploads.orderId, r.orderId));
+      expect(ups.map((u) => u.id).sort()).toEqual([g.pdf.id, g.env.id].sort());
+    });
+
+    it("modelo pronto não aceita arquivo da cliente", async () => {
+      const s = await f.createTestStore({ credits: 5 });
+      const g = await withFileGroups(s);
+      const item = f.cartItem(s, {
+        optionIds: { [g.interior.id]: customerFileOptionId(g.pdf.id) },
+      });
+      expect((await submit(s, [item])).result).toMatchObject({
+        ok: false,
+        error: "invalid_input",
+      });
+    });
+
+    it("respeita a escolha da vendedora de não aceitar o miolo da cliente", async () => {
+      const s = await f.createTestStore({ credits: 5 });
+      const g = await withFileGroups(s);
+      await db
+        .update(schema.products)
+        .set({ acceptsCustomerInterior: false })
+        .where(eq(schema.products.id, s.productId));
+      expect(
+        (
+          await submit(s, [
+            g.diy({ [g.interior.id]: customerFileOptionId(g.pdf.id) }),
+          ])
+        ).result,
+      ).toMatchObject({ ok: false, error: "invalid_input" });
+      // O envelope continua aceito.
+      await okOrder(s, [
+        g.diy({ [g.envelope.id]: customerFileOptionId(g.env.id) }),
+      ]);
+    });
+
+    it("arquivo de outro tipo (envelope no miolo) ou de outro pedido é recusado", async () => {
+      const s = await f.createTestStore({ credits: 5 });
+      const g = await withFileGroups(s);
+      expect(
+        (
+          await submit(s, [
+            g.diy({ [g.interior.id]: customerFileOptionId(g.env.id) }),
+          ])
+        ).result,
+      ).toMatchObject({ ok: false, error: "item_unavailable" });
+      const item = g.diy({ [g.interior.id]: customerFileOptionId(g.pdf.id) });
+      await okOrder(s, [item]);
+      expect((await submit(s, [item])).result).toMatchObject({
+        ok: false,
+        error: "item_unavailable",
+      });
     });
   });
 

@@ -30,7 +30,12 @@ import {
   MAX_ZOOM,
 } from "./background-panel";
 import type { CoverEditorProps, EditorWarning, ImageRef } from "./contract";
-import { GUIDE_COLORS, guideShapes } from "./guides";
+import {
+  CUSTOMER_GUIDE_COLORS,
+  customerGuideLabels,
+  GUIDE_COLORS,
+  guideShapes,
+} from "./guides";
 import { useImages } from "./images";
 import {
   buildCoverModel,
@@ -38,6 +43,7 @@ import {
   sameWarnings,
   warningMessage,
 } from "./model";
+import { productWords } from "./product-words";
 import { designImageKeys } from "./render";
 import {
   type EditAction,
@@ -99,6 +105,7 @@ export function CoverEditor({
   allowBackgroundUpload = false,
   onUploadBackground,
   onWarningsChange,
+  productKind,
   className,
 }: CoverEditorProps) {
   const geometry = useMemo(() => pieceGeometry(spec, "front"), [spec]);
@@ -316,6 +323,10 @@ export function CoverEditor({
 
   // ── layout ──────────────────────────────────────────────────────────────
   const print = pieceSize(spec);
+  const customerLabels = customerGuideLabels(
+    spec,
+    productWords(productKind).ofThe,
+  );
   const { ref: wrapRef, scale } = useStageScale(print.width, print.height);
   const selected = value.textBoxes.find((b) => b.id === selectedId) ?? null;
   const problemIds = useMemo(
@@ -382,6 +393,14 @@ export function CoverEditor({
               {scale > 0 && editorMode === "seller" ? (
                 <GuideLabels spec={spec} geometry={geometry} scale={scale} />
               ) : null}
+              {scale > 0 && editorMode === "customer" ? (
+                <CustomerGuideLabels
+                  spec={spec}
+                  geometry={geometry}
+                  scale={scale}
+                  labels={customerLabels}
+                />
+              ) : null}
               {fontsLoading ? (
                 <div className="absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-background/90 px-3 py-1 text-xs font-medium shadow-sm">
                   Carregando fontes…
@@ -414,10 +433,7 @@ export function CoverEditor({
           {editorMode === "seller" ? (
             <GuideLegend spec={spec} />
           ) : (
-            <p className="text-center text-[11px] text-muted-foreground">
-              A faixa mais escura fica no arame e na borda: não aparece no
-              produto pronto.
-            </p>
+            <CustomerGuideLegend labels={customerLabels} />
           )}
           {shownWarnings.length > 0 ? (
             <ul
@@ -564,6 +580,101 @@ function Overview({
         </Button>
       ) : null}
       {upload}
+    </div>
+  );
+}
+
+/**
+ * Rótulos da cliente sobre as áreas restritas: o arame (vertical quando lateral) e a faixa de baixo
+ * (dobra/sangria), só quando a faixa tem altura para o texto — a legenda abaixo sempre explica.
+ */
+function CustomerGuideLabels({
+  spec,
+  geometry,
+  scale,
+  labels,
+}: {
+  spec: CoverEditorProps["spec"];
+  geometry: ReturnType<typeof pieceGeometry>;
+  scale: number;
+  labels: { binding: string; excess: string };
+}) {
+  const g = guideShapes(spec, geometry);
+  const b = g.binding;
+  const bottom = g.excessBands[1];
+  const bindingThick = (g.bindingVertical ? b.width : b.height) * scale;
+  const bottomPx = (bottom?.height ?? 0) * scale;
+  const chip = "rounded bg-white/85 px-1 leading-tight text-slate-900";
+  return (
+    <div
+      className="pointer-events-none absolute inset-0 overflow-hidden text-[10px] font-semibold"
+      data-testid="customer-guide-labels"
+    >
+      {bindingThick >= 12 ? (
+        <span
+          className="absolute flex items-center justify-center whitespace-nowrap"
+          style={{
+            left: b.x * scale,
+            top: b.y * scale,
+            width: b.width * scale,
+            height: b.height * scale,
+          }}
+        >
+          <span
+            className={chip}
+            style={
+              g.bindingVertical ? { transform: "rotate(-90deg)" } : undefined
+            }
+          >
+            {labels.binding}
+          </span>
+        </span>
+      ) : null}
+      {bottom && bottomPx >= 12 ? (
+        <span
+          className="absolute flex items-center justify-center whitespace-nowrap"
+          style={{
+            left: geometry.trimBox.x * scale,
+            top: bottom.y * scale,
+            width: geometry.trimBox.width * scale,
+            height: bottomPx,
+          }}
+        >
+          <span className={chip}>{labels.excess}</span>
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function CustomerGuideLegend({
+  labels,
+}: {
+  labels: { binding: string; excess: string };
+}) {
+  const item = "flex items-center gap-1.5";
+  return (
+    <div
+      className="flex flex-col items-center gap-1 text-[11px] text-muted-foreground"
+      data-testid="customer-guide-legend"
+    >
+      <div className="flex flex-wrap justify-center gap-x-3 gap-y-1">
+        <span className={item}>
+          <span
+            className="size-3 rounded-sm border border-dashed border-slate-400"
+            style={{ background: CUSTOMER_GUIDE_COLORS.binding }}
+          />
+          {labels.binding}
+        </span>
+        <span className={item}>
+          <span
+            className="size-3 rounded-sm"
+            style={{ background: CUSTOMER_GUIDE_COLORS.excess }}
+          />
+          {labels.excess}
+        </span>
+      </div>
+      <p>O que fica nessas áreas não aparece na frente do produto pronto.</p>
     </div>
   );
 }

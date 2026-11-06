@@ -2,13 +2,27 @@
 // (O servidor de pedidos revalida de novo no envio; isto é só para a tela mostrar a verdade.)
 import "server-only";
 import { schema, withStore } from "@capaki/db";
-import { isOptionalGroupKind, NO_OPTION, noOptionLabel } from "@capaki/domain";
+import {
+  customerFileLabel,
+  customerFileUploadId,
+  isCustomerFileGroupKind,
+  isOptionalGroupKind,
+  NO_OPTION,
+  noOptionLabel,
+} from "@capaki/domain";
 import { and, eq, inArray } from "drizzle-orm";
 import type { CartItem } from "@/lib/orders/contract";
 import { isUuid, resolveImages } from "./catalog";
 import type { CartEntryDisplay } from "./types";
 
-const { products, productSizes, optionGroups, options, designs } = schema;
+const {
+  products,
+  productSizes,
+  optionGroups,
+  options,
+  designs,
+  customerUploads,
+} = schema;
 
 export function imageIdsOf(items: readonly Pick<CartItem, "design">[]): {
   artIds: string[];
@@ -41,6 +55,16 @@ export async function refreshCartDisplays(
     ...new Set(items.flatMap((i) => (i.designId ? [i.designId] : []))),
   ].filter(isUuid);
   if (productIds.length === 0) return items.map(() => null);
+  const fileIds = [
+    ...new Set(
+      items.flatMap((i) =>
+        Object.values(i.optionIds).flatMap((v) => {
+          const id = customerFileUploadId(v);
+          return id ? [id] : [];
+        }),
+      ),
+    ),
+  ];
 
   const data = await withStore(storeId, async (tx) => {
     const prods = await tx
@@ -82,11 +106,23 @@ export async function refreshCartDisplays(
           .from(designs)
           .where(and(inArray(designs.id, designIds), eq(designs.active, true)))
       : [];
+    const files = fileIds.length
+      ? await tx
+          .select({
+            id: customerUploads.id,
+            kind: customerUploads.kind,
+            fileName: customerUploads.fileName,
+            status: customerUploads.status,
+          })
+          .from(customerUploads)
+          .where(inArray(customerUploads.id, fileIds))
+      : [];
     return {
       prods,
       sizes,
       groups,
       opts,
+      files,
       designIds: new Set(ds.map((d) => d.id)),
     };
   });
@@ -105,6 +141,33 @@ export async function refreshCartDisplays(
     let optionsOk = true;
     const summary = groups.flatMap((g) => {
       const chosen = it.optionIds[g.id];
+      // Miolo/envelope da própria cliente ("faça você mesmo").
+      const fileId = customerFileUploadId(chosen);
+      if (fileId) {
+        const f = data.files.find((x) => x.id === fileId);
+        const accepted =
+          it.mode === "diy" &&
+          isCustomerFileGroupKind(g.kind) &&
+          (g.kind === "interior"
+            ? product.acceptsCustomerInterior
+            : product.acceptsCustomerEnvelope);
+        if (
+          !f ||
+          !accepted ||
+          !isCustomerFileGroupKind(g.kind) ||
+          f.kind !== g.kind ||
+          f.status !== "ready"
+        ) {
+          optionsOk = false;
+          return [];
+        }
+        return [
+          {
+            groupName: g.name,
+            optionName: customerFileLabel(g.kind, f.fileName ?? "arquivo"),
+          },
+        ];
+      }
       const groupOpts = data.opts.filter((o) => o.groupId === g.id);
       if (groupOpts.length === 0) return [];
       if (chosen === NO_OPTION && isOptionalGroupKind(g.kind))

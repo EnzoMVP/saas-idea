@@ -103,10 +103,18 @@ export function envelopeDims(d: BookDims) {
   const left = -d.P / 2 + d.holeInset + 6;
   const right = d.P / 2 - 5;
   const height = d.L * 0.4;
+  const thickness = 0.8;
+  const lipThickness = thickness + 0.6;
+  const lipInset = 0.3;
   return {
     width: right - left,
     height,
-    thickness: 0.8,
+    thickness,
+    /** Borda de cima (mais grossa), afundada `lipInset` em relação ao bolso. */
+    lipThickness,
+    lipInset,
+    /** Quanto o envelope sobe da face de dentro da capa (inclui a borda). */
+    depth: thickness / 2 + lipInset + lipThickness / 2,
     /** Centro, em coordenadas locais da capa da frente (x a partir do centro da capa). */
     x: (left + right) / 2,
     y: -d.L / 2 + height / 2 + 5,
@@ -172,6 +180,30 @@ export const OPEN_ANGLE = -Math.PI * 0.985;
 
 /** Distância (mm) entre as folhas especiais empilhadas no topo do miolo. */
 export const SHEET_GAP_MM = 0.35;
+
+/**
+ * Quanto as folhas viradas sobem para deitar por cima do envelope canguru (que fica na face de dentro
+ * da capa da frente). Sem envelope, deitam direto na capa.
+ */
+export function flippedSheetLift(d: BookDims, hasEnvelope: boolean): number {
+  return hasEnvelope ? envelopeDims(d).depth + 0.3 : 0;
+}
+
+/**
+ * Altura de repouso (z local) da folha especial `index` com progresso de virada `progress` (0..1).
+ * Virada, a folha espelha em volta do eixo dos anéis: quanto menor o z, mais alto ela fica sobre a capa
+ * aberta — por isso o `lift` desce o z conforme ela vira.
+ */
+export function sheetRestZ(
+  d: BookDims,
+  index: number,
+  progress: number,
+  lift: number,
+): number {
+  return (
+    d.block / 2 - (index + 0.5) * SHEET_GAP_MM - lift * easeInOut(progress)
+  );
+}
 
 /** Suavização das viradas (entra e sai devagar). */
 export function easeInOut(t: number): number {

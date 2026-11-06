@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { Component, type ReactNode, useEffect, useState } from "react";
 import type { Preview3DProps } from "@/components/editor/contract";
 import { CoverPreview2D } from "@/components/editor/cover-preview-2d";
+import { productWords } from "@/components/editor/product-words";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { nextStep } from "./book-geometry";
@@ -104,7 +105,12 @@ export function Preview3D(props: Preview3DProps & { forceFallback?: boolean }) {
   const step = Math.min(rawStep, layers + 1);
   const last = step === layers + 1;
   const advance = () => setStep(nextStep(step, layers));
-  const label = step === 0 ? "Abrir agenda" : last ? "Fechar" : "Virar página";
+  const label =
+    step === 0
+      ? productWords(props.productKind).open
+      : last
+        ? "Fechar"
+        : "Virar página";
 
   const fallback = <Fallback2D {...props} />;
   return (

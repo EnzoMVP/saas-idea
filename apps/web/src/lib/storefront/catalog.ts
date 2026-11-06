@@ -441,7 +441,13 @@ export async function getCustomizeData(
   const layoutSize = defaultSize(data.sizes);
   const d = data.design;
   return {
-    product: { id: data.product.id, name: data.product.name },
+    product: {
+      id: data.product.id,
+      name: data.product.name,
+      kind: data.product.kind,
+      acceptsCustomerInterior: data.product.acceptsCustomerInterior,
+      acceptsCustomerEnvelope: data.product.acceptsCustomerEnvelope,
+    },
     sizes: data.sizes.map(toSizeView),
     layoutSizeId: layoutSize?.id ?? "",
     groups,

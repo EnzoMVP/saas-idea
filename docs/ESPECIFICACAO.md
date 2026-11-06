@@ -182,9 +182,10 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
   painel — §4.2). Cada uma: texto, fonte, cor, tamanho, posição (arrastar), alinhamento,
   **tarja** opcional (com/sem, cor, opacidade, cantos arredondados).
 - Caixa presa à área segura (arrastar e redimensionar respeitam o limite).
-- Na loja a cliente vê a capa **limpa**: sem linhas de corte nem de área segura e sem rótulos técnicos; só um leve
-  escurecido onde a capa some no acabamento (arame e dobra/sangria), com a dica "A faixa mais escura fica no arame e
-  na borda". As marcas técnicas (corte, área segura, área do arame, dobra/sangria, legenda) ficam no painel.
+- Na loja a cliente vê a capa **limpa**: sem linhas de corte nem de área segura e sem rótulos técnicos. As áreas
+  restritas ficam escurecidas e com nomes que ela entende: "Perímetro do arame" e, na capa dura, "Esta parte vai para
+  trás da agenda/do caderno/do planner/do produto" (dobra; na capa mole, "Esta parte é cortada"), com legenda abaixo
+  da capa. As marcas técnicas (corte, área segura, área do arame, dobra/sangria, legenda) ficam no painel.
 - Texto longo: fonte reduz sozinha até um mínimo legível; abaixo disso, aviso e não deixa extrapolar.
 - Funciona com toque no celular.
 - Fontes exibidas escritas com o próprio texto da cliente.
@@ -195,6 +196,11 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
   pedido como enviados (a vendedora baixa o original), com aviso de DPI < 200 para imagens e a mesma
   caixa "tenho direito de usar". A vendedora decide, por produto, se aceita miolo e envelope da cliente
   (padrão: aceita); se não aceita, o grupo só oferece as opções dela.
+  Na loja, abaixo das opções do grupo miolo/envelope aparece "Tem o seu próprio miolo?" / "Tem a sua própria arte
+  de envelope?" com a caixa de direitos e o envio; o arquivo enviado fica escolhido no lugar das opções da vendedora
+  (o envelope em imagem aparece no 3D). No pedido a opção fica "Miolo da cliente: nome.pdf" / "Envelope da cliente:
+  nome.png" e o painel mostra **Baixar arquivo da cliente** (o original, como veio). O arquivo é apagado na entrega,
+  como a imagem da capa. A vendedora liga/desliga em Produto → Dados do produto → "Arquivos da cliente".
 - Nenhuma proteção anti-print. Imagens servidas em versão otimizada para web (desempenho), originais
   só no servidor.
 
@@ -403,6 +409,8 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 - **Painel do tema**: "Novo tema" abre um painel com o **nome e as capas** da biblioteca (toca para pôr/tirar;
   busca por nome; filtros "Sem tema" / "Escolhidas"; "Marcar todas estas"), salvos juntos. Tocar num tema da
   lista abre o mesmo painel para editar nome e capas ou apagar o tema (as capas continuam na biblioteca).
+- **Enviar capas**: a tela de envio lista os temas para as capas já entrarem neles e tem **"Novo tema"** ao
+  lado: cria o tema na hora (só o nome), antes de as capas subirem, e já o deixa marcado para este envio.
   Também dá para fazer pelo outro lado: selecionar capas na aba "Capas" e tocar em "Temas".
 - Enquadramento automático por tamanho de produto + DPI efetivo por tamanho (pode estar ok no A5 e baixo no A4);
   ajuste manual onde precisar.

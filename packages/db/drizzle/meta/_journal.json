@@ -50,6 +50,13 @@
       "when": 1793701505483,
       "tag": "0006_painel_avisos_e_mensagem",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793718578301,
+      "tag": "0007_arquivos_da_cliente",
+      "breakpoints": true
     }
   ]
 }
