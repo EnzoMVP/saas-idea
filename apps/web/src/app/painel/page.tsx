@@ -251,6 +251,7 @@ export default async function PanelHome() {
             href={`/${store.slug}`}
             target="_blank"
             rel="noreferrer"
+            data-tour="view-store"
             className={cn(
               buttonVariants({ variant: "ghost" }),
               "h-10 rounded-xl text-primary",

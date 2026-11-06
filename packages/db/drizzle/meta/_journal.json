@@ -78,6 +78,13 @@
       "when": 1793993033416,
       "tag": "0010_modelos_herdam_regras_do_produto",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794005298781,
+      "tag": "0011_tutorial_guiado",
+      "breakpoints": true
     }
   ]
 }

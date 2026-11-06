@@ -27,7 +27,9 @@ export default async function NewProductPage() {
       </Link>
       <h1 className="text-2xl font-bold tracking-tight">Novo produto</h1>
       {fromMaterials ? (
-        <MaterialsProductForm materials={materials} />
+        <div data-tour="product-form">
+          <MaterialsProductForm materials={materials} />
+        </div>
       ) : (
         <div className="grid gap-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-foreground/5">
           <span className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
