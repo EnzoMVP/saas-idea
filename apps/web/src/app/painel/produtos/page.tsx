@@ -69,6 +69,7 @@ export default async function ProductsPage() {
       >
         <Link
           href={`/painel/produtos/${product.id}`}
+          data-tour="product-card"
           className="flex min-w-0 flex-1 items-center gap-3"
         >
           <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary/10 text-primary">
@@ -132,6 +133,7 @@ export default async function ProductsPage() {
         </div>
         <Link
           href="/painel/produtos/novo"
+          data-tour="product-new"
           className={cn(
             buttonVariants(),
             "h-11 rounded-xl px-4 text-base font-semibold",
@@ -152,6 +154,7 @@ export default async function ProductsPage() {
           </p>
           <Link
             href="/painel/produtos/novo"
+            data-tour="product-new"
             className={cn(buttonVariants(), "h-11 rounded-xl px-4")}
           >
             Criar produto

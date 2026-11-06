@@ -127,6 +127,7 @@ export function MaterialsBoard({
             <Button
               variant="outline"
               className="h-11 w-full rounded-xl border-dashed font-semibold"
+              data-tour={`material-add-${section.kind}`}
               onClick={() => setAdding(section.kind)}
             >
               <PlusIcon />

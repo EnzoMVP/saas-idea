@@ -9,6 +9,7 @@ import { BrandMark } from "@/components/panel/brand-mark";
 import { OnboardingBanner } from "@/components/panel/onboarding-banner";
 import { BottomTabs, SidebarNav } from "@/components/panel/shell/nav";
 import { UserMenu } from "@/components/panel/shell/user-menu";
+import { PanelTour } from "@/components/panel/tour/panel-tour";
 import { getSellerSession } from "@/lib/auth/session";
 import { BRAND_NAME } from "@/lib/brand";
 import {
@@ -22,6 +23,8 @@ import {
   imageUrl,
   orderCounts,
 } from "@/lib/panel/store-data";
+import { isTourActive, parseTourState } from "@/lib/panel/tour";
+import { getTourStatus } from "@/lib/panel/tour-server";
 
 export const metadata: Metadata = {
   title: { default: "Painel", template: `%s · Painel · ${BRAND_NAME}` },
@@ -79,14 +82,17 @@ export default async function PanelLayout({
   }
 
   const store = session.store;
-  const [onboarding, avatarUrl, counts] = await Promise.all([
+  // Tutorial guiado (§6.2.1): só lojas criadas com ele e enquanto não concluído; loja encerrada não tem.
+  const tourOn = isTourActive(parseTourState(store.tour)) && !store.closedAt;
+  const [onboarding, avatarUrl, counts, tour] = await Promise.all([
     getOnboardingState(store),
     imageUrl(store.avatarKey),
     orderCounts(store.id, ["awaiting_approval"]),
+    tourOn ? getTourStatus(store.id) : null,
   ]);
   const credits = availableCredits(store);
   const badges = { "/painel/pedidos": counts.awaiting_approval ?? 0 };
-  const showBanner = !isOnboardingComplete(onboarding);
+  const showBanner = !isOnboardingComplete(onboarding) && !tour;
 
   return (
     <div className="flex min-h-dvh flex-1 bg-muted/40">
@@ -167,6 +173,7 @@ export default async function PanelLayout({
       </div>
 
       <BottomTabs badges={badges} />
+      {tourOn ? <PanelTour initial={tour} /> : null}
     </div>
   );
 }

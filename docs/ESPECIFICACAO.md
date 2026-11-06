@@ -326,7 +326,9 @@ envio ──► aguardando_creditos ──(recarga, FIFO)──► aguardando_ap
 No topo, "Como a sua loja funciona" (aberto no primeiro acesso): materiais → produtos → capas e modelos prontos →
 a cliente personaliza (só os textos) → a vendedora recebe o arquivo pronto. Cada etapa explica a regra que importa.
 
-1. Loja: nome, link (`slug`), foto de perfil, banner, WhatsApp.
+1. Loja: nome, link (`slug`), foto de perfil, banner, WhatsApp. Criada a loja, começa o tutorial guiado
+   obrigatório (§6.2.1), que cobre materiais, capas, produto e modelo pronto; esta lista continua como o
+   passo a passo completo (com fontes, folha de teste e divulgação) no Início.
 2. **Materiais** (§6.4.1). Aviso: produtos só podem ser montados com os materiais cadastrados (mínimo: um tamanho e
    um tipo de capa). Feita quando existem os dois.
 3. **Primeiro produto** montado com os materiais (sem materiais, manda voltar à etapa 2).
@@ -336,6 +338,48 @@ a cliente personaliza (só os textos) → a vendedora recebe o arquivo pronto. C
 6. **Fontes** (§6.7): a plataforma já traz as mais usadas; adicionar as próprias é opcional.
 7. Folha de teste de impressão (§3.6).
 8. Loja no ar: copiar link, compartilhar; resumo de como chega um pedido (crédito, WhatsApp).
+
+### 6.2.1 Tutorial guiado obrigatório (primeiro acesso ao painel)
+
+Logo depois de criar a loja (§6.2 etapa 1), o painel abre um tutorial no estilo **"coach marks"**: a tela escurece,
+o botão certo fica num recorte com uma **seta grande** e um balão curto ("Passo 3 de 10"). A vendedora toca no
+botão, faz a ação e o tutorial segue. Enquanto ele não termina, **o resto do painel fica bloqueado** (o escuro não
+recebe toques); só o recorte responde.
+
+- **Só no primeiro contato**: vale para lojas criadas a partir dele (`stores.tour`; `null` = sem tutorial, como as
+  lojas antigas e as de teste). Progresso no banco, por loja: sair no meio e voltar (outro aparelho, outro dia)
+  **retoma de onde parou**.
+- **Cada etapa valida de verdade**: as etapas de dado só avançam quando o dado existe no banco (o navegador consulta
+  `GET /api/painel/tour` ao trocar de tela e a cada 1,5 s); clicar não basta. Etapas de clique e "pular" são
+  conferidas no servidor (só a etapa atual; obrigatória não pula).
+- Etapas, nesta ordem:
+
+  | #  | Etapa                     | Obrigatória | Termina quando                                         |
+  | -- | ------------------------- | ----------- | ------------------------------------------------------ |
+  | 1  | Boas-vindas               | sim         | toca em "Começar"                                      |
+  | 2  | Tamanho (Meus materiais)  | sim         | existe um material `size`                              |
+  | 3  | Tipo de capa              | sim         | existe um material `cover_type`                        |
+  | 4  | Arame e cores             | não         | existe um material `wire` (ou "Pular")                 |
+  | 5  | Capas                     | sim         | existe uma capa (frente) recebida: em preparo ou pronta |
+  | 6  | Primeiro produto          | sim         | existe um produto                                      |
+  | 7  | Primeiro modelo pronto    | sim         | um produto tem layout de textos (≥ 1 caixa, §6.6)      |
+  | 8  | Foto da loja              | não         | a loja tem foto (ou "Pular")                           |
+  | 9  | Ver a loja como a cliente | não         | toca em "Ver loja" no Início (abre aba nova) ou "Pular" |
+  | 10 | Loja pronta               | sim         | toca em "Concluir" (grava `completedAt`)               |
+
+- Cada etapa leva até a tela certa: se a vendedora está em outra tela, a seta aponta o item da navegação (barra
+  lateral no computador; aba inferior no celular, "Mais" para Minha loja). Formulários grandes (enviar capas, novo
+  produto, layout de textos) ficam inteiros no recorte e o balão vai fixo no topo, com "Esconder".
+- Diálogo aberto (ex.: "Adicionar tamanho"): o tutorial sai da frente até ele fechar.
+- **Celular primeiro**: a 360 px a seta e o balão vão para o lado com mais espaço (acima ou abaixo do alvo), o balão
+  ocupa a largura menos 16 px de cada lado, a tela rola até o alvo e acompanha rolagem e teclado.
+- Alvo que não aparece: na tela errada, botão "Ir para ..."; na tela certa, a dica fica solta sem bloquear (nunca
+  trava a vendedora).
+- Durante o tutorial a faixa "Sua loja está N/8 pronta" some; ao concluir, ela volta com o que falta do primeiro uso
+  (fontes, folha de teste, divulgar).
+- Âncoras: atributos `data-tour="..."` nos botões (`nav-materiais`, `material-add-size`, `covers-upload`,
+  `product-new`, `product-layout`, `layout-editor`, `view-store`...). Textos e alvos em
+  `components/panel/tour/tour-steps.ts`; regras puras em `lib/panel/tour.ts`.
 
 ### 6.3 Slug da loja
 

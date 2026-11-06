@@ -152,6 +152,7 @@ export default async function ProductPage({
         </Link>
         <Link
           href={`/painel/produtos/${product.id}/layout`}
+          data-tour="product-layout"
           className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-primary hover:bg-primary/5"
         >
           <TypeIcon className="size-4" />

@@ -14,6 +14,7 @@ import { nextSlugChangeAt, oldSlugRedirectExpiry } from "@/lib/panel/slug";
 import { checkSlug, type SlugCheck } from "@/lib/panel/slug-availability";
 import { isStoreImageKey } from "@/lib/panel/storage-keys";
 import { markOnboarding } from "@/lib/panel/store-data";
+import { EMPTY_TOUR } from "@/lib/panel/tour";
 import { normalizeWhatsapp } from "@/lib/panel/whatsapp";
 import {
   CUSTOMER_CONTACT_TEMPLATE_MAX,
@@ -63,6 +64,8 @@ export async function createStore(input: {
         slug,
         whatsapp,
         onboarding,
+        // Loja nova = primeiro contato: o tutorial guiado é obrigatório (§6.2.1).
+        tour: EMPTY_TOUR,
       }),
     );
   } catch (err) {
