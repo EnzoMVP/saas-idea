@@ -4,8 +4,10 @@ import { schema, withStore } from "@capaki/db";
 import { and, count, eq, inArray, sql } from "drizzle-orm";
 import {
   ackTourStep,
+  exitTour,
   isTourActive,
   parseTourState,
+  replayTour,
   skipTourStep,
   type TourChange,
   type TourFacts,
@@ -76,10 +78,20 @@ export async function getTourStatus(
   });
 }
 
-/** Confirma (clique) ou pula a etapa atual; devolve a nova situação. */
+/** "Rever tutorial" (§6.2.1): recomeça do início como passeio opcional. */
+export async function restartTour(storeId: string): Promise<void> {
+  await withStore(storeId, (tx) =>
+    tx
+      .update(schema.stores)
+      .set({ tour: replayTour() })
+      .where(eq(schema.stores.id, storeId)),
+  );
+}
+
+/** Confirma (clique), pula a etapa atual ou sai do "Rever tutorial"; devolve a nova situação. */
 export async function changeTour(
   storeId: string,
-  action: "ack" | "skip",
+  action: "ack" | "skip" | "exit",
   step: TourStepId,
 ): Promise<
   { ok: true; status: TourStatus | null } | { ok: false; error: string }
@@ -93,9 +105,11 @@ export async function changeTour(
     if (!state || !isTourActive(state)) return { ok: true, status: null };
     const facts = await loadFacts(tx, storeId);
     const change: TourChange =
-      action === "ack"
-        ? ackTourStep(state, facts, step, new Date())
-        : skipTourStep(state, facts, step);
+      action === "exit"
+        ? exitTour(state, new Date())
+        : action === "ack"
+          ? ackTourStep(state, facts, step, new Date())
+          : skipTourStep(state, facts, step);
     if (!change.ok) return change;
     await tx
       .update(schema.stores)

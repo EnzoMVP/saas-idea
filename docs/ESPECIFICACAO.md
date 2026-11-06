@@ -434,6 +434,10 @@ recebe toques); só o recorte responde.
   ocupa a largura menos 16 px de cada lado, a tela rola até o alvo e acompanha rolagem e teclado.
 - Alvo que não aparece: na tela errada, botão "Ir para ..."; na tela certa, a dica fica solta sem bloquear (nunca
   trava a vendedora).
+- **Rever tutorial** (Minha loja → Ajuda): recomeça o tutorial do início como **passeio opcional**
+  (`stores.tour.replay = true`). Nada é revalidado no banco: toda etapa avança por "Próximo", e "Sair do tutorial"
+  aparece em todas as etapas (grava `completedAt`). Serve para quem já concluiu e para lojas sem tutorial; nunca
+  prende o painel.
 - Durante o tutorial a faixa "Sua loja está N/8 pronta" some; ao concluir, ela volta com o que falta do primeiro uso
   (fontes, folha de teste, divulgar).
 - Âncoras: atributos `data-tour="..."` nos botões (`nav-materiais`, `material-add-size`, `covers-upload`,

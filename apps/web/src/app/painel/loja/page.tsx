@@ -1,5 +1,10 @@
 // Minha loja: nome, WhatsApp, mensagem do "Chamar no WhatsApp", foto, banner e link (troca 1x a cada 30 dias). Mostra como a loja aparece.
-import { ExternalLinkIcon, TypeIcon, UserCogIcon } from "lucide-react";
+import {
+  ExternalLinkIcon,
+  GraduationCapIcon,
+  TypeIcon,
+  UserCogIcon,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -10,6 +15,7 @@ import { initials } from "@/lib/panel/initials";
 import { nextSlugChangeAt } from "@/lib/panel/slug";
 import { imageUrl } from "@/lib/panel/store-data";
 import { StoreImagesForm } from "../comecar/_steps/store-step";
+import { restartTourAction } from "../tour-actions";
 import { ContactMessageForm } from "./contact-message-form";
 import { ProfileForm, SlugForm } from "./store-settings";
 
@@ -155,6 +161,21 @@ export default async function StoreSettingsPage() {
               <UserCogIcon className="size-4" />
               Abrir conta e dados
             </Link>
+          </Card>
+          <Card
+            title="Ajuda"
+            description="Reveja o passo a passo do painel quando quiser. Dá para sair a qualquer momento."
+          >
+            <form action={restartTourAction}>
+              <button
+                type="submit"
+                className="inline-flex h-10 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                data-testid="tour-restart"
+              >
+                <GraduationCapIcon className="size-4" />
+                Rever tutorial
+              </button>
+            </form>
           </Card>
         </aside>
       </div>

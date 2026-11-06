@@ -22,6 +22,7 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import {
   ackTourStepAction,
+  exitTourAction,
   skipTourStepAction,
 } from "@/app/painel/tour-actions";
 import { Button } from "@/components/ui/button";
@@ -135,9 +136,14 @@ export function PanelTour({ initial }: { initial: TourStatus | null }) {
 
   const [pending, startTransition] = useTransition();
   const change = useCallback(
-    (action: "ack" | "skip", step: string) =>
+    (action: "ack" | "skip" | "exit", step: string) =>
       startTransition(async () => {
-        const run = action === "ack" ? ackTourStepAction : skipTourStepAction;
+        const run =
+          action === "ack"
+            ? ackTourStepAction
+            : action === "exit"
+              ? exitTourAction
+              : skipTourStepAction;
         let r: Awaited<ReturnType<typeof run>>;
         try {
           r = await run(step);
@@ -169,6 +175,7 @@ export function PanelTour({ initial }: { initial: TourStatus | null }) {
         finish={status.step === "finish"}
         pending={pending}
         onConfirm={() => change("ack", status.step)}
+        onExit={status.replay ? () => change("exit", status.step) : undefined}
       />,
       document.body,
     );
@@ -186,8 +193,10 @@ export function PanelTour({ initial }: { initial: TourStatus | null }) {
       home={ui.home}
       atHome={pathname === ui.home.href}
       pending={pending}
+      replay={status.replay}
       onSkip={() => change("skip", status.step)}
       onAck={() => change("ack", status.step)}
+      onExit={() => change("exit", status.step)}
     />,
     document.body,
   );
@@ -218,12 +227,15 @@ function ModalStep({
   finish,
   pending,
   onConfirm,
+  onExit,
 }: {
   modal: TourModal;
   progress: React.ReactNode;
   finish: boolean;
   pending: boolean;
   onConfirm: () => void;
+  /** "Rever tutorial": dá para sair a qualquer momento. */
+  onExit?: () => void;
 }) {
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => button.current?.focus(), []);
@@ -272,6 +284,16 @@ function ModalStep({
           {pending ? <Loader2Icon className="animate-spin" /> : null}
           {modal.cta}
         </Button>
+        {onExit && !finish ? (
+          <Button
+            variant="ghost"
+            className="mt-2 h-11 w-full rounded-xl"
+            disabled={pending}
+            onClick={onExit}
+          >
+            Sair do tutorial
+          </Button>
+        ) : null}
       </section>
     </div>
   );
@@ -285,8 +307,10 @@ function Spotlight({
   home,
   atHome,
   pending,
+  replay,
   onSkip,
   onAck,
+  onExit,
 }: {
   phase: TourPhase;
   progress: React.ReactNode;
@@ -295,8 +319,11 @@ function Spotlight({
   home: { href: string; label: string };
   atHome: boolean;
   pending: boolean;
+  /** "Rever tutorial": cada etapa avança por "Próximo" e dá para sair. */
+  replay: boolean;
   onSkip: () => void;
   onAck: () => void;
+  onExit: () => void;
 }) {
   const router = useRouter();
   const [view, setView] = useState<View>({ kind: "searching" });
@@ -387,7 +414,28 @@ function Spotlight({
     return () => document.removeEventListener("click", onClick, true);
   }, [phase.ackOnClick]);
 
-  const footer = (
+  const footer = replay ? (
+    <div className="mt-3 flex items-center justify-between gap-2">
+      <button
+        type="button"
+        onClick={onExit}
+        disabled={pending}
+        className="-ml-2 inline-flex h-10 items-center rounded-lg px-2 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        data-testid="tour-exit"
+      >
+        Sair do tutorial
+      </button>
+      <Button
+        className="h-10 rounded-xl px-5"
+        disabled={pending}
+        onClick={onAck}
+        data-testid="tour-next"
+      >
+        {pending ? <Loader2Icon className="animate-spin" /> : null}
+        Próximo
+      </Button>
+    </div>
+  ) : (
     <div className="mt-3 flex items-center justify-between gap-2">
       {optional ? (
         <button
