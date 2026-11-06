@@ -6,7 +6,7 @@
 // muda vêm do produto (§6.6): "Ver como a cliente" abre o editor da loja com elas.
 import { type DesignRules, lockedTextIds } from "@capaki/domain";
 import type { CoverDesign, PrintSpec, TextBox } from "@capaki/print-engine";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { saveDesignLayout } from "@/app/painel/capas/actions";
 import {
@@ -80,6 +80,15 @@ export function DesignLayoutEditor({
   // Ao lado do editor só com folga; antes disso, o mesmo alternador Editar × 3D da loja.
   const sideBySide = useMinWidth(1280);
   const [view, setView] = useState<EditorView>("edit");
+  // Celular: ao abrir o 3D, ele sobe para logo abaixo do alternador (como na loja), longe da barra "Salvar textos".
+  const preview3dRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (sideBySide || view !== "3d") return;
+    preview3dRef.current?.scrollIntoView({
+      block: "start",
+      behavior: "instant",
+    });
+  }, [view, sideBySide]);
   // A cliente abre o modelo com estas opções: as do modelo e as fixas pelas regras do produto
   // (mesma regra da loja).
   const optionIds = useMemo(
@@ -219,7 +228,11 @@ export function DesignLayoutEditor({
         </div>
         {(sideBySide || view === "3d") && (
           <div
-            className={cn("grid gap-2", sideBySide && "sticky top-8")}
+            ref={preview3dRef}
+            className={cn(
+              "grid gap-2",
+              sideBySide ? "sticky top-8" : "scroll-mt-32 md:scroll-mt-20",
+            )}
             data-testid="design-layout-3d"
           >
             <ProductPreview3D
