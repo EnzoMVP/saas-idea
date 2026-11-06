@@ -1,3 +1,4 @@
+import type { DesignRules } from "@capaki/domain";
 import type {
   BackCover,
   BackgroundAdjust,
@@ -48,6 +49,14 @@ export const products = pgTable(
       .$type<TextBox[]>()
       .notNull()
       .default([]),
+    /**
+     * O que a cliente pode mudar nos modelos prontos do produto (textos, enquadramento, opções fixas).
+     * Todos os modelos herdam; ler com `normalizeDesignRules` (@capaki/domain). `{}` = tudo liberado.
+     */
+    designRules: jsonb("design_rules")
+      .$type<Partial<DesignRules>>()
+      .notNull()
+      .default({}),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -245,7 +254,10 @@ export const designs = pgTable(
     coverArtId: uuid("cover_art_id")
       .notNull()
       .references(() => coverArts.id, { onDelete: "cascade" }),
-    /** null = usa o layout padrão do produto. */
+    /**
+     * null = usa o layout padrão do produto. As regras do que a cliente muda vêm do produto
+     * (`products.designRules`); aqui só dá para deixar mais caixas fixas (`TextBox.locked`).
+     */
     textLayout: jsonb("text_layout").$type<TextBox[]>(),
     /** Enquadramento manual por tamanho: { [productSizeId]: BackgroundAdjust }. */
     adjustBySize: jsonb("adjust_by_size")

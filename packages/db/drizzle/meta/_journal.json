@@ -64,6 +64,13 @@
       "when": 1793969810123,
       "tag": "0008_remove_arquivos_da_cliente",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793988891217,
+      "tag": "0009_modelos_herdam_regras_do_produto",
+      "breakpoints": true
     }
   ]
 }

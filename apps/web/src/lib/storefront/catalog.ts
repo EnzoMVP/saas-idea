@@ -1,6 +1,7 @@
 // Dados do catálogo da loja pública. Tudo passa por `withStore` (RLS da loja).
 import "server-only";
 import { schema, type Tx, withStore } from "@capaki/db";
+import { lockedTextIds, normalizeDesignRules } from "@capaki/domain";
 import { pieceSize } from "@capaki/print-engine";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { cache } from "react";
@@ -505,6 +506,13 @@ export async function getCustomizeData(
             themeIds: data.themeIds,
             textLayout: d.d.textLayout ?? data.product.defaultTextLayout,
             adjustBySize: d.d.adjustBySize,
+            rules: normalizeDesignRules(data.product.designRules),
+            lockedTextIds: [
+              ...lockedTextIds(
+                d.d.textLayout ?? data.product.defaultTextLayout,
+                data.product.defaultTextLayout,
+              ),
+            ],
           }
         : null,
     productTextLayout: data.product.defaultTextLayout,

@@ -2,6 +2,7 @@
 // Server Actions de produtos: produto, tamanhos (gabarito + preço), grupos de opções e opções.
 // Toda leitura/escrita passa por withStore (RLS da loja). Nada confia em ids vindos do navegador sem checar.
 import { schema, type Tx, withStore } from "@capaki/db";
+import { type DesignRules, READY_TEXT_MODES } from "@capaki/domain";
 import { textBoxSchema } from "@capaki/orders";
 import { type BackCover, MAX_TEXT_BOXES } from "@capaki/print-engine";
 import { and, asc, eq, max } from "drizzle-orm";
@@ -286,6 +287,45 @@ export async function saveDefaultLayout(
       .returning({ id: products.id }),
   );
   if (updated.length === 0) return fail("Produto não encontrado.");
+  refresh(productId);
+  return { ok: true };
+}
+
+const designRulesSchema = z.object({
+  texts: z.enum(READY_TEXT_MODES),
+  coverAdjust: z.boolean(),
+  fixedGroupIds: z.array(z.uuid()).max(100),
+});
+
+/**
+ * O que a cliente pode mudar nos modelos prontos do produto. Todos os modelos herdam (§6.6).
+ * Grupos fixos só valem se forem deste produto.
+ */
+export async function saveDesignRules(
+  productId: string,
+  raw: unknown,
+): Promise<ActionResult> {
+  const { store } = await requireSeller();
+  const parsed = designRulesSchema.safeParse(raw);
+  if (!parsed.success) return fail("Não conseguimos salvar. Tente de novo.");
+  const saved = await withStore(store.id, async (tx) => {
+    const groups = await tx
+      .select({ id: optionGroups.id })
+      .from(optionGroups)
+      .where(eq(optionGroups.productId, productId));
+    const own = new Set(groups.map((g) => g.id));
+    const rules: DesignRules = {
+      texts: parsed.data.texts,
+      coverAdjust: parsed.data.coverAdjust,
+      fixedGroupIds: parsed.data.fixedGroupIds.filter((id) => own.has(id)),
+    };
+    return tx
+      .update(products)
+      .set({ designRules: rules })
+      .where(eq(products.id, productId))
+      .returning({ id: products.id });
+  });
+  if (saved.length === 0) return fail("Produto não encontrado.");
   refresh(productId);
   return { ok: true };
 }

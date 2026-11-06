@@ -3,6 +3,7 @@ import "server-only";
 import { schema, withStore } from "@capaki/db";
 import { artDpiBySize, type DpiSize, type SizeDpi } from "@capaki/db/art-dpi";
 import { listDpiSizes } from "@capaki/db/catalog";
+import { type DesignRules, normalizeDesignRules } from "@capaki/domain";
 import type {
   BackgroundAdjust,
   PrintSpec,
@@ -16,6 +17,7 @@ const {
   coverArtThemes,
   designs,
   importBatches,
+  optionGroups,
   products,
   productSizes,
   themes,
@@ -260,6 +262,10 @@ export interface DesignLayoutData {
   productLayout: TextBox[];
   /** null = usa o layout padrão do produto. */
   ownLayout: TextBox[] | null;
+  /** O que a cliente muda: herdado do produto (§6.6). */
+  rules: DesignRules;
+  /** Nomes dos grupos de opções fixos pelas regras do produto. */
+  fixedGroupNames: string[];
 }
 
 export async function getDesignLayout(
@@ -281,6 +287,7 @@ export async function getDesignLayout(
         productId: products.id,
         productName: products.name,
         productLayout: products.defaultTextLayout,
+        designRules: products.designRules,
         ownLayout: designs.textLayout,
         adjustBySize: designs.adjustBySize,
       })
@@ -306,6 +313,19 @@ export async function getDesignLayout(
       .orderBy(desc(productSizes.isDefault), asc(productSizes.position))
       .limit(1);
     const url = row.status === "ready" ? mediaUrl(row.webKey) : null;
+    const rules = normalizeDesignRules(row.designRules);
+    const fixedGroups = rules.fixedGroupIds.length
+      ? await tx
+          .select({ name: optionGroups.name })
+          .from(optionGroups)
+          .where(
+            and(
+              eq(optionGroups.productId, row.productId),
+              inArray(optionGroups.id, rules.fixedGroupIds),
+            ),
+          )
+          .orderBy(asc(optionGroups.position))
+      : [];
     return {
       designId: row.designId,
       artId: row.artId,
@@ -323,6 +343,8 @@ export async function getDesignLayout(
       adjust: size ? row.adjustBySize[size.id] : undefined,
       productLayout: row.productLayout,
       ownLayout: row.ownLayout,
+      rules,
+      fixedGroupNames: fixedGroups.map((g) => g.name),
     };
   });
 }
@@ -389,4 +411,61 @@ export async function getImport(storeId: string, batchId: string) {
       .where(inArray(importBatches.id, [batchId])),
   );
   return row ?? null;
+}
+
+// ── Modelos prontos de um produto (página do produto no painel) ─────────────
+
+export interface ProductDesignCard {
+  designId: string;
+  artId: string;
+  fileName: string;
+  thumbUrl: string | null;
+  /** Destaque no topo da loja (menor = primeiro). */
+  featuredPosition: number | null;
+  /** O modelo tem textos próprios (senão usa o layout padrão do produto). */
+  ownLayout: boolean;
+  /** Capa ainda preparando ou com erro: não aparece na loja. */
+  ready: boolean;
+}
+
+/** Modelos ativos do produto: destaques primeiro, depois as capas mais novas. */
+export async function listProductDesigns(
+  storeId: string,
+  productId: string,
+): Promise<ProductDesignCard[]> {
+  const rows = await withStore(storeId, (tx) =>
+    tx
+      .select({
+        designId: designs.id,
+        artId: coverArts.id,
+        fileName: coverArts.fileName,
+        thumbKey: coverArts.thumbKey,
+        status: coverArts.status,
+        featuredPosition: designs.featuredPosition,
+        hasOwnLayout: isNotNull(designs.textLayout).mapWith(Boolean),
+      })
+      .from(designs)
+      .innerJoin(coverArts, eq(coverArts.id, designs.coverArtId))
+      .where(
+        and(
+          eq(designs.productId, productId),
+          eq(designs.active, true),
+          eq(coverArts.usage, "cover"),
+        ),
+      )
+      .orderBy(
+        asc(designs.featuredPosition),
+        desc(coverArts.createdAt),
+        asc(coverArts.fileName),
+      ),
+  );
+  return rows.map((r) => ({
+    designId: r.designId,
+    artId: r.artId,
+    fileName: r.fileName,
+    thumbUrl: mediaUrl(r.thumbKey),
+    featuredPosition: r.featuredPosition,
+    ownLayout: r.hasOwnLayout,
+    ready: r.status === "ready",
+  }));
 }

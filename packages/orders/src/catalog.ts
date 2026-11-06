@@ -4,12 +4,17 @@
 import { schema, type Tx } from "@capaki/db";
 import type { ChosenOption } from "@capaki/db/schema";
 import {
+  checkReadyTexts,
+  fixedOptionId,
   isOptionalGroupKind,
+  lockedTextIds,
   MAX_ITEM_QUANTITY,
   NO_OPTION,
   noOptionLabel,
+  normalizeDesignRules,
 } from "@capaki/domain";
 import {
+  adaptTextBoxes,
   type BackCover,
   type Background,
   type BackgroundAdjust,
@@ -24,7 +29,7 @@ import {
   type Size,
   type TextBox,
 } from "@capaki/print-engine";
-import { and, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { type FontRef, loadStoreFonts } from "./fonts";
 
@@ -59,6 +64,8 @@ export const textBoxSchema = z.object({
   y: mm,
   width: z.number().positive().max(1000),
   align: z.enum(["left", "center", "right"]),
+  /** Layout de modelo pronto: texto fixo da vendedora (não vai para o pedido). */
+  locked: z.boolean().optional(),
   plate: z
     .object({
       enabled: z.boolean(),
@@ -120,6 +127,8 @@ export interface Catalog {
   arts: Map<string, ArtRow>;
   uploads: Map<string, UploadRow>;
   designs: Map<string, DesignRow>;
+  /** Tamanho em que o layout de texto do produto foi desenhado (o padrão; senão o primeiro ativo). */
+  layoutSpecs: Map<string, PrintSpec>;
   fonts: Map<string, FontRef>;
 }
 
@@ -169,6 +178,34 @@ export async function loadCatalog(
           ),
         )
     : [];
+  const layoutSizeRows = productIds.length
+    ? await tx
+        .select({
+          productId: productSizes.productId,
+          printSpec: productSizes.printSpec,
+          isDefault: productSizes.isDefault,
+        })
+        .from(productSizes)
+        .where(
+          and(
+            eq(productSizes.storeId, storeId),
+            inArray(productSizes.productId, productIds),
+            eq(productSizes.active, true),
+          ),
+        )
+        .orderBy(asc(productSizes.position), asc(productSizes.createdAt))
+    : [];
+  const layoutSpecs = new Map<string, PrintSpec>();
+  // Mesmo critério da loja e do painel: o tamanho marcado como padrão; senão o primeiro ativo.
+  for (const r of layoutSizeRows)
+    if (!layoutSpecs.has(r.productId))
+      layoutSpecs.set(r.productId, r.printSpec);
+  const withDefault = new Set<string>();
+  for (const r of layoutSizeRows)
+    if (r.isDefault && !withDefault.has(r.productId)) {
+      withDefault.add(r.productId);
+      layoutSpecs.set(r.productId, r.printSpec);
+    }
   const groupRows = productIds.length
     ? await tx
         .select()
@@ -248,6 +285,7 @@ export async function loadCatalog(
     arts: new Map(artRows.map((r) => [r.id, r])),
     uploads: new Map(uploadRows.map((r) => [r.id, r])),
     designs: new Map(designRows.map((r) => [r.id, r])),
+    layoutSpecs,
     fonts: await loadStoreFonts(tx, storeId),
   };
 }
@@ -329,6 +367,25 @@ export function resolveItem(
     );
   const spec = opts.editing?.printSpec ?? size.printSpec;
 
+  // Modelo pronto: tem que existir, estar ativo e ser deste produto; a capa é a do modelo (enviar a
+  // própria imagem é o "faça você mesmo"). O que a cliente pode mudar vem das regras do PRODUTO, que
+  // todos os modelos herdam (§4.2, §6.6). A correção pela vendedora (lenient) não segue essas regras.
+  let designRow: DesignRow | null = null;
+  if (item.mode === "ready_design") {
+    const d = item.designId ? catalog.designs.get(item.designId) : undefined;
+    if (!d || (!d.active && !lenient) || d.productId !== product.id)
+      throw unavailable("Um dos modelos escolhidos não está mais disponível.");
+    if (
+      item.design.background.kind !== "art" ||
+      item.design.background.artId !== d.coverArtId
+    )
+      throw invalid("A capa do modelo pronto não confere.");
+    designRow = d;
+  }
+  const designId = designRow?.id ?? null;
+  const rules =
+    designRow && !lenient ? normalizeDesignRules(product.designRules) : null;
+
   // Opções: cada grupo do produto com a escolha (ou o padrão da vendedora). Envelope, marca-página e
   // elástico aceitam "sem" (NO_OPTION): fica gravado como "Sem elástico", sem cor (§4.2, §6.4).
   const groups = catalog.groupsByProduct.get(product.id) ?? [];
@@ -345,7 +402,13 @@ export function resolveItem(
       (o) => o.active || lenient,
     );
     if (active.length === 0) continue;
-    const wanted = item.optionIds[group.id];
+    // Grupo fixo no modelo pronto: sempre o padrão da vendedora, seja qual for o pedido.
+    const wanted = rules?.fixedGroupIds.includes(group.id)
+      ? fixedOptionId({
+          defaultOptionId: group.defaultOptionId,
+          options: active,
+        })
+      : item.optionIds[group.id];
     if (wanted === NO_OPTION) {
       if (!isOptionalGroupKind(group.kind))
         throw invalid(`Escolha uma opção em "${group.name}".`);
@@ -377,22 +440,6 @@ export function resolveItem(
     });
   }
 
-  // Modelo pronto: tem que existir, estar ativo e ser deste produto. A cliente personaliza tudo
-  // (textos, fontes, cores, posição, opções); só não troca a capa — enviar a própria imagem é o
-  // "faça você mesmo" (§4.2, §6.6).
-  let designId: string | null = null;
-  if (item.mode === "ready_design") {
-    const d = item.designId ? catalog.designs.get(item.designId) : undefined;
-    if (!d || (!d.active && !lenient) || d.productId !== product.id)
-      throw unavailable("Um dos modelos escolhidos não está mais disponível.");
-    if (
-      item.design.background.kind !== "art" ||
-      item.design.background.artId !== d.coverArtId
-    )
-      throw invalid("A capa do modelo pronto não confere.");
-    designId = d.id;
-  }
-
   // Fundo (dimensões sempre do banco).
   const uploadIds: string[] = [];
   const bg = item.design.background;
@@ -406,7 +453,12 @@ export function resolveItem(
     )
       throw unavailable("Uma das capas escolhidas não está mais disponível.");
     const px = artPixelSize(art);
-    const adj = fitAdjust(px, spec, bg.adjust);
+    // Enquadramento travado pelo produto: vale o da vendedora para este tamanho.
+    const wantedAdj =
+      rules && designRow && !rules.coverAdjust
+        ? designRow.adjustBySize[size.id]
+        : bg.adjust;
+    const adj = fitAdjust(px, spec, wantedAdj);
     background = {
       kind: "art",
       artId: art.id,
@@ -490,6 +542,22 @@ export function resolveItem(
   const ids = new Set(textBoxes.map((t) => t.id));
   if (ids.size !== textBoxes.length)
     throw invalid("Caixas de texto repetidas.");
+  if (rules && designRow) {
+    const productLayout = product.defaultTextLayout;
+    const layout = designRow.textLayout ?? productLayout;
+    const expected = adaptTextBoxes(
+      layout,
+      catalog.layoutSpecs.get(product.id) ?? spec,
+      spec,
+    );
+    const problem = checkReadyTexts(
+      rules,
+      expected,
+      textBoxes,
+      lockedTextIds(layout, productLayout),
+    );
+    if (problem) throw invalid(problem);
+  }
 
   const dpis = [frontDpi, backDpi].filter((d): d is number => d !== null);
   const minDpi = dpis.length ? Math.min(...dpis) : null;

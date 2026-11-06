@@ -2,6 +2,7 @@ import type { ProductKind } from "@/components/editor/product-words";
 // Tipos de visualização da loja pública (serializáveis: atravessam servidor → cliente e vão ao localStorage).
 
 import type { OptionGroupKind, WireSpec } from "@capaki/db/schema";
+import type { DesignRules } from "@capaki/domain";
 import type { BackCover, PrintSpec, TextBox } from "@capaki/print-engine";
 import type { InteriorLayout } from "@/lib/interior-layouts";
 import type { FontOption, ImageRef } from "../../components/editor/contract";
@@ -95,6 +96,10 @@ export interface CustomizeData {
       string,
       { zoom: number; offsetX: number; offsetY: number }
     >;
+    /** O que a cliente muda, herdado do produto (§6.6). */
+    rules: DesignRules;
+    /** Textos fixos (do produto e do modelo): a cliente não mexe. */
+    lockedTextIds: string[];
   } | null;
   /** Texto padrão do produto (usado no "faça você mesmo"). */
   productTextLayout: TextBox[];

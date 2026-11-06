@@ -96,6 +96,11 @@ export interface TextBox {
   width: Mm;
   align: TextAlign;
   plate?: TextPlate;
+  /**
+   * Só em layouts de modelo pronto (produto/modelo): texto fixo da vendedora, a cliente não troca nem
+   * mexe. Não vai para o pedido nem afeta o desenho.
+   */
+  locked?: boolean;
 }
 
 export const MAX_TEXT_BOXES = 5;

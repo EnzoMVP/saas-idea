@@ -39,10 +39,12 @@ import {
 } from "@/lib/storefront/cart-store";
 import {
   accessoriesFor,
+  applyFixedOptions,
   backCoverFor,
   buildInitialDesign,
   changeDesignSize,
   defaultOptionIds,
+  enforceReadyRules,
   FALLBACK_SPEC,
   insideLayersFor,
   optionSummary,
@@ -61,6 +63,7 @@ import type {
 import { uploadCustomerBackground } from "@/lib/storefront/upload";
 import { cn } from "@/lib/utils";
 import {
+  FixedOptionRow,
   OptionGroupPicker,
   QuantityStepper,
   Section,
@@ -133,7 +136,12 @@ export function Customizer({
 
   const defaults = useCallback((): State => {
     const sizeId = data.layoutSizeId || data.sizes[0]?.id || "";
-    const optionIds = defaultOptionIds(data.groups, data.design?.themeIds);
+    // Modelo pronto: grupos fixos pelas regras do produto já vêm no padrão da vendedora.
+    const optionIds = applyFixedOptions(
+      data.groups,
+      defaultOptionIds(data.groups, data.design?.themeIds),
+      data.design?.rules.fixedGroupIds ?? [],
+    );
     const spec = specOf(sizeId);
     const layoutSpec = specOf(data.layoutSizeId);
     const art = data.design ? data.images[data.design.artId] : undefined;
@@ -157,6 +165,23 @@ export function Customizer({
   const [added, setAdded] = useState(false);
   const restoredToast = useRef(false);
 
+  // Modelo pronto: o que vem de fora (carrinho, rascunho) passa pelas regras do produto; fora delas, recomeça.
+  const withRules = useCallback(
+    (s: State): State | null => {
+      if (!data.design) return s;
+      const r = enforceReadyRules(
+        data.design,
+        data.groups,
+        s,
+        s.sizeId,
+        specOf(s.sizeId),
+        specOf(data.layoutSizeId),
+      );
+      return r ? { ...s, ...r } : null;
+    },
+    [data.design, data.groups, data.layoutSizeId, specOf],
+  );
+
   // Estado inicial: item do carrinho (edição) > rascunho salvo > padrões da vendedora.
   useEffect(() => {
     const base = defaults();
@@ -166,7 +191,7 @@ export function Customizer({
       );
       if (found) {
         const it = found.item;
-        setState({
+        const fromCart = withRules({
           sizeId: data.sizes.some((s) => s.id === it.productSizeId)
             ? it.productSizeId
             : base.sizeId,
@@ -179,7 +204,10 @@ export function Customizer({
           quantity: it.quantity,
           uploads: found.display.images,
         });
-        return;
+        if (fromCart) {
+          setState(fromCart);
+          return;
+        }
       }
     }
     const draft = loadDraft(key);
@@ -188,18 +216,22 @@ export function Customizer({
       mode === "diy" ||
       (draft.design.background.kind === "art" &&
         draft.design.background.artId === data.design?.artId);
-    if (draft && sameArt && data.sizes.some((s) => s.id === draft.sizeId)) {
-      setState({
-        sizeId: draft.sizeId,
-        optionIds: reconcileOptionIds(
-          data.groups,
-          draft.optionIds,
-          data.design?.themeIds,
-        ),
-        design: draft.design,
-        quantity: clampQuantity(draft.quantity),
-        uploads: draft.images ?? {},
-      });
+    const restored =
+      draft && sameArt && data.sizes.some((s) => s.id === draft.sizeId)
+        ? withRules({
+            sizeId: draft.sizeId,
+            optionIds: reconcileOptionIds(
+              data.groups,
+              draft.optionIds,
+              data.design?.themeIds,
+            ),
+            design: draft.design,
+            quantity: clampQuantity(draft.quantity),
+            uploads: draft.images ?? {},
+          })
+        : null;
+    if (restored) {
+      setState(restored);
       if (!restoredToast.current) {
         restoredToast.current = true;
         toast("Continuamos de onde você parou", {
@@ -219,6 +251,7 @@ export function Customizer({
     setState(base);
   }, [
     defaults,
+    withRules,
     editItemId,
     key,
     mode,
@@ -410,6 +443,9 @@ export function Customizer({
       fonts={data.fonts}
       images={images}
       mode="customer"
+      textOnly={data.design?.rules.texts === "words"}
+      lockedTextIds={data.design?.lockedTextIds}
+      allowBackgroundAdjust={data.design?.rules.coverAdjust ?? true}
       allowBackgroundUpload={mode === "diy"}
       onUploadBackground={onUpload}
       onWarningsChange={onWarnings}
@@ -433,6 +469,18 @@ export function Customizer({
     />
   );
 
+  // O que este modelo deixa mudar (regras do produto).
+  const rules = data.design?.rules;
+  const someFixed =
+    (data.design?.lockedTextIds.length ?? 0) > 0 ||
+    (rules?.fixedGroupIds.length ?? 0) > 0;
+  const readyHint =
+    rules?.texts === "words"
+      ? "Neste modelo você troca as palavras dos textos e escolhe as opções."
+      : someFixed
+        ? "Mude textos, fontes, cores e posição e escolha as opções; o que está marcado como fixo é da loja."
+        : "Mude o que quiser: textos, fontes, cores, posição, arame, miolo, envelope.";
+
   // No celular a dica vai para baixo da prévia: o alternador Editar/3D ocupa o lugar e a capa sobe.
   const hint = (
     <p
@@ -443,8 +491,7 @@ export function Customizer({
     >
       {mode === "ready_design" ? (
         <>
-          Mude o que quiser: textos, fontes, cores, posição, arame, miolo,
-          envelope. Só a capa é da loja; para usar a sua imagem,{" "}
+          {readyHint} Só a capa é da loja; para usar a sua imagem,{" "}
           <Link
             href={`/${store.slug}/${data.product.id}/personalizar?modo=diy`}
             className="font-medium text-foreground underline underline-offset-4"
@@ -569,17 +616,25 @@ export function Customizer({
               {null}
             </Section>
           )}
-          {data.groups.map((g) => (
-            <OptionGroupPicker
-              key={g.id}
-              group={g}
-              value={state.optionIds[g.id]}
-              onChange={(id) => changeOption(g.id, id)}
-              themeIds={data.design?.themeIds}
-              imageUrl={imageUrl}
-              frontUrl={frontUrl}
-            />
-          ))}
+          {data.groups.map((g) =>
+            data.design?.rules.fixedGroupIds.includes(g.id) ? (
+              <FixedOptionRow
+                key={g.id}
+                group={g}
+                value={state.optionIds[g.id]}
+              />
+            ) : (
+              <OptionGroupPicker
+                key={g.id}
+                group={g}
+                value={state.optionIds[g.id]}
+                onChange={(id) => changeOption(g.id, id)}
+                themeIds={data.design?.themeIds}
+                imageUrl={imageUrl}
+                frontUrl={frontUrl}
+              />
+            ),
+          )}
           <Section
             title="Quantidade"
             aside={`${formatBRL(size.priceCents)} cada`}
