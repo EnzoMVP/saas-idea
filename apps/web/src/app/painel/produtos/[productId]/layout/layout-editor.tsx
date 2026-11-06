@@ -12,6 +12,9 @@ import {
 } from "@/components/editor";
 import { Button } from "@/components/ui/button";
 
+/** No produto nada vem herdado: a vendedora decide aqui quais textos são fixos. */
+const NO_INHERITED_LOCKS = { inheritedIds: [] } as const;
+
 /** Fundo neutro: aqui só importa onde o texto fica, a capa muda em cada modelo. */
 const NEUTRAL_BACKGROUND = { kind: "solid", colorHex: "#f3e8ea" } as const;
 
@@ -62,6 +65,7 @@ export function LayoutEditor({
         fonts={fonts}
         images={{}}
         mode="seller"
+        lockControl={NO_INHERITED_LOCKS}
         onWarningsChange={setWarnings}
       />
       {warnings.length > 0 && (

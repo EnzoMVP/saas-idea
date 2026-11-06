@@ -2,13 +2,13 @@
 // Server Actions de produtos: produto, tamanhos (gabarito + preço), grupos de opções e opções.
 // Toda leitura/escrita passa por withStore (RLS da loja). Nada confia em ids vindos do navegador sem checar.
 import { schema, type Tx, withStore } from "@capaki/db";
+import { type DesignRules, READY_TEXT_MODES } from "@capaki/domain";
 import { textBoxSchema } from "@capaki/orders";
 import { type BackCover, MAX_TEXT_BOXES } from "@capaki/print-engine";
 import { and, asc, eq, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireSeller } from "@/lib/auth/session";
-import { syncDesigns } from "@/lib/catalog/designs";
 import { type ActionResult, fail } from "@/lib/panel/action-result";
 import {
   type BuiltOption,
@@ -40,11 +40,6 @@ const { products, productSizes, optionGroups, options, coverArts, themes } =
 function refresh(productId?: string) {
   revalidatePath("/painel", "layout");
   if (productId) revalidatePath(`/painel/produtos/${productId}`);
-}
-
-/** Após criar/arquivar/reativar produto, os modelos prontos (capa × produto) acompanham. */
-async function afterCatalogChange(storeId: string): Promise<void> {
-  await syncDesigns(storeId);
 }
 
 /** Valida o tamanho e força a folha certa (A4 → A3 quando não cabe). */
@@ -238,7 +233,6 @@ export async function createProductFromMaterials(input: {
   });
   if (result.ok) {
     await markOnboarding(store.id, { productDone: true, optionsDone: true });
-    await afterCatalogChange(store.id);
     refresh();
   }
   return result;
@@ -290,6 +284,45 @@ export async function saveDefaultLayout(
   return { ok: true };
 }
 
+const designRulesSchema = z.object({
+  texts: z.enum(READY_TEXT_MODES),
+  coverAdjust: z.boolean(),
+  fixedGroupIds: z.array(z.uuid()).max(100),
+});
+
+/**
+ * O que a cliente pode mudar nos modelos prontos do produto. Todos os modelos herdam (§6.6).
+ * Grupos fixos só valem se forem deste produto.
+ */
+export async function saveDesignRules(
+  productId: string,
+  raw: unknown,
+): Promise<ActionResult> {
+  const { store } = await requireSeller();
+  const parsed = designRulesSchema.safeParse(raw);
+  if (!parsed.success) return fail("Não conseguimos salvar. Tente de novo.");
+  const saved = await withStore(store.id, async (tx) => {
+    const groups = await tx
+      .select({ id: optionGroups.id })
+      .from(optionGroups)
+      .where(eq(optionGroups.productId, productId));
+    const own = new Set(groups.map((g) => g.id));
+    const rules: DesignRules = {
+      texts: parsed.data.texts,
+      coverAdjust: parsed.data.coverAdjust,
+      fixedGroupIds: parsed.data.fixedGroupIds.filter((id) => own.has(id)),
+    };
+    return tx
+      .update(products)
+      .set({ designRules: rules })
+      .where(eq(products.id, productId))
+      .returning({ id: products.id });
+  });
+  if (saved.length === 0) return fail("Produto não encontrado.");
+  refresh(productId);
+  return { ok: true };
+}
+
 /** Arquivar (some da loja, nada é apagado) ou reativar. */
 export async function setProductActive(
   productId: string,
@@ -304,7 +337,6 @@ export async function setProductActive(
       .returning({ id: products.id }),
   );
   if (updated.length === 0) return fail("Produto não encontrado.");
-  await afterCatalogChange(store.id);
   refresh(productId);
   revalidatePath("/painel/produtos");
   return { ok: true };

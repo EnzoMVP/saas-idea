@@ -77,9 +77,17 @@ export default async function ProductLayoutPage({
         <p className="font-semibold">É o ponto de partida da cliente</p>
         <p className="mt-1">
           Nos modelos prontos, a cliente começa com estas caixas (ex.: “Seu nome
-          aqui” vira “Ana Clara”) e pode mudar tudo: texto, fonte, cor, tamanho,
-          lugar, e adicionar ou apagar caixas. Só a capa é sua; para usar a
-          própria imagem ela escolhe “Faça você mesmo”.{" "}
+          aqui” vira “Ana Clara”). O quanto ela muda (só as palavras ou tudo) é
+          definido em{" "}
+          <Link
+            href={`/painel/produtos/${product.id}#o-que-a-cliente-muda`}
+            className="font-medium underline underline-offset-4"
+          >
+            O que a cliente muda
+          </Link>
+          , e vale para todos os modelos. Toque numa caixa e desligue “A cliente
+          pode trocar este texto” para deixá-la fixa (ex.: o ano). Só a capa é
+          sua; para usar a própria imagem ela escolhe “Faça você mesmo”.{" "}
           <Link
             href="/painel/loja/fontes"
             className="font-medium underline underline-offset-4"

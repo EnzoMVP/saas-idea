@@ -71,6 +71,7 @@ const canonical = (boxes: readonly TextBox[]) =>
       y: b.y,
       width: b.width,
       align: b.align,
+      locked: !!b.locked,
       plate: b.plate
         ? {
             enabled: b.plate.enabled,

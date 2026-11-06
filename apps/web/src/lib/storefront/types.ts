@@ -2,7 +2,13 @@ import type { ProductKind } from "@/components/editor/product-words";
 // Tipos de visualização da loja pública (serializáveis: atravessam servidor → cliente e vão ao localStorage).
 
 import type { OptionGroupKind, WireSpec } from "@capaki/db/schema";
-import type { BackCover, PrintSpec, TextBox } from "@capaki/print-engine";
+import type { DesignRules } from "@capaki/domain";
+import type {
+  BackCover,
+  BackgroundAdjust,
+  PrintSpec,
+  TextBox,
+} from "@capaki/print-engine";
 import type { InteriorLayout } from "@/lib/interior-layouts";
 import type { FontOption, ImageRef } from "../../components/editor/contract";
 import type { CartItem } from "../orders/contract";
@@ -28,10 +34,41 @@ export interface ProductCardView {
   sizesCount: number;
 }
 
+/** Tudo para desenhar o mini 3D de um modelo pronto: capa com os textos e o arame escolhido. */
+export interface DesignMockupView {
+  /** Gabarito do tamanho padrão (o layout do modelo é desenhado nele). */
+  spec: PrintSpec;
+  artId: string;
+  image: ImageRef;
+  adjust?: BackgroundAdjust;
+  textBoxes: TextBox[];
+  wireHex: string | null;
+  wire: WireSpec | null;
+}
+
 export interface DesignCardView {
   id: string;
   imageUrl: string;
   name: string;
+  mockup?: DesignMockupView;
+  /** Busca na loja inteira: o modelo é de outro produto (link, proporção e nome próprios). */
+  href?: string;
+  aspect?: number;
+  productName?: string;
+}
+
+/** Tema com modelos do produto: miniatura (primeiro modelo) e quantos modelos tem. */
+export interface ThemeTileView {
+  id: string;
+  name: string;
+  count: number;
+  thumbUrl: string | null;
+}
+
+/** Resumo do que a cliente escolhe no produto ("4 cores de arame", "3 elásticos"...). */
+export interface MaterialSummaryView {
+  kind: OptionGroupKind;
+  label: string;
 }
 
 /** Capa da loja que a cliente pode escolher no "faça você mesmo". */
@@ -95,7 +132,15 @@ export interface CustomizeData {
       string,
       { zoom: number; offsetX: number; offsetY: number }
     >;
+    /** O que a cliente muda, herdado do produto (§6.6). */
+    rules: DesignRules;
+    /** Textos fixos (do produto e do modelo): a cliente não mexe. */
+    lockedTextIds: string[];
+    /** Opções que a vendedora escolheu para o modelo (arame...): vêm marcadas. */
+    optionDefaults: Record<string, string>;
   } | null;
+  /** "Faça você mesmo" aberto a partir de uma categoria: as capas dela primeiro. */
+  diyTheme: { id: string; name: string } | null;
   /** Texto padrão do produto (usado no "faça você mesmo"). */
   productTextLayout: TextBox[];
   images: Record<string, ImageRef>;

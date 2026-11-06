@@ -1,5 +1,5 @@
 {
-  "id": "d70414a7-796e-4327-a37d-6b5210ca0eac",
+  "id": "19b56573-6ceb-428c-8400-9a64c70cbc41",
   "prevId": "8229a4fc-4f3b-4732-827d-39b9d72a7e9f",
   "version": "7",
   "dialect": "postgresql",
@@ -831,6 +831,25 @@
           "primaryKey": false,
           "notNull": true
         },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "theme_id": {
+          "name": "theme_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "option_defaults": {
+          "name": "option_defaults",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
         "text_layout": {
           "name": "text_layout",
           "type": "jsonb",
@@ -873,8 +892,8 @@
         }
       },
       "indexes": {
-        "designs_product_art_key": {
-          "name": "designs_product_art_key",
+        "designs_product_art_idx": {
+          "name": "designs_product_art_idx",
           "columns": [
             {
               "expression": "product_id",
@@ -889,7 +908,7 @@
               "nulls": "last"
             }
           ],
-          "isUnique": true,
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -954,6 +973,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "designs_theme_id_themes_id_fk": {
+          "name": "designs_theme_id_themes_id_fk",
+          "tableFrom": "designs",
+          "tableTo": "themes",
+          "columnsFrom": [
+            "theme_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -3623,12 +3655,6 @@
         },
         "onboarding": {
           "name": "onboarding",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tour": {
-          "name": "tour",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false

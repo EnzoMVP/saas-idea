@@ -13,6 +13,7 @@ import {
   AlignLeft,
   AlignRight,
   Check,
+  Lock,
   Trash2,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -57,6 +58,8 @@ export function TextPanel({
   onDone,
   blocked,
   textOnly = false,
+  fixed = false,
+  lock,
 }: {
   box: TextBox;
   fonts: FontOption[];
@@ -68,14 +71,57 @@ export function TextPanel({
   blocked: boolean;
   /** Modelo pronto: só o texto (fonte, cor, tamanho e tarja são da vendedora). */
   textOnly?: boolean;
+  /** Loja: texto fixo da vendedora (a cliente só vê). */
+  fixed?: boolean;
+  /** Painel: chave "A cliente pode trocar este texto". `inherited` = fixo no produto (não destrava aqui). */
+  lock?: { inherited: boolean; locked: boolean };
 }) {
   const [tab, setTab] = useState<Tab>("font");
   const plate = box.plate ?? { ...DEFAULT_PLATE, enabled: false };
   const setPlate = (p: Partial<typeof plate>, key?: string) =>
     onPatch({ plate: { ...plate, ...p } }, key);
 
+  if (fixed)
+    return (
+      <div className="flex flex-col gap-3" data-testid="text-panel">
+        <p className="flex min-h-11 items-center gap-2 rounded-xl border bg-muted/50 px-3 text-base">
+          <Lock className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <span className="min-w-0 truncate">{box.text || "(vazio)"}</span>
+        </p>
+        <p className="text-sm text-muted-foreground" data-testid="fixed-text">
+          Este texto é fixo da loja e vai assim no produto.
+        </p>
+        <Button onClick={onDone} size="lg" className="h-11 w-full">
+          <Check /> Pronto
+        </Button>
+      </div>
+    );
+
   return (
     <div className="flex flex-col gap-3" data-testid="text-panel">
+      {lock ? (
+        <div className="flex items-start justify-between gap-3 rounded-xl bg-muted/60 px-3 py-2.5">
+          <div className="min-w-0 text-sm">
+            <p id={`lock-label-${box.id}`} className="font-medium">
+              A cliente pode trocar este texto
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {lock.inherited
+                ? "Fixo em todos os modelos deste produto (Especificações do produto)."
+                : lock.locked
+                  ? "Fixo: a cliente vê, mas não muda."
+                  : "Ela troca as palavras no modelo pronto."}
+            </p>
+          </div>
+          <Switch
+            aria-labelledby={`lock-label-${box.id}`}
+            checked={!lock.inherited && !lock.locked}
+            disabled={lock.inherited}
+            onCheckedChange={(on) => onPatch({ locked: !on })}
+            data-testid="lock-switch"
+          />
+        </div>
+      ) : null}
       <div className="flex items-center gap-2">
         <Input
           aria-label="Texto"

@@ -132,6 +132,34 @@ function BackCoverSwatch({
   );
 }
 
+/** Grupo fixo no modelo pronto (regra do produto): a cliente vê o que vai, sem trocar. */
+export function FixedOptionRow({
+  group,
+  value,
+}: {
+  group: OptionGroupView;
+  value: string | undefined;
+}) {
+  const o = group.options.find((x) => x.id === value);
+  return (
+    <Section title={group.name} aside={o?.name}>
+      <p
+        className="flex items-center gap-2 text-sm text-muted-foreground"
+        data-testid="fixed-option"
+      >
+        {o?.colorHex ? (
+          <span
+            className="size-5 shrink-0 rounded-full ring-1 ring-foreground/10"
+            style={{ background: o.colorHex }}
+            aria-hidden
+          />
+        ) : null}
+        Neste modelo a loja já escolheu esta opção.
+      </p>
+    </Section>
+  );
+}
+
 export function OptionGroupPicker({
   group,
   value,
