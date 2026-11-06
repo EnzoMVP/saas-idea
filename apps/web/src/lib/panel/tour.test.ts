@@ -3,11 +3,14 @@ import {
   ackTourStep,
   currentTourStep,
   EMPTY_TOUR,
+  exitTour,
   isTourActive,
+  isTourReplay,
   isTourStepId,
   missingRequiredSteps,
   NO_TOUR_FACTS,
   parseTourState,
+  replayTour,
   skipTourStep,
   TOUR_STEPS,
   type TourFacts,
@@ -203,6 +206,7 @@ describe("tourStatus", () => {
       check: "ack",
       number: 1,
       total: TOUR_STEPS.length,
+      replay: false,
     });
     const s = tourStatus({ ...EMPTY_TOUR, acked: ["welcome"] }, NO_TOUR_FACTS);
     expect(s?.step).toBe("size");
@@ -213,5 +217,37 @@ describe("tourStatus", () => {
   it("isTourStepId", () => {
     expect(isTourStepId("covers")).toBe(true);
     expect(isTourStepId("x")).toBe(false);
+  });
+});
+
+describe("rever tutorial (passeio opcional)", () => {
+  it("recomeça do início mesmo com tudo feito, e cada etapa avança por clique", () => {
+    let state = replayTour();
+    expect(isTourActive(state)).toBe(true);
+    expect(isTourReplay(state)).toBe(true);
+    expect(tourStatus(state, ALL)).toMatchObject({
+      step: "welcome",
+      replay: true,
+    });
+    for (const step of TOUR_STEPS) {
+      expect(tourStatus(state, ALL)?.check).toBe("ack");
+      const r = ackTourStep(state, ALL, step.id, NOW);
+      if (!r.ok) throw new Error(r.error);
+      state = r.state;
+    }
+    expect(state.completedAt).toBe(NOW.toISOString());
+    expect(state.replay).toBe(false);
+  });
+
+  it("dá para sair a qualquer momento; o tutorial do primeiro acesso não", () => {
+    const out = exitTour(replayTour(), NOW);
+    expect(out.ok && out.state.completedAt).toBe(NOW.toISOString());
+    expect(out.ok && isTourActive(out.state)).toBe(false);
+    expect(exitTour(EMPTY_TOUR, NOW).ok).toBe(false);
+  });
+
+  it("parseTourState guarda o modo", () => {
+    expect(parseTourState(replayTour())?.replay).toBe(true);
+    expect(parseTourState({ acked: [] })?.replay).toBeUndefined();
   });
 });

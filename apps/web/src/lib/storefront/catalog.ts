@@ -891,6 +891,10 @@ export interface ModelEditorData {
   themes: { id: string; name: string }[];
   fonts: FontOption[];
   totalCovers: number;
+  /** Capas do produto ainda em preparo no servidor: aparecem na escolha quando ficarem prontas. */
+  preparingCovers: number;
+  /** Capas do produto que o servidor não conseguiu preparar (a vendedora vê o motivo em Capas). */
+  failedCovers: number;
   /** O que a cliente muda: herdado do produto, vale para este modelo (§6.6). */
   rules: DesignRules;
   /** Nomes dos grupos de opções fixos pelas regras do produto. */
@@ -960,10 +964,21 @@ export async function getModelEditorData(
           )
           .orderBy(asc(optionGroups.position))
       : [];
-    const [{ covers } = { covers: 0 }] = await tx
-      .select({ covers: sql<number>`count(*)::int` })
+    const [
+      { covers, preparing, failed } = { covers: 0, preparing: 0, failed: 0 },
+    ] = await tx
+      .select({
+        covers: sql<number>`(count(*) filter (where ${coverArts.status} = 'ready'))::int`,
+        preparing: sql<number>`(count(*) filter (where ${coverArts.status} = 'processing'))::int`,
+        failed: sql<number>`(count(*) filter (where ${coverArts.status} = 'failed'))::int`,
+      })
       .from(coverArts)
-      .where(coverAvailable(productId));
+      .where(
+        and(
+          eq(coverArts.usage, "cover"),
+          sql`(${coverArts.productIds} is null or ${productId}::uuid = any(${coverArts.productIds}))`,
+        ),
+      );
     const [model] = designId
       ? await tx
           .select({ d: designs, art: coverArts })
@@ -980,6 +995,8 @@ export async function getModelEditorData(
       wireGroup: wireGroup ? { ...wireGroup, opts: wireOpts } : null,
       themes,
       covers,
+      preparing,
+      failed,
       rules,
       fixedGroupNames: fixedGroups.map((g) => g.name),
       model: model ?? null,
@@ -1019,6 +1036,8 @@ export async function getModelEditorData(
       textBoxes.map((b) => b.fontId),
     ),
     totalCovers: data.covers,
+    preparingCovers: data.preparing,
+    failedCovers: data.failed,
     rules: data.rules,
     fixedGroupNames: data.fixedGroupNames,
     model:

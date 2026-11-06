@@ -38,7 +38,6 @@ import {
   useCart,
 } from "@/lib/storefront/cart-store";
 import {
-  applyFixedOptions,
   backCoverFor,
   buildInitialDesign,
   changeDesignSize,
@@ -47,6 +46,7 @@ import {
   FALLBACK_SPEC,
   optionSummary,
   pieceAspect,
+  readyDesignOptionIds,
   reconcileOptionIds,
 } from "@/lib/storefront/design";
 import { formatBRL } from "@/lib/storefront/format";
@@ -115,16 +115,11 @@ export function Customizer({
     // Modelo pronto: as opções que a vendedora escolheu (arame...) já vêm marcadas; grupos fixos
     // pelas regras do produto ficam na escolha do modelo (ou no padrão do produto).
     const optionIds = data.design
-      ? applyFixedOptions(
-          data.groups,
-          reconcileOptionIds(
-            data.groups,
-            data.design.optionDefaults,
-            data.design.themeIds,
-          ),
-          data.design.rules.fixedGroupIds,
-          data.design.optionDefaults,
-        )
+      ? readyDesignOptionIds(data.groups, {
+          optionDefaults: data.design.optionDefaults,
+          themeIds: data.design.themeIds,
+          fixedGroupIds: data.design.rules.fixedGroupIds,
+        })
       : defaultOptionIds(data.groups);
     const spec = specOf(sizeId);
     const layoutSpec = specOf(data.layoutSizeId);

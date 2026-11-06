@@ -37,6 +37,11 @@ export interface TourState {
   skipped: string[];
   /** ISO 8601; preenchido ao concluir. */
   completedAt: string | null;
+  /**
+   * "Rever tutorial" (§6.2.1): passeio opcional de quem já concluiu. Toda etapa avança por "Próximo"
+   * e dá para sair a qualquer momento (não bloqueia o painel).
+   */
+  replay?: boolean;
 }
 
 /** Loja da vendedora. Uma loja por usuária. */

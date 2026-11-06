@@ -20,6 +20,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -129,6 +130,16 @@ export function ModelEditor({ data }: { data: ModelEditorData }) {
   );
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pending, start] = useTransition();
+
+  // Capas ainda em preparo no servidor: atualiza sozinho até ficarem prontas (o resto da tela fica como está).
+  const preparing = data.preparingCovers > 0;
+  useEffect(() => {
+    if (!preparing) return;
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, 3000);
+    return () => clearInterval(t);
+  }, [preparing, router]);
 
   const images = useMemo(
     () => (cover ? { [cover.artId]: cover.image } : {}),
@@ -308,7 +319,11 @@ export function ModelEditor({ data }: { data: ModelEditorData }) {
         <Step
           n={2}
           title="Capa do modelo"
-          hint={`Uma das ${data.totalCovers} capas da sua biblioteca disponíveis neste produto.`}
+          hint={
+            data.totalCovers > 0
+              ? `Uma das ${data.totalCovers} capas da sua biblioteca disponíveis neste produto.`
+              : "Uma capa da sua biblioteca disponível neste produto."
+          }
         >
           <div className="flex items-center gap-3">
             <div
@@ -344,11 +359,37 @@ export function ModelEditor({ data }: { data: ModelEditorData }) {
               </Button>
             </div>
           </div>
-          {data.totalCovers === 0 && (
-            <p className="mt-3 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">
-              Envie capas na Biblioteca de capas para montar modelos.
+          {data.preparingCovers > 0 ? (
+            <p
+              role="status"
+              className="mt-3 flex items-start gap-2 rounded-2xl bg-sky-50 p-3 text-sm text-sky-950"
+              data-testid="model-covers-preparing"
+            >
+              <Loader2Icon className="mt-0.5 size-4 shrink-0 animate-spin" />
+              <span>
+                {data.totalCovers === 0
+                  ? "Sua capa está sendo preparada… Leva alguns segundos e ela aparece aqui sozinha."
+                  : data.preparingCovers === 1
+                    ? "Mais 1 capa está sendo preparada… Ela aparece aqui sozinha quando ficar pronta."
+                    : `Mais ${data.preparingCovers} capas estão sendo preparadas… Elas aparecem aqui sozinhas quando ficarem prontas.`}
+              </span>
             </p>
-          )}
+          ) : data.totalCovers === 0 ? (
+            <p className="mt-3 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">
+              {data.failedCovers > 0 ? (
+                <>
+                  Não conseguimos preparar sua capa. Veja o motivo e envie de
+                  novo em{" "}
+                  <Link href="/painel/capas" className="font-medium underline">
+                    Capas
+                  </Link>
+                  .
+                </>
+              ) : (
+                "Envie capas na Biblioteca de capas para montar modelos."
+              )}
+            </p>
+          ) : null}
         </Step>
 
         {wg && wg.options.length > 0 && (

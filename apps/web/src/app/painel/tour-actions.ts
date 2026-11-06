@@ -1,13 +1,15 @@
 "use server";
-// Server Actions do tutorial guiado (spec §6.2.1): confirmar a etapa atual por clique ou pular uma opcional.
+// Server Actions do tutorial guiado (spec §6.2.1): confirmar a etapa atual por clique, pular uma opcional,
+// rever o tutorial (passeio opcional) e sair dele.
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getSellerSession } from "@/lib/auth/session";
 import { type ActionResult, fail } from "@/lib/panel/action-result";
 import { isTourStepId, type TourStatus } from "@/lib/panel/tour";
-import { changeTour } from "@/lib/panel/tour-server";
+import { changeTour, restartTour } from "@/lib/panel/tour-server";
 
 async function run(
-  action: "ack" | "skip",
+  action: "ack" | "skip" | "exit",
   step: string,
 ): Promise<ActionResult<{ status: TourStatus | null }>> {
   const session = await getSellerSession();
@@ -26,4 +28,17 @@ export async function ackTourStepAction(step: string) {
 
 export async function skipTourStepAction(step: string) {
   return run("skip", step);
+}
+
+export async function exitTourAction(step: string) {
+  return run("exit", step);
+}
+
+/** "Rever tutorial": recomeça do Início, sem bloquear quem já concluiu (dá para sair). */
+export async function restartTourAction(): Promise<void> {
+  const session = await getSellerSession();
+  if (!session?.store) redirect("/entrar");
+  await restartTour(session.store.id);
+  revalidatePath("/painel", "layout");
+  redirect("/painel");
 }

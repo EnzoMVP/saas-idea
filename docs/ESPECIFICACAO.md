@@ -428,12 +428,17 @@ recebe toques); só o recorte responde.
   produto, criar novo modelo) ficam inteiros no recorte e o balão vai fixo no topo, com "Esconder".
 - Modelo pronto: no produto, o tutorial **abre a seção "Modelos prontos"** se ela estiver minimizada e aponta
   "Criar novo modelo"; no editor do modelo, o recorte é o editor inteiro até "Criar modelo". A capa precisa estar
-  pronta (processada) para aparecer na escolha.
+  pronta (processada) para aparecer na escolha; enquanto ela é preparada, o editor mostra "Sua capa está sendo
+  preparada…" e atualiza sozinho (capa que falhou aponta para Capas, com o motivo).
 - Diálogo aberto (ex.: "Adicionar tamanho"): o tutorial sai da frente até ele fechar.
 - **Celular primeiro**: a 360 px a seta e o balão vão para o lado com mais espaço (acima ou abaixo do alvo), o balão
   ocupa a largura menos 16 px de cada lado, a tela rola até o alvo e acompanha rolagem e teclado.
 - Alvo que não aparece: na tela errada, botão "Ir para ..."; na tela certa, a dica fica solta sem bloquear (nunca
   trava a vendedora).
+- **Rever tutorial** (Minha loja → Ajuda): recomeça o tutorial do início como **passeio opcional**
+  (`stores.tour.replay = true`). Nada é revalidado no banco: toda etapa avança por "Próximo", e "Sair do tutorial"
+  aparece em todas as etapas (grava `completedAt`). Serve para quem já concluiu e para lojas sem tutorial; nunca
+  prende o painel.
 - Durante o tutorial a faixa "Sua loja está N/8 pronta" some; ao concluir, ela volta com o que falta do primeiro uso
   (fontes, folha de teste, divulgar).
 - Âncoras: atributos `data-tour="..."` nos botões (`nav-materiais`, `material-add-size`, `covers-upload`,

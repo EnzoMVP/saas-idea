@@ -101,6 +101,19 @@ export function isTourActive(state: TourState | null | undefined): boolean {
   return !!state && !state.completedAt;
 }
 
+/** "Rever tutorial": passeio opcional, sem validar dados e com saída a qualquer momento. */
+export function isTourReplay(state: TourState | null | undefined): boolean {
+  return !!state?.replay && !state.completedAt;
+}
+
+/** Como a etapa é confirmada nesta volta: no "Rever tutorial" tudo avança pelo clique em "Próximo". */
+export function tourCheckKind(
+  step: TourStepDef,
+  state: TourState,
+): "fact" | "ack" {
+  return state.replay ? "ack" : step.check.kind;
+}
+
 /** A etapa conta como feita: dado no banco (fact), clique (ack) ou pulada (só opcionais). */
 export function isTourStepDone(
   step: TourStepDef,
@@ -108,6 +121,7 @@ export function isTourStepDone(
   facts: TourFacts,
 ): boolean {
   if (!step.required && state.skipped.includes(step.id)) return true;
+  if (state.replay) return state.acked.includes(step.id);
   if (step.check.kind === "fact") return facts[step.check.fact];
   return state.acked.includes(step.id);
 }
@@ -149,7 +163,7 @@ export function ackTourStep(
   const current = currentTourStep(state, facts);
   if (current?.id !== id)
     return { ok: false, error: "Essa etapa não é a atual do tutorial." };
-  if (current.check.kind !== "ack")
+  if (tourCheckKind(current, state) !== "ack")
     return { ok: false, error: "Essa etapa termina quando você salvar." };
   if (id === "finish") {
     if (missingRequiredSteps(state, facts).length > 0)
@@ -160,10 +174,27 @@ export function ackTourStep(
         ...state,
         acked: [...state.acked, id],
         completedAt: now.toISOString(),
+        replay: false,
       },
     };
   }
   return { ok: true, state: { ...state, acked: [...state.acked, id] } };
+}
+
+/** "Rever tutorial": recomeça do início como passeio opcional (§6.2.1). */
+export function replayTour(): TourState {
+  return { acked: [], skipped: [], completedAt: null, replay: true };
+}
+
+/** Sair do tutorial: só no "Rever tutorial"; o tutorial do primeiro acesso continua obrigatório. */
+export function exitTour(state: TourState, now: Date): TourChange {
+  if (state.completedAt) return { ok: true, state };
+  if (!state.replay)
+    return { ok: false, error: "Termine o tutorial para liberar o painel." };
+  return {
+    ok: true,
+    state: { ...state, completedAt: now.toISOString(), replay: false },
+  };
 }
 
 /** Pula a etapa atual, se ela for opcional. */
@@ -191,6 +222,7 @@ export function parseTourState(raw: unknown): TourState | null {
     acked: ids(r.acked),
     skipped: ids(r.skipped),
     completedAt: typeof r.completedAt === "string" ? r.completedAt : null,
+    ...(r.replay === true ? { replay: true } : {}),
   };
 }
 
@@ -202,6 +234,8 @@ export interface TourStatus {
   /** 1-based, entre todas as etapas. */
   number: number;
   total: number;
+  /** "Rever tutorial": opcional, com "Próximo" e "Sair do tutorial". */
+  replay: boolean;
 }
 
 export function tourStatus(
@@ -213,8 +247,9 @@ export function tourStatus(
   return {
     step: step.id,
     required: step.required,
-    check: step.check.kind,
+    check: state ? tourCheckKind(step, state) : step.check.kind,
     number: TOUR_STEP_IDS.indexOf(step.id) + 1,
     total: TOUR_STEPS.length,
+    replay: !!state?.replay,
   };
 }

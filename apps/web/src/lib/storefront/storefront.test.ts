@@ -32,6 +32,7 @@ import {
   insideLayersFor,
   optionSummary,
   optionsInDisplayOrder,
+  readyDesignOptionIds,
   reconcileOptionIds,
   wireColorFor,
 } from "./design";
@@ -630,6 +631,31 @@ describe("modelo pronto herda as regras do produto", () => {
     });
     const same = { gw: "w1" };
     expect(applyFixedOptions(groups, same, [])).toBe(same);
+  });
+
+  it("modelo abre com as opções dele; grupo fixo sem escolha do modelo usa o padrão do produto", () => {
+    // Mesma regra da loja e do 3D do painel.
+    expect(
+      readyDesignOptionIds(groups, {
+        optionDefaults: { gw: "w1", gb: "sumiu" },
+        themeIds: [],
+        fixedGroupIds: [],
+      }),
+    ).toEqual({ gw: "w1", gb: "b1" });
+    expect(
+      readyDesignOptionIds(groups, {
+        optionDefaults: { gw: "w1" },
+        themeIds: [],
+        fixedGroupIds: ["gw"],
+      }).gw,
+    ).toBe("w1");
+    expect(
+      readyDesignOptionIds(groups, {
+        optionDefaults: {},
+        themeIds: [],
+        fixedGroupIds: ["gw"],
+      }).gw,
+    ).toBe("w2");
   });
 
   it("livre: mantém o que a cliente fez", () => {

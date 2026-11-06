@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { LazyToaster } from "@/components/ui/lazy-toaster";
-import { BRAND_NAME } from "@/lib/brand";
+import { APP_URL, BRAND_NAME } from "@/lib/brand";
 import "./globals.css";
 
 // Só "latin" é pré-carregado (cobre o português); latin-ext baixa sob demanda pelo unicode-range.
@@ -11,6 +11,8 @@ const sans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
+  // Imagens de compartilhamento (loja /[slug]) com URL absoluta do site.
+  metadataBase: new URL(APP_URL),
   title: {
     default: `${BRAND_NAME} · papelaria personalizada pronta para imprimir`,
     template: `%s · ${BRAND_NAME}`,
