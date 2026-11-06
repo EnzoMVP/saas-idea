@@ -42,7 +42,7 @@ const STEPS: TutorialStep[] = [
   },
   {
     title: "Cadastre seus materiais",
-    text: "Conte para o sistema o que tem na sua bancada. É a sua caixa de peças: tudo o que entra aqui você usa para montar os modelos.",
+    text: "Conte para o sistema o que tem na sua bancada. É a sua caixa de peças: tudo o que entra aqui você usa para montar os produtos.",
     bullets: [
       "Tamanhos de capa, com o gabarito de impressão já calculado",
       "Arames e suas cores, miolos, marcadores de página…",
@@ -51,12 +51,22 @@ const STEPS: TutorialStep[] = [
     mock: <MaterialsMock />,
   },
   {
-    title: "Monte os modelos prontos",
-    text: "Junte as peças que você cadastrou: uma capa, um tamanho, o arame, o marcador. Marque onde vai o nome e o modelo entra na sua loja.",
+    title: "Crie seus produtos",
+    text: "O produto é o que você vende: agenda, planner, caderno. Em cada um, marque quais dos seus materiais a cliente pode escolher.",
     bullets: [
-      "Combine só materiais que você já tem",
-      "Textos no lugar, como “Seu nome” e “2027”",
-      "A cliente troca o nome e escolhe entre as suas opções",
+      "Tamanhos e preço de cada produto",
+      "Arames, miolos e marcadores que valem para ele",
+      "Só entram materiais que você cadastrou",
+    ],
+    mock: <ProductsMock />,
+  },
+  {
+    title: "Monte os modelos prontos",
+    text: "Dentro de cada produto, junte capa, arame e marcador e marque onde vai o nome. Além dos modelos, a cliente pode montar o dela do zero.",
+    bullets: [
+      "Modelos prontos com “Seu nome” e “2027” no lugar",
+      "Ou a cliente monta o próprio, com os materiais desse produto",
+      "Nos dois casos, ela só escolhe entre as suas opções",
     ],
     mock: <AssembleMock />,
   },
@@ -76,19 +86,9 @@ const STEPS: TutorialStep[] = [
     bullets: [
       "Aprove depois de receber o pagamento: só aí usa o crédito",
       "Baixe o PDF pronto, no gabarito certo",
-      "Mude o status: em produção, entregue",
+      "Avise a cliente no WhatsApp a cada mudança de status",
     ],
     mock: <OrdersMock />,
-  },
-  {
-    title: "Fale com a cliente",
-    text: "O contato fica a um toque, com a mensagem já escrita.",
-    bullets: [
-      "“Chamar no WhatsApp” direto do pedido",
-      "“Avisar cliente” a cada mudança de status",
-      "Corrija um item quantas vezes precisar, sem custo",
-    ],
-    mock: <ChatMock />,
   },
 ];
 
@@ -644,7 +644,47 @@ function MaterialsMock() {
   );
 }
 
-/** Passo 3: as peças do passo 2 viram um modelo pronto. */
+/** Passo 3: os produtos da loja, cada um com os materiais que oferece. */
+function ProductsMock() {
+  const products = [
+    { name: "Agenda 2027", sizes: "A5 · A6", models: 12, cover: COVER_DOTS },
+    {
+      name: "Planner",
+      sizes: "A5",
+      models: 6,
+      cover: COVERS[1]?.style ?? COVER_DOTS,
+    },
+    {
+      name: "Caderno",
+      sizes: "A5 · A4",
+      models: 9,
+      cover: COVERS[2]?.style ?? COVER_DOTS,
+    },
+  ];
+  return (
+    // Uma linha por produto e as linhas dividem a altura: cabe até na folha mais baixa.
+    <ul className="flex h-full flex-col gap-1 rounded-xl border border-border bg-card p-1.5 text-xs">
+      {products.map((p) => (
+        <li
+          key={p.name}
+          className="flex min-h-0 flex-1 items-center gap-2 rounded-lg bg-muted/70 px-2.5"
+        >
+          <span
+            className="h-4 w-3 shrink-0 rounded-[2px] shadow-[0_1px_2px_oklch(0.3_0.05_15/0.2)]"
+            style={p.cover}
+          />
+          <span className="truncate font-semibold">{p.name}</span>
+          <span className="shrink-0 text-muted-foreground">{p.sizes}</span>
+          <span className="ml-auto shrink-0 rounded-full bg-[var(--sage)]/45 px-2 py-px font-medium text-[var(--sage-deep)]">
+            {p.models} modelos
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Passo 4: dentro do produto, as peças do passo 2 viram um modelo pronto. */
 function AssembleMock() {
   const pieces = [
     {
@@ -768,20 +808,6 @@ function OrdersMock() {
           PDF pronto
         </span>
       </div>
-    </div>
-  );
-}
-
-function ChatMock() {
-  return (
-    <div className="flex h-full flex-col justify-center gap-1.5 rounded-xl border border-border bg-[var(--sage)]/15 p-2.5 text-xs">
-      <p className="max-w-[85%] self-end rounded-lg rounded-br-sm bg-[var(--sage)]/50 px-2.5 py-1.5">
-        Oi, Mariana! Sua agenda já está em produção 💕 Acompanhe aqui:{" "}
-        <span className="underline">link do pedido</span>
-      </p>
-      <p className="max-w-[60%] rounded-lg rounded-bl-sm bg-card px-2.5 py-1.5">
-        Ebaaa, obrigada!
-      </p>
     </div>
   );
 }
