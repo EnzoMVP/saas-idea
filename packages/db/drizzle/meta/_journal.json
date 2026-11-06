@@ -64,6 +64,13 @@
       "when": 1793969810123,
       "tag": "0008_remove_arquivos_da_cliente",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793988699644,
+      "tag": "0009_renovacao_automatica",
+      "breakpoints": true
     }
   ]
 }
