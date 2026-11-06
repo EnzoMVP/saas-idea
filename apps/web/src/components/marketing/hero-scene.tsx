@@ -216,11 +216,10 @@ export function HeroScene() {
   return (
     <figure className="mx-auto w-full max-w-[30rem]">
       <figcaption className="sr-only">
-        A cliente monta o produto pelo celular: escolhe o modelo de capa, o
-        arame e o miolo, escreve o nome e envia. A vendedora recebe o PDF pronto
-        para imprimir, com tudo o que ela escolheu. Com{" "}
-        {EXAMPLE_PRODUCTS_PER_MONTH} produtos por mês, ela ganha{" "}
-        {formatNumber(hoursSaved)} horas.
+        Pelo link da loja, a cliente escolhe o modelo de capa, o arame e o
+        miolo, escreve o nome e envia. A vendedora recebe o PDF pronto para
+        imprimir, com tudo o que ela escolheu. Com {EXAMPLE_PRODUCTS_PER_MONTH}{" "}
+        produtos por mês, ela ganha {formatNumber(hoursSaved)} horas.
       </figcaption>
       <div
         ref={sceneRef}
@@ -305,8 +304,8 @@ export function HeroScene() {
         </div>
       </div>
       <p className="mt-3 text-center text-sm text-pretty text-muted-foreground">
-        {SAVINGS_DEFAULT_MINUTES} min de arte por produto viram zero: a cliente
-        monta, você confere e imprime.
+        {SAVINGS_DEFAULT_MINUTES} min de arte por produto viram zero: o pedido
+        chega pronto, você confere e imprime.
       </p>
     </figure>
   );

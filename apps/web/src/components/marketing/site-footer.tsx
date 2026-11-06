@@ -37,7 +37,7 @@ export function SiteFooter() {
           <Logo brand={BRAND_NAME} withIcon />
           <p className="max-w-xs text-sm text-muted-foreground">
             Loja de produtos personalizados para quem vende agenda, caderno e
-            planner. Sua cliente monta, você imprime.
+            planner. Chega de refazer capa: você só imprime.
           </p>
         </div>
         {COLUMNS.map((col) => (

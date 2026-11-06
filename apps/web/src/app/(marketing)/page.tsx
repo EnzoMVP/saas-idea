@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { CustomerStudio } from "@/components/marketing/customer-studio";
 import { Faq, faqItems } from "@/components/marketing/faq";
 import { JsonLd } from "@/components/marketing/json-ld";
+import { Pain } from "@/components/marketing/pain";
 import { Pricing } from "@/components/marketing/pricing";
 import { SavingsCalculator } from "@/components/marketing/savings-calculator";
 import { Benefits, FinalCta, Hero } from "@/components/marketing/sections";
@@ -11,9 +12,9 @@ import { absoluteUrl, socialMetadata } from "@/components/marketing/site";
 import { StoreTutorial } from "@/components/marketing/store-tutorial";
 import { BRAND_NAME } from "@/lib/brand";
 
-const TITLE = `${BRAND_NAME}: sua cliente monta o produto, você só imprime`;
+const TITLE = `${BRAND_NAME}: chega de refazer capa, você só imprime`;
 const DESCRIPTION =
-  "Loja online de papelaria personalizada: a cliente monta a agenda, o caderno ou o planner pelo seu link, com capa, tamanho e opções, e você recebe o PDF pronto para imprimir. Sem mensalidade.";
+  "Para quem vende papelaria personalizada: chega de montar cada pedido no WhatsApp e refazer capa. Você manda o link da sua loja e o pedido chega com a arte pronta e o PDF no tamanho certo. Sem mensalidade.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -32,6 +33,8 @@ export default function LandingPage() {
       <Suspense>
         <Hero />
       </Suspense>
+      {/* Logo depois do hero: a dor que o produto resolve (conversa longa, capa refeita). */}
+      <Pain />
       <Suspense>
         <CustomerStudio />
       </Suspense>

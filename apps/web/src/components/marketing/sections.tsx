@@ -18,17 +18,16 @@ export function Hero() {
             id="hero-title"
             className="font-display text-[clamp(2.15rem,10.5vw,2.6rem)] leading-[1.02] font-medium text-balance sm:text-6xl lg:text-[4.1rem]"
           >
-            Sua cliente monta o produto.{" "}
+            Chega de refazer capa.{" "}
             <span className="text-primary italic">
               Você <Scribble draw>só imprime.</Scribble>
             </span>
           </h1>
           <p className="max-w-xl text-pretty text-muted-foreground sm:text-lg">
-            Para quem vende papelaria personalizada: crie sua loja, mande o link
-            no WhatsApp ou na bio do Instagram e a cliente escolhe capa,
-            tamanho, arame, miolo e o nome. Cada pedido chega em PDF, no
-            gabarito certo, pronto para a impressora. Sem montar arte e sem vai
-            e vem de mensagens.
+            Para quem vende papelaria personalizada: em vez de montar cada
+            pedido no WhatsApp, você manda o link da sua loja. O pedido chega no
+            seu painel com a arte pronta e o PDF no tamanho certo, direto para a
+            impressora. Sem montar arte e sem vai e vem de mensagens.
           </p>
           <div className="order-1 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:justify-self-start lg:order-none">
             <Link href={SIGNUP_HREF} className={ctaClass("lg")}>

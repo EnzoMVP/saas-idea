@@ -7,7 +7,7 @@ import { ctaClass } from "./primitives";
 import { LOGIN_HREF, SIGNUP_HREF } from "./site";
 
 const NAV = [
-  { href: "/#para-a-cliente", label: "Para a cliente" },
+  { href: "/#sem-retrabalho", label: "Sem retrabalho" },
   { href: "/#como-funciona", label: "Como funciona" },
   { href: "/#calculadora", label: "Calculadora" },
   { href: "/#precos", label: "Preços" },

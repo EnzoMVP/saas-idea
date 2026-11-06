@@ -496,7 +496,9 @@ prontos no lançamento (licenças de capas e fontes são responsabilidade da ven
 ## 8. Landing page (site de divulgação)
 
 Em `dominio.com.br/`. Objetivo único: fazer a vendedora começar e comprar créditos.
-Seções: o que é; como funciona; demo (3D); **calculadora**; pacotes e preços; dúvidas frequentes; chamada para começar.
+O texto fala da **dor da vendedora** (montar pedido no WhatsApp, refazer capa, nome errado, tempo perdido), não do
+trabalho da cliente: "a cliente monta o pedido" passa a impressão de esforço e afasta a cliente final.
+Seções: o que é; **a dor que resolvemos** (logo abaixo do hero); como funciona; demo (3D); **calculadora**; pacotes e preços; dúvidas frequentes; chamada para começar.
 
 **Calculadora**: "Quantos produtos personalizados você faz por mês?" (10–500) + "Quanto tempo você leva hoje
 em cada um?" (padrão **20 min**, editável) → horas economizadas no mês, pacote ideal, custo e custo por hora economizada.
