@@ -70,6 +70,7 @@ export default async function DesignLayoutPage(
             productLayout={data.productLayout}
             ownLayout={data.ownLayout}
             fonts={fonts}
+            preview={data.preview}
           />
         </>
       )}

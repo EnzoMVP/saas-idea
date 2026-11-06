@@ -609,7 +609,8 @@ export async function listCoverChoices(
   return { covers, nextOffset: hasMore ? safeOffset + limit : null };
 }
 
-async function loadGroups(tx: Tx, productId: string) {
+/** Grupos de opções do produto e as opções ativas (mesma ordem da loja). */
+export async function loadGroups(tx: Tx, productId: string) {
   const groups = await tx
     .select()
     .from(optionGroups)
@@ -633,7 +634,8 @@ async function loadGroups(tx: Tx, productId: string) {
   return { groups, opts };
 }
 
-async function toGroupViews(
+/** O que a loja (e o 3D do painel) mostram de cada grupo; grupos sem opções ativas somem. */
+export async function toGroupViews(
   groups: (typeof optionGroups.$inferSelect)[],
   opts: (typeof options.$inferSelect)[],
 ): Promise<OptionGroupView[]> {

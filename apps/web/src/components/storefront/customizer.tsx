@@ -2,19 +2,19 @@
 // Tela de personalização: tamanho, opções, editor da capa (2D) + prévia 3D ao vivo, quantidade e carrinho.
 // O editor e o 3D são carregados só aqui (next/dynamic, sem SSR).
 import type { CoverDesign } from "@capaki/print-engine";
-import {
-  AlertTriangle,
-  Box,
-  CheckCircle2,
-  PenLine,
-  ShoppingBag,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, ShoppingBag } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { EditorWarning, ImageRef } from "@/components/editor/contract";
+import {
+  type EditorView,
+  ProductPreview3D,
+  useMinWidth,
+  ViewSwitch,
+} from "@/components/preview3d/lazy";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -38,19 +38,14 @@ import {
   useCart,
 } from "@/lib/storefront/cart-store";
 import {
-  accessoriesFor,
   backCoverFor,
   buildInitialDesign,
   changeDesignSize,
   defaultOptionIds,
   FALLBACK_SPEC,
-  insideLayersFor,
   optionSummary,
   pieceAspect,
   reconcileOptionIds,
-  spreadImageFor,
-  wireColorFor,
-  wireSpecFor,
 } from "@/lib/storefront/design";
 import { formatBRL } from "@/lib/storefront/format";
 import type {
@@ -79,27 +74,8 @@ const CoverEditor = dynamic(
     loading: editorFallback,
   },
 );
-const Preview3D = dynamic(
-  () => import("@/components/preview3d").then((m) => m.Preview3D),
-  {
-    ssr: false,
-    loading: editorFallback,
-  },
-);
 
 const DRAFT_TOAST_ID = "draft-restored";
-
-function useIsDesktop(): boolean {
-  const [desktop, setDesktop] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
-    const on = () => setDesktop(mq.matches);
-    on();
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  return desktop;
-}
 
 interface State {
   sizeId: string;
@@ -120,7 +96,7 @@ export function Customizer({
   const store = useStore();
   const router = useRouter();
   const { update } = useCart(store.id);
-  const isDesktop = useIsDesktop();
+  const isDesktop = useMinWidth(1024);
   const mode = data.design ? "ready_design" : "diy";
   const key = draftKey(store.id, data.product.id, data.design?.id ?? null);
 
@@ -160,7 +136,7 @@ export function Customizer({
 
   const [state, setState] = useState<State | null>(null);
   const [warnings, setWarnings] = useState<EditorWarning[]>([]);
-  const [view, setView] = useState<"edit" | "3d">("edit");
+  const [view, setView] = useState<EditorView>("edit");
   const [added, setAdded] = useState(false);
   const restoredToast = useRef(false);
 
@@ -298,7 +274,6 @@ export function Customizer({
   const size = data.sizes.find((s) => s.id === state.sizeId) ?? data.sizes[0];
   if (!size) return null;
   const spec = size.spec;
-  const wireColorHex = wireColorFor(data.groups, state.optionIds);
   const lowDpi = warnings.find((w) => w.kind === "low_dpi");
   const overflow = warnings.some((w) => w.kind === "text_overflow");
   const missingGlyphs = warnings.some((w) => w.kind === "missing_glyphs");
@@ -423,20 +398,17 @@ export function Customizer({
       productKind={data.product.kind}
     />
   );
+  // O mesmo 3D que a vendedora vê no painel ao montar o modelo pronto (components/preview3d/lazy).
   const preview3d = (
-    <Preview3D
+    <ProductPreview3D
       spec={spec}
       design={state.design}
       fonts={data.fonts}
       images={images}
-      backCover={state.design.backCover}
-      wireColorHex={wireColorHex}
-      wire={wireSpecFor(data.groups, state.optionIds)}
-      accessories={accessoriesFor(data.groups, state.optionIds)}
-      spreadImageUrl={spreadImageFor(data.groups, state.optionIds)}
-      insideLayers={insideLayersFor(data.groups, state.optionIds)}
+      groups={data.groups}
+      optionIds={state.optionIds}
       productKind={data.product.kind}
-      className="aspect-square w-full"
+      className={isDesktop ? "mb-2" : undefined}
     />
   );
 
@@ -492,11 +464,7 @@ export function Customizer({
           >
             {editor}
           </div>
-          {!isDesktop && view === "3d" && (
-            <div className="rounded-2xl bg-gradient-to-b from-background to-muted ring-1 ring-foreground/5">
-              {preview3d}
-            </div>
-          )}
+          {!isDesktop && view === "3d" && preview3d}
 
           {!isDesktop && hint}
 
@@ -540,11 +508,7 @@ export function Customizer({
         </div>
 
         <div className="divide-y divide-foreground/5 lg:pt-0">
-          {isDesktop && (
-            <div className="mb-2 overflow-hidden rounded-2xl bg-gradient-to-b from-background to-muted ring-1 ring-foreground/5">
-              {preview3d}
-            </div>
-          )}
+          {isDesktop && preview3d}
           {mode === "diy" && (
             <Section title="Capa">
               <DiyCoverPicker
@@ -660,58 +624,5 @@ export function Customizer({
         </DialogContent>
       </Dialog>
     </>
-  );
-}
-
-/**
- * Celular: alternador grande Editar × 3D logo acima da prévia, preso no topo (abaixo do cabeçalho da loja)
- * enquanto a cliente rola pelo editor. O lado "Ver em 3D" fica destacado na cor da marca para ser notado.
- */
-function ViewSwitch({
-  view,
-  onChange,
-}: {
-  view: "edit" | "3d";
-  onChange: (v: "edit" | "3d") => void;
-}) {
-  return (
-    <div className="sticky top-16 z-20 mb-3">
-      <div
-        className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 shadow-md shadow-foreground/5 ring-1 ring-foreground/5"
-        role="tablist"
-        aria-label="Visualização"
-        data-testid="view-switch"
-      >
-        {(
-          [
-            ["edit", "Editar capa", PenLine],
-            ["3d", "Ver em 3D", Box],
-          ] as const
-        ).map(([v, label, Icon]) => {
-          const active = view === v;
-          return (
-            <button
-              key={v}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => onChange(v)}
-              data-testid={`view-${v}`}
-              className={cn(
-                "inline-flex h-11 items-center justify-center gap-2 rounded-xl text-[0.95rem] font-semibold transition active:scale-[0.98]",
-                active
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : v === "3d"
-                    ? "bg-background text-primary ring-1 ring-primary/30"
-                    : "text-muted-foreground",
-              )}
-            >
-              <Icon className="size-5" />
-              {label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
   );
 }
