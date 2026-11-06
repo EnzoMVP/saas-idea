@@ -394,6 +394,35 @@ Confirmado lendo o código do tarball `pdfkit@0.20.2`:
   5. Credite com **idempotência** (unique constraint no ID do pagamento).
 - Existe o **MCP oficial do Mercado Pago** (ver seção final).
 
+### 14.1 Renovação automática (cobrança recorrente sem a vendedora presente)
+
+**Escolha: "Pagamentos automáticos" do Mercado Pago pela Orders API** (cliente + perfil de pagamento + order
+`processing_mode: "automatic_async"` com `automatic_payments.payment_profile_id` e
+`stored_credential: { payment_initiator: "merchant", reason: "recurring" }`). Implementado com `fetch` direto
+na API REST em `packages/orders/src/auto-renew/provider.ts` (o SDK 3.6.1 não tipa esses campos).
+- **Por que não Assinaturas (`preapproval`)**: cobra valor fixo em data fixa (mensal etc.). A renovação aqui é
+  por consumo (quando o saldo chega no limiar), então o momento da cobrança é nosso — precisa de cobrança MIT
+  sob demanda.
+- **Por que não "cartões salvos" do Checkout API (`/v1/customers/{id}/cards`)**: cada pagamento exige o CVV de
+  novo (o MP não guarda o CVV), ou seja, precisa da vendedora presente.
+- **Pagamentos automáticos** cobram o cartão tokenizado sem CVV (MIT), com o cartão guardado pelo MP. Fluxo:
+  1. Navegador: MercadoPago.js v2 (`https://sdk.mercadopago.com/js/v2`, Secure Fields `mp.fields.create`) gera o
+     token do cartão; o servidor nunca vê número/CVV.
+  2. `POST /v1/customers` (ou `GET /v1/customers/search?email=`) → `customer_id`.
+  3. `POST /v1/customers/{customer_id}/payment-profiles` com `payment_methods: [{ id, type, token, default_method }]`
+     (header `X-Idempotency-Key`) → `id` do perfil, status `READY`.
+  4. Cobrança: `POST /v1/orders` com `type: "online"`, `external_reference` = id do nosso pagamento,
+     `payer.customer_id`, `transactions.payments[0].automatic_payments.payment_profile_id`, `stored_credential`;
+     `X-Idempotency-Key` = id do nosso pagamento. Resposta `status: "processing"`; o resultado chega pelo mesmo
+     webhook `order` (consultamos a order e aplicamos como qualquer compra).
+- **[verificar] Habilitação:** a doc diz que Pagamentos automáticos exige **autorização do time comercial do
+  Mercado Pago** (não é self-service). Pedir antes do lançamento; testar no sandbox. Tarifa: a mesma do cartão
+  [verificar].
+- **[verificar]** `max_day_overdue`/`retries` (retentativas do MP) não são usados: recusa encerra o ciclo e
+  desliga a renovação (§5.5) — evita cobrança inesperada dias depois.
+- Docs: `mercadopago.com.br/developers/pt/docs/automatic-payments/overview`,
+  `.../automatic-payments-orders/register-future-payment`, `.../automatic-payments-orders/process-recurring-payments`.
+
 ---
 
 ## 15. Cloudflare Turnstile em Server Action
