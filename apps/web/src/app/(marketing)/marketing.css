@@ -1579,6 +1579,66 @@
   border-top-right-radius: 0.2rem;
 }
 
+.chat-scroll {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: oklch(0.8 0.02 40) transparent;
+}
+
+@media (min-width: 768px) {
+  .chat-scroll {
+    overscroll-behavior-y: contain;
+  }
+}
+
+/* Miniaturas de capa feitas só com CSS (mesma família de estampas do vídeo). */
+.pain-cover {
+  border-radius: 0.35rem;
+  background-color: var(--blush);
+}
+
+.pain-cover[data-cover="bolinhas"] {
+  background:
+    radial-gradient(
+      circle at 25% 30%,
+      oklch(0.95 0.03 15) 0 14%,
+      transparent 15%
+    ),
+    radial-gradient(
+      circle at 75% 70%,
+      oklch(0.95 0.03 15) 0 18%,
+      transparent 19%
+    ),
+    radial-gradient(circle at 80% 15%, oklch(0.95 0.03 15) 0 8%, transparent 9%),
+    oklch(0.78 0.09 12);
+}
+
+.pain-cover[data-cover="folhas"] {
+  background:
+    radial-gradient(
+      ellipse 40% 18% at 50% 50%,
+      oklch(0.9 0.04 150) 0 60%,
+      transparent 62%
+    )
+    0 0 / 50% 33%,
+    var(--sage);
+}
+
+.pain-cover[data-cover="listras"] {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--primary) 0 7px,
+    oklch(0.88 0.06 12) 7px 14px
+  );
+}
+
+.pain-cover[data-cover="poa"] {
+  background:
+    radial-gradient(circle, oklch(0.97 0.02 300) 0 2px, transparent 2.5px) 0 0 /
+    10px 10px,
+    oklch(0.82 0.06 305);
+}
+
 /* Barra de tempo: comprida e rosada sem a loja, curta e verde com ela. */
 .compare-bar {
   width: var(--w);
@@ -1598,7 +1658,6 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .pain-item,
-  .compare .chat-bubble,
   .compare-card,
   .compare-saved {
     transition:
@@ -1615,13 +1674,9 @@
     transition-delay: 150ms;
   }
 
-  /* As mensagens chegam uma a uma, enquanto a barra do WhatsApp "demora" a encher. */
-  .compare .chat-bubble {
-    transition-delay: calc(400ms + var(--i) * 300ms);
-  }
-
+  /* A barra do WhatsApp acompanha a leitura da conversa. */
   .compare-bar {
-    transition: width 1800ms cubic-bezier(0.3, 0.7, 0.4, 1) 300ms;
+    transition: width 450ms cubic-bezier(0.3, 0.7, 0.4, 1);
   }
 
   .compare-bar[data-tone="good"] {
@@ -1641,11 +1696,6 @@
   [data-play="pending"] .compare-card {
     opacity: 0;
     translate: 0 1.5rem;
-  }
-
-  [data-play="pending"] .chat-bubble {
-    opacity: 0;
-    translate: 0 0.5rem;
   }
 
   [data-play="pending"] .compare-bar {

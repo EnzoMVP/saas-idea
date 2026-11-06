@@ -1,39 +1,17 @@
-import { Check, Clock, Link2, X } from "lucide-react";
+import { Bell, Check, Clock, FileCheck2 } from "lucide-react";
 import type { CSSProperties } from "react";
 import { BRAND_NAME } from "@/lib/brand";
 import { LogoMark } from "./logo";
+import { WithoutChat } from "./pain-chat";
 import { PlayOnView } from "./play-on-view";
 import { Scribble } from "./primitives";
+import { fmtMinutes, TimeBar, WITH_MIN, WITHOUT_MIN } from "./time-bar";
 
 /**
  * A dor da vendedora (logo depois do hero), em comparação lado a lado: o mesmo pedido de agenda
  * montado no WhatsApp (das 10:02 às 11:45) e com a loja. Depois, a virada: o pedido já chega
  * pronto para imprimir. Os tempos são do exemplo ilustrado (o mesmo do vídeo de divulgação).
  */
-
-// Minutos do exemplo: 10:02 → 11:45 no WhatsApp; com a loja, conferir e mandar imprimir.
-const WITHOUT_MIN = 103;
-const WITH_MIN = 10;
-
-const fmt = (min: number) =>
-  min >= 60
-    ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}`
-    : `${min} min`;
-
-const CHAT = [
-  { from: "in", time: "10:02", text: "Oi! Queria uma agenda 2027 😊" },
-  { from: "out", time: "10:05", text: "Vou te mandar os modelos" },
-  { from: "in", time: "10:47", text: "Nome: Ana Luiza" },
-  { from: "in", time: "11:42", text: "Ops, é Luísa com S e acento 😅" },
-] as const;
-
-const PAINS = ["Arte refeita", "Nome errado", "Tempo perdido"];
-
-const STEPS = [
-  { icon: Link2, text: "Você manda o link da sua loja" },
-  { icon: Check, text: "A cliente faz as próprias personalizações" },
-  { icon: Check, text: "O pedido chega no painel com o PDF pronto" },
-];
 
 const FIXES = [
   "Arte pronta, sem refazer",
@@ -62,13 +40,13 @@ export function Pain() {
           </h2>
           <p className="text-lg text-pretty text-muted-foreground">
             Manda os modelos, espera a resposta, pergunta o nome, monta a capa…
-            e começa de novo quando a cliente pede uma mudança. Veja o mesmo
-            pedido de agenda dos dois jeitos.
+            e começa de novo quando a cliente pede uma mudança. Leia a conversa
+            e veja o mesmo pedido chegando pronto.
           </p>
         </div>
 
         <PlayOnView className="compare grid gap-4 md:grid-cols-2 md:gap-6">
-          <Without />
+          <WithoutChat />
           <With />
         </PlayOnView>
       </div>
@@ -78,104 +56,21 @@ export function Pain() {
   );
 }
 
-/** Barra de tempo: proporcional ao pior caso (o WhatsApp ocupa a barra inteira). */
-function TimeBar({ minutes, tone }: { minutes: number; tone: "bad" | "good" }) {
-  return (
-    <div
-      aria-hidden="true"
-      className="h-2.5 overflow-hidden rounded-full bg-foreground/8"
-    >
-      <div
-        className="compare-bar h-full rounded-full"
-        data-tone={tone}
-        style={
-          {
-            "--w": `${Math.max(4, (minutes / WITHOUT_MIN) * 100)}%`,
-          } as CSSProperties
-        }
-      />
-    </div>
-  );
-}
-
-function Without() {
-  return (
-    <article
-      aria-labelledby="sem-title"
-      className="compare-card flex flex-col gap-5 rounded-[1.75rem] border border-border bg-[var(--muted)] p-5 sm:p-7"
-    >
-      <header className="flex items-center justify-between gap-3">
-        <h3
-          id="sem-title"
-          className="inline-flex items-center gap-2 font-semibold text-muted-foreground"
-        >
-          <span className="grid size-7 place-items-center rounded-full bg-foreground/10">
-            <X className="size-4" strokeWidth={3} aria-hidden="true" />
-          </span>
-          Sem o {BRAND_NAME}
-        </h3>
-        <span className="text-xs text-muted-foreground tabular-nums">
-          10:02 → 11:45
-        </span>
-      </header>
-
-      <div className="flex flex-col gap-2">
-        <p className="flex items-baseline gap-2">
-          <span className="font-display text-5xl leading-none font-medium whitespace-nowrap tabular-nums sm:text-6xl">
-            {fmt(WITHOUT_MIN)}
-          </span>
-          <span className="text-sm text-muted-foreground">
-            de conversa por uma agenda
-          </span>
-        </p>
-        <TimeBar minutes={WITHOUT_MIN} tone="bad" />
-      </div>
-
-      {/* Trecho da conversa: o resto fica no "+ 19 mensagens". */}
-      <ol
-        aria-label="Trecho da conversa no WhatsApp"
-        className="chat-wall flex flex-col gap-1.5 rounded-2xl p-3"
-      >
-        {CHAT.map((m, i) => (
-          <li
-            key={m.time}
-            style={{ "--i": i } as CSSProperties}
-            className={`chat-bubble flex items-end gap-2 text-sm ${
-              m.from === "out" ? "chat-out self-end" : "chat-in self-start"
-            }`}
-          >
-            <span>{m.text}</span>
-            <span className="text-[0.65rem] text-muted-foreground tabular-nums">
-              {m.time}
-            </span>
-          </li>
-        ))}
-        <li className="self-center rounded-full bg-foreground/8 px-3 py-0.5 text-xs text-muted-foreground">
-          + 19 mensagens e a capa refeita
-        </li>
-      </ol>
-
-      <ul className="flex flex-wrap gap-2">
-        {PAINS.map((p) => (
-          <li
-            key={p}
-            className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-[var(--rose-deep)]"
-          >
-            <X className="size-3.5" strokeWidth={3} aria-hidden="true" />
-            {p}
-          </li>
-        ))}
-      </ul>
-    </article>
-  );
-}
+/** O que a vendedora recebe no painel: o pedido montado pela cliente, pronto para imprimir. */
+const ORDER = [
+  ["Capa", "Floral rosa"],
+  ["Nome", "Ana Luísa"],
+  ["Tamanho", "A5"],
+  ["Miolo", "Semanal"],
+  ["Arame", "Dourado"],
+] as const;
 
 function With() {
   const saved = WITHOUT_MIN - WITH_MIN;
   return (
     <article
       aria-labelledby="com-title"
-      className="compare-card relative flex flex-col gap-5 rounded-[1.75rem] border-2 border-primary/40 bg-card p-5 shadow-[0_24px_60px_-36px_var(--primary)] sm:p-7"
+      className="compare-card flex min-w-0 flex-col gap-4 rounded-[1.75rem] border-2 border-primary/40 bg-card p-4 shadow-[0_24px_60px_-36px_var(--primary)] sm:p-6"
     >
       <header className="flex items-center justify-between gap-3">
         <h3
@@ -189,9 +84,9 @@ function With() {
       </header>
 
       <div className="flex flex-col gap-2">
-        <p className="flex items-baseline gap-2">
+        <p className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-display text-5xl leading-none font-medium whitespace-nowrap text-primary tabular-nums sm:text-6xl">
-            {fmt(WITH_MIN)}
+            {fmtMinutes(WITH_MIN)}
           </span>
           <span className="text-sm text-muted-foreground">
             pra conferir e mandar imprimir
@@ -200,26 +95,73 @@ function With() {
         <TimeBar minutes={WITH_MIN} tone="good" />
       </div>
 
-      <ol className="flex flex-col gap-2.5">
-        {STEPS.map((s) => (
-          <li key={s.text} className="flex items-center gap-3">
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--sage-deep)] text-white">
-              <s.icon className="size-3.5" strokeWidth={3} aria-hidden="true" />
+      {/* Pedido como aparece no painel da vendedora (ilustração, sem ação). */}
+      <div className="order-card flex flex-col gap-4 rounded-2xl border border-border bg-background p-4 shadow-[0_18px_40px_-30px_var(--ink)]">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-semibold">Pedidos</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">
+            <Bell className="size-3" aria-hidden="true" />
+            Novo pedido
+          </span>
+        </div>
+        <div className="flex gap-4">
+          <span
+            className="pain-cover grid h-32 w-24 shrink-0 place-items-center"
+            data-cover="bolinhas"
+            aria-hidden="true"
+          >
+            <span className="rounded-full bg-white/85 px-1.5 py-0.5 font-display text-xs text-[var(--rose-deep)] italic">
+              Ana Luísa
             </span>
-            <span className="text-pretty">{s.text}</span>
-          </li>
-        ))}
-      </ol>
+          </span>
+          <div className="flex min-w-0 flex-col gap-2">
+            <p className="leading-tight">
+              <span className="block font-semibold">Pedido #0142</span>
+              <span className="text-sm text-muted-foreground">
+                Agenda 2027 · Ana Luísa
+              </span>
+            </p>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
+              {ORDER.map(([k, v]) => (
+                <div key={k} className="contents">
+                  <dt className="text-muted-foreground">{k}</dt>
+                  <dd className="font-medium">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+        <p className="flex items-center gap-2 rounded-xl bg-[var(--muted)] px-3 py-2 text-sm">
+          <FileCheck2
+            className="size-4 shrink-0 text-[var(--sage-deep)]"
+            aria-hidden="true"
+          />
+          <span className="min-w-0 text-pretty">
+            <span className="font-medium">pedido-0142.pdf</span>{" "}
+            <span className="text-muted-foreground">
+              · no gabarito, pronto pra imprimir
+            </span>
+          </span>
+        </p>
+        <div aria-hidden="true" className="grid grid-cols-2 gap-2">
+          <span className="grid h-10 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+            Aprovar pedido
+          </span>
+          <span className="grid h-10 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">
+            Baixar PDF
+          </span>
+        </div>
+      </div>
 
       <p className="compare-saved mt-auto flex items-center gap-3 rounded-2xl bg-[color-mix(in_oklch,var(--sage),white_55%)] p-4 text-[var(--sage-deep)]">
         <Clock className="size-6 shrink-0" aria-hidden="true" />
         <span>
           <span className="font-display text-2xl font-medium tabular-nums">
-            {fmt(saved)}
+            {fmtMinutes(saved)}
           </span>{" "}
           <span className="font-medium">de volta em cada pedido</span>
           <span className="block text-sm opacity-80">
-            pra produzir e vender mais
+            A cliente escolheu tudo e escreveu o nome certinho.
           </span>
         </span>
       </p>
