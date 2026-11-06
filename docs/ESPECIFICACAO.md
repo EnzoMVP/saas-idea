@@ -428,7 +428,8 @@ recebe toques); só o recorte responde.
   produto, criar novo modelo) ficam inteiros no recorte e o balão vai fixo no topo, com "Esconder".
 - Modelo pronto: no produto, o tutorial **abre a seção "Modelos prontos"** se ela estiver minimizada e aponta
   "Criar novo modelo"; no editor do modelo, o recorte é o editor inteiro até "Criar modelo". A capa precisa estar
-  pronta (processada) para aparecer na escolha.
+  pronta (processada) para aparecer na escolha; enquanto ela é preparada, o editor mostra "Sua capa está sendo
+  preparada…" e atualiza sozinho (capa que falhou aponta para Capas, com o motivo).
 - Diálogo aberto (ex.: "Adicionar tamanho"): o tutorial sai da frente até ele fechar.
 - **Celular primeiro**: a 360 px a seta e o balão vão para o lado com mais espaço (acima ou abaixo do alvo), o balão
   ocupa a largura menos 16 px de cada lado, a tela rola até o alvo e acompanha rolagem e teclado.
