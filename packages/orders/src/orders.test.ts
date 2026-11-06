@@ -162,8 +162,13 @@ describe("extrato de créditos", () => {
     ).rejects.toMatchObject({ code: "insufficient_credits" });
     const moved = await adjustCredits(s.storeId, -2, "estorno", "admin");
     expect(moved).toMatchObject({ balance: 1, reserved: 1, available: 0 });
-    const ledger = await f.ledgerOf(s.storeId);
-    expect(ledger.at(-1)).toMatchObject({
+    // Busca pelo tipo, não pela posição: a ordem por horário não é garantida entre conexões
+    // (relógio do Postgres no Docker pode ajustar), e só o ajuste aprovado deve virar linha.
+    const adjustments = (await f.ledgerOf(s.storeId)).filter(
+      (e) => e.kind === "manual_adjustment",
+    );
+    expect(adjustments).toHaveLength(1);
+    expect(adjustments[0]).toMatchObject({
       kind: "manual_adjustment",
       reason: "estorno",
       actor: "admin",
