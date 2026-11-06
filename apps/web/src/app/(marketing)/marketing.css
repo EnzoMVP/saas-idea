@@ -672,6 +672,15 @@
   .scene-stamp-more {
     display: none;
   }
+
+  /* As letras do adesivo têm tamanho mínimo e, na cena estreita, não encolhem com ela: o adesivo
+     crescia para a esquerda e cobria a seta e a borda do celular. Fica preso à direita da seta
+     (que termina em ~52% da largura) e a nota quebra em duas linhas. */
+  .scene-sticker {
+    right: 1.5%;
+    max-width: 41cqw;
+    padding: 2.2cqw 3cqw 2.4cqw;
+  }
 }
 
 .scene[data-phase="done"] .scene-stamp {
