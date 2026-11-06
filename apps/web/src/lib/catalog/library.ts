@@ -280,6 +280,8 @@ export interface DesignLayoutData {
     groups: OptionGroupView[];
     /** Temas da capa (o envelope do mesmo tema vem marcado, como na loja). */
     themeIds: string[];
+    /** Opções que a vendedora escolheu para o modelo (arame...): a cliente abre com elas. */
+    optionDefaults: Record<string, string>;
     /** Artes de contracapa das opções. */
     images: Record<string, ImageRef>;
   };
@@ -308,6 +310,7 @@ export async function getDesignLayout(
         designRules: products.designRules,
         ownLayout: designs.textLayout,
         adjustBySize: designs.adjustBySize,
+        optionDefaults: designs.optionDefaults,
       })
       .from(designs)
       .innerJoin(coverArts, eq(coverArts.id, designs.coverArtId))
@@ -374,10 +377,12 @@ export async function getDesignLayout(
       groups,
       opts,
       themeIds,
+      optionDefaults: row.optionDefaults,
     };
   });
   if (!data) return null;
-  const { productKind, groups, opts, themeIds, ...rest } = data;
+  const { productKind, groups, opts, themeIds, optionDefaults, ...rest } =
+    data;
   const backArtIds = opts.flatMap((o) =>
     o.backCover?.kind === "art" ? [o.backCover.artId] : [],
   );
@@ -387,7 +392,13 @@ export async function getDesignLayout(
   ]);
   return {
     ...rest,
-    preview: { productKind, groups: groupViews, themeIds, images },
+    preview: {
+      productKind,
+      groups: groupViews,
+      themeIds,
+      optionDefaults,
+      images,
+    },
   };
 }
 

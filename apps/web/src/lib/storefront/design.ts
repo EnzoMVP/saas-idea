@@ -299,6 +299,27 @@ export function applyFixedOptions(
 }
 
 /**
+ * Opções com que a cliente abre um modelo pronto: as que a vendedora escolheu para o modelo (arame...),
+ * completadas pelo padrão do produto, e os grupos fixos pelas regras herdadas (§6.6) travados.
+ * A loja e o 3D do painel usam esta mesma regra.
+ */
+export function readyDesignOptionIds(
+  groups: readonly OptionGroupView[],
+  ready: {
+    optionDefaults: Record<string, string>;
+    themeIds: readonly string[];
+    fixedGroupIds: readonly string[];
+  },
+): Record<string, string> {
+  return applyFixedOptions(
+    groups,
+    reconcileOptionIds(groups, ready.optionDefaults, ready.themeIds),
+    ready.fixedGroupIds,
+    ready.optionDefaults,
+  );
+}
+
+/**
  * Modelo pronto: aplica as regras herdadas sobre um estado vindo de fora (rascunho, item do carrinho,
  * regras que a vendedora mudou depois). Opções fixas e enquadramento travado são corrigidos; textos
  * fora da regra devolvem null (a tela recomeça do modelo).

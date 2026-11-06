@@ -30,7 +30,7 @@ import {
   sameTextLayout,
 } from "@/lib/catalog/design-layout";
 import type { DesignLayoutData } from "@/lib/catalog/library";
-import { backCoverFor, defaultOptionIds } from "@/lib/storefront/design";
+import { backCoverFor, readyDesignOptionIds } from "@/lib/storefront/design";
 import { cn } from "@/lib/utils";
 
 export function DesignLayoutEditor({
@@ -80,10 +80,16 @@ export function DesignLayoutEditor({
   // Ao lado do editor só com folga; antes disso, o mesmo alternador Editar × 3D da loja.
   const sideBySide = useMinWidth(1280);
   const [view, setView] = useState<EditorView>("edit");
-  // A cliente abre o modelo com estas opções (mesma regra da loja).
+  // A cliente abre o modelo com estas opções: as do modelo e as fixas pelas regras do produto
+  // (mesma regra da loja).
   const optionIds = useMemo(
-    () => defaultOptionIds(preview.groups, preview.themeIds),
-    [preview.groups, preview.themeIds],
+    () =>
+      readyDesignOptionIds(preview.groups, {
+        optionDefaults: preview.optionDefaults,
+        themeIds: preview.themeIds,
+        fixedGroupIds: rules.fixedGroupIds,
+      }),
+    [preview.groups, preview.optionDefaults, preview.themeIds, rules],
   );
   const previewDesign = useMemo(
     () => ({ ...design, backCover: backCoverFor(preview.groups, optionIds) }),
