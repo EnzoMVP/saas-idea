@@ -1,8 +1,6 @@
 "use server";
-// Ações da biblioteca de capas (painel). Toda escrita passa por withStore (RLS) e termina em syncDesigns
-// quando muda o que aparece em cada produto.
+// Ações da biblioteca de capas (painel). Toda escrita passa por withStore (RLS).
 import { schema, withStore } from "@capaki/db";
-import { syncDesigns } from "@capaki/db/catalog";
 import { textBoxSchema } from "@capaki/orders";
 import {
   clampBackgroundAdjust,
@@ -104,7 +102,6 @@ export async function setAvailability(
           .update(coverArts)
           .set({ productIds: d.productIds })
           .where(inArray(coverArts.id, d.artIds));
-        await syncDesigns(tx, storeId);
       }),
   );
 }

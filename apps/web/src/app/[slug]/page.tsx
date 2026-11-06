@@ -10,6 +10,7 @@ import { StoreFooter } from "@/components/storefront/store-footer";
 import { StoreSearch } from "@/components/storefront/store-search";
 import { StoreUnavailable } from "@/components/storefront/store-unavailable";
 import { WhatsappIcon } from "@/components/storefront/whatsapp-button";
+import { listFontsForStore } from "@/lib/fonts/server";
 import {
   getStoreProducts,
   searchStoreDesigns,
@@ -141,9 +142,10 @@ async function SearchResults({
   slug: string;
   q: string;
 }) {
-  const [products, designs] = await Promise.all([
+  const [products, designs, fonts] = await Promise.all([
     searchStoreProducts(storeId, q),
     searchStoreDesigns(storeId, slug, q, 0),
+    listFontsForStore(storeId),
   ]);
   if (products.length === 0 && designs.cards.length === 0)
     return (
@@ -188,6 +190,7 @@ async function SearchResults({
               initialNextOffset={designs.nextOffset}
               aspect={3 / 4}
               hrefBase=""
+              fonts={fonts}
               loadMore={loadMoreStoreSearch.bind(null, slug, q)}
             />
           </div>

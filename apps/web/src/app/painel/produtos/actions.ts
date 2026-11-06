@@ -8,7 +8,6 @@ import { and, asc, eq, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireSeller } from "@/lib/auth/session";
-import { syncDesigns } from "@/lib/catalog/designs";
 import { type ActionResult, fail } from "@/lib/panel/action-result";
 import {
   type BuiltOption,
@@ -40,11 +39,6 @@ const { products, productSizes, optionGroups, options, coverArts, themes } =
 function refresh(productId?: string) {
   revalidatePath("/painel", "layout");
   if (productId) revalidatePath(`/painel/produtos/${productId}`);
-}
-
-/** Após criar/arquivar/reativar produto, os modelos prontos (capa × produto) acompanham. */
-async function afterCatalogChange(storeId: string): Promise<void> {
-  await syncDesigns(storeId);
 }
 
 /** Valida o tamanho e força a folha certa (A4 → A3 quando não cabe). */
@@ -238,7 +232,6 @@ export async function createProductFromMaterials(input: {
   });
   if (result.ok) {
     await markOnboarding(store.id, { productDone: true, optionsDone: true });
-    await afterCatalogChange(store.id);
     refresh();
   }
   return result;
@@ -304,7 +297,6 @@ export async function setProductActive(
       .returning({ id: products.id }),
   );
   if (updated.length === 0) return fail("Produto não encontrado.");
-  await afterCatalogChange(store.id);
   refresh(productId);
   revalidatePath("/painel/produtos");
   return { ok: true };

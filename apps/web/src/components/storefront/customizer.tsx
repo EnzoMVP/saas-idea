@@ -133,7 +133,14 @@ export function Customizer({
 
   const defaults = useCallback((): State => {
     const sizeId = data.layoutSizeId || data.sizes[0]?.id || "";
-    const optionIds = defaultOptionIds(data.groups, data.design?.themeIds);
+    // Modelo pronto: as opções que a vendedora escolheu (arame...) já vêm marcadas.
+    const optionIds = data.design
+      ? reconcileOptionIds(
+          data.groups,
+          data.design.optionDefaults,
+          data.design.themeIds,
+        )
+      : defaultOptionIds(data.groups);
     const spec = specOf(sizeId);
     const layoutSpec = specOf(data.layoutSizeId);
     const art = data.design ? data.images[data.design.artId] : undefined;
@@ -543,6 +550,7 @@ export function Customizer({
               <DiyCoverPicker
                 storeSlug={store.slug}
                 productId={data.product.id}
+                theme={data.diyTheme}
                 aspect={pieceAspect(spec)}
                 selectedArtId={
                   state.design.background.kind === "art"

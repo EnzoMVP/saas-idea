@@ -2,7 +2,11 @@ import { ArrowRight, Check, LayoutGrid, Palette, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DesignCard, DesignGrid } from "@/components/storefront/design-grid";
+import {
+  DesignCard,
+  DesignGrid,
+  ExploreCoversCard,
+} from "@/components/storefront/design-grid";
 import { StoreFooter } from "@/components/storefront/store-footer";
 import { StoreHeader } from "@/components/storefront/store-header";
 import { StoreSearch } from "@/components/storefront/store-search";
@@ -64,8 +68,8 @@ export default async function ProductPage({
     .map((t) => t.name.toLowerCase())
     .join(", ");
   const diyChoices = [
-    hasDesigns
-      ? `Qualquer uma das ${data.totalDesigns} capas da loja, ou a sua foto`
+    data.totalCovers > 0
+      ? `Qualquer uma das ${data.totalCovers} capas da loja, ou a sua foto`
       : "A sua foto como capa",
     ...(data.sizes.length > 1 ? [`${data.sizes.length} tamanhos`] : []),
     ...data.materials.map((m) => m.label),
@@ -205,6 +209,7 @@ export default async function ProductPage({
                       card={c}
                       href={`${customize}?modelo=${c.id}`}
                       aspect={data.aspect}
+                      fonts={data.fonts}
                       sizes="40vw"
                       className="w-[40%] shrink-0 snap-start sm:w-44"
                     />
@@ -236,6 +241,17 @@ export default async function ProductPage({
                 initialNextOffset={first.nextOffset}
                 aspect={data.aspect}
                 hrefBase={`${customize}?modelo=`}
+                fonts={data.fonts}
+                leading={
+                  q ? undefined : (
+                    <ExploreCoversCard
+                      href={`${customize}?modo=diy${themeId ? `&tema=${themeId}` : ""}`}
+                      themeName={activeTheme?.name ?? null}
+                      coverCount={activeTheme ? null : data.totalCovers}
+                      thumbs={first.cards.slice(0, 3).map((c) => c.imageUrl)}
+                    />
+                  )
+                }
                 emptyText={
                   q
                     ? `Nenhum modelo encontrado para “${q}”${activeTheme ? ` em ${activeTheme.name}` : ""}. Tente outra palavra.`

@@ -154,7 +154,11 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
    mesmo" lista o que a cliente escolhe naquele produto: qualquer uma das N capas da loja ou a foto dela, os
    tamanhos e cada grupo de opções ("4 cores de arame", "3 elásticos", "Calendário: 2 opções"...).
 3. **Modelos prontos**: catálogo da vendedora por **temas**, com **destaques** do produto no topo.
-   Temas aparecem como blocos com miniatura (primeiro modelo do tema) e quantidade. **Busca dentro do
+   Temas (categorias) aparecem como blocos com miniatura (primeiro modelo do tema) e quantidade. Cada modelo
+   aparece como **mini 3D** (capa com os textos do modelo, bloco de folhas e o arame escolhido pela vendedora, em
+   perspectiva; sem WebGL). Antes dos modelos, o card **"Explorar todas as capas da categoria"** (ou "todas as
+   capas" sem filtro) abre o "Faça você mesmo" com as capas daquela categoria (`?modo=diy&tema=`), com o
+   atalho "Todas as capas". **Busca dentro do
    produto** (`?q=`, combina com o tema) pelos mesmos critérios da busca da loja.
    Cada modelo abre com textos já posicionados; selo/botão "Personalizar".
    O modelo pronto é **ponto de partida, totalmente personalizável**: a cliente troca, move, adiciona e apaga
@@ -425,9 +429,19 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 
 ### 6.6 Modelos prontos
 
-- Só da vendedora (sem modelos da plataforma no MVP).
-- Cada capa vira modelo automaticamente com o **layout padrão do produto** (ex.: "Seu nome", "2027").
-- A vendedora ajusta o layout de um modelo específico quando precisar, usando o mesmo editor da cliente.
+- Só da vendedora (sem modelos da plataforma no MVP). **Capas não viram modelo sozinhas**: o modelo pronto é um
+  produto que a vendedora monta (ex.: um que ela já vendeu) e deixa em destaque na loja.
+- No produto do painel, seção **"Modelos prontos"** (mini 3D de cada um, "Fora da loja") e **"Criar novo modelo"**
+  (`/painel/produtos/{id}/modelos/novo`): **nome**, **categoria** (um tema da loja, ou "Nova categoria" na hora),
+  **capa** (da biblioteca, disponível no produto, filtrável por categoria), **arame** (cor do grupo de arame do
+  produto; vem marcado para a cliente) e **onde ficam os textos** (nome da cliente, ano, outros), no mesmo editor
+  da cliente, no tamanho padrão do produto (os outros se ajustam sozinhos). Prévia "Como a cliente vê" ao lado.
+  Editar, tirar/pôr na loja e apagar ficam na mesma tela. Ao salvar com categoria, a capa entra nesse tema.
+- `designs`: `name`, `theme_id` (categoria) e `option_defaults` (`{ [optionGroupId]: optionId }`); a mesma capa
+  pode virar mais de um modelo no produto. Modelos antigos (sem nome/categoria) usam o nome do arquivo e os temas
+  da capa. Visível na loja = `active` + capa pronta e ainda disponível no produto.
+- **Cada produto precisa de pelo menos um modelo pronto visível** para aparecer na página da loja e na busca;
+  o painel avisa ("sem modelo, este produto não aparece na sua loja").
 - O layout do modelo é o **ponto de partida**: a cliente personaliza tudo, menos a capa (§4.2). O painel do
   layout e o primeiro uso explicam a diferença para o "Faça você mesmo" (que só acrescenta subir a própria capa).
 

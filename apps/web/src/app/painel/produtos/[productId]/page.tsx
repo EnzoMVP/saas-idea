@@ -7,11 +7,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { DetailsCard } from "@/components/panel/products/details-card";
+import { ModelsCard } from "@/components/panel/products/models-card";
 import { OptionGroupsCard } from "@/components/panel/products/option-groups-card";
 import { SizesCard } from "@/components/panel/products/sizes-card";
 import type { BackArt, EditorGroup } from "@/components/panel/products/types";
 import { requireSeller } from "@/lib/auth/session";
+import { listFontsForStore } from "@/lib/fonts/server";
 import { imageUrl } from "@/lib/panel/store-data";
+import { listPanelModels } from "@/lib/storefront/catalog";
 
 export const metadata: Metadata = { title: "Editar produto" };
 
@@ -107,6 +110,11 @@ export default async function ProductPage({
   });
   if (!data) notFound();
   const { product, sizes, groups, options, backArts, themes } = data;
+  const models = await listPanelModels(store.id, product.id);
+  const modelFonts = await listFontsForStore(
+    store.id,
+    models.flatMap((m) => m.mockup?.textBoxes.map((b) => b.fontId) ?? []),
+  );
 
   const editorGroups: EditorGroup[] = await Promise.all(
     groups.map(async (group) => ({
@@ -167,6 +175,8 @@ export default async function ProductPage({
           </p>
         ) : null}
       </header>
+
+      <ModelsCard productId={product.id} models={models} fonts={modelFonts} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
         <div className="grid grid-cols-1 gap-5">
