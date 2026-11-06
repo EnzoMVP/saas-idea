@@ -10,7 +10,15 @@ import type {
   TextBox,
 } from "@capaki/print-engine";
 import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import type { ImageRef } from "@/components/editor/contract";
+import type { ProductKind } from "@/components/editor/product-words";
 import { mediaUrl } from "@/lib/media";
+import {
+  loadGroups,
+  resolveImages,
+  toGroupViews,
+} from "@/lib/storefront/catalog";
+import type { OptionGroupView } from "@/lib/storefront/types";
 
 const {
   coverArts,
@@ -266,6 +274,15 @@ export interface DesignLayoutData {
   rules: DesignRules;
   /** Nomes dos grupos de opções fixos pelas regras do produto. */
   fixedGroupNames: string[];
+  /** O que o 3D da loja usa para este modelo (mesmos dados da tela da cliente). */
+  preview: {
+    productKind: ProductKind;
+    groups: OptionGroupView[];
+    /** Temas da capa (o envelope do mesmo tema vem marcado, como na loja). */
+    themeIds: string[];
+    /** Artes de contracapa das opções. */
+    images: Record<string, ImageRef>;
+  };
 }
 
 export async function getDesignLayout(
@@ -273,7 +290,7 @@ export async function getDesignLayout(
   artId: string,
   designId: string,
 ): Promise<DesignLayoutData | null> {
-  return withStore(storeId, async (tx) => {
+  const data = await withStore(storeId, async (tx) => {
     const [row] = await tx
       .select({
         designId: designs.id,
@@ -286,6 +303,7 @@ export async function getDesignLayout(
         pixelHeight: coverArts.pixelHeight,
         productId: products.id,
         productName: products.name,
+        productKind: products.kind,
         productLayout: products.defaultTextLayout,
         designRules: products.designRules,
         ownLayout: designs.textLayout,
@@ -326,6 +344,13 @@ export async function getDesignLayout(
           )
           .orderBy(asc(optionGroups.position))
       : [];
+    const { groups, opts } = await loadGroups(tx, row.productId);
+    const themeIds = (
+      await tx
+        .select({ id: coverArtThemes.themeId })
+        .from(coverArtThemes)
+        .where(eq(coverArtThemes.coverArtId, row.artId))
+    ).map((r) => r.id);
     return {
       designId: row.designId,
       artId: row.artId,
@@ -345,8 +370,25 @@ export async function getDesignLayout(
       ownLayout: row.ownLayout,
       rules,
       fixedGroupNames: fixedGroups.map((g) => g.name),
+      productKind: row.productKind,
+      groups,
+      opts,
+      themeIds,
     };
   });
+  if (!data) return null;
+  const { productKind, groups, opts, themeIds, ...rest } = data;
+  const backArtIds = opts.flatMap((o) =>
+    o.backCover?.kind === "art" ? [o.backCover.artId] : [],
+  );
+  const [groupViews, images] = await Promise.all([
+    toGroupViews(groups, opts),
+    resolveImages(storeId, backArtIds, []),
+  ]);
+  return {
+    ...rest,
+    preview: { productKind, groups: groupViews, themeIds, images },
+  };
 }
 
 // ── Destaques por produto ───────────────────────────────────────────────────
@@ -411,61 +453,4 @@ export async function getImport(storeId: string, batchId: string) {
       .where(inArray(importBatches.id, [batchId])),
   );
   return row ?? null;
-}
-
-// ── Modelos prontos de um produto (página do produto no painel) ─────────────
-
-export interface ProductDesignCard {
-  designId: string;
-  artId: string;
-  fileName: string;
-  thumbUrl: string | null;
-  /** Destaque no topo da loja (menor = primeiro). */
-  featuredPosition: number | null;
-  /** O modelo tem textos próprios (senão usa o layout padrão do produto). */
-  ownLayout: boolean;
-  /** Capa ainda preparando ou com erro: não aparece na loja. */
-  ready: boolean;
-}
-
-/** Modelos ativos do produto: destaques primeiro, depois as capas mais novas. */
-export async function listProductDesigns(
-  storeId: string,
-  productId: string,
-): Promise<ProductDesignCard[]> {
-  const rows = await withStore(storeId, (tx) =>
-    tx
-      .select({
-        designId: designs.id,
-        artId: coverArts.id,
-        fileName: coverArts.fileName,
-        thumbKey: coverArts.thumbKey,
-        status: coverArts.status,
-        featuredPosition: designs.featuredPosition,
-        hasOwnLayout: isNotNull(designs.textLayout).mapWith(Boolean),
-      })
-      .from(designs)
-      .innerJoin(coverArts, eq(coverArts.id, designs.coverArtId))
-      .where(
-        and(
-          eq(designs.productId, productId),
-          eq(designs.active, true),
-          eq(coverArts.usage, "cover"),
-        ),
-      )
-      .orderBy(
-        asc(designs.featuredPosition),
-        desc(coverArts.createdAt),
-        asc(coverArts.fileName),
-      ),
-  );
-  return rows.map((r) => ({
-    designId: r.designId,
-    artId: r.artId,
-    fileName: r.fileName,
-    thumbUrl: mediaUrl(r.thumbKey),
-    featuredPosition: r.featuredPosition,
-    ownLayout: r.hasOwnLayout,
-    ready: r.status === "ready",
-  }));
 }

@@ -80,6 +80,12 @@ describe("fixedOptionId", () => {
     expect(fixedOptionId({ defaultOptionId: null, options })).toBe("o1");
     expect(fixedOptionId({ defaultOptionId: "sumiu", options })).toBe("o1");
   });
+  it("a escolha do modelo vem antes do padrão do produto (se ainda existir)", () => {
+    expect(fixedOptionId({ defaultOptionId: "o2", options }, "o1")).toBe("o1");
+    expect(fixedOptionId({ defaultOptionId: "o2", options }, "sumiu")).toBe(
+      "o2",
+    );
+  });
   it("grupo vazio não tem opção", () => {
     expect(fixedOptionId({ defaultOptionId: null, options: [] })).toBe(
       undefined,

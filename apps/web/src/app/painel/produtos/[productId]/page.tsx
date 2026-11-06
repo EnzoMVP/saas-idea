@@ -12,13 +12,14 @@ import type { ReactNode } from "react";
 import { CollapsibleSection } from "@/components/panel/products/collapsible-section";
 import { DesignRulesCard } from "@/components/panel/products/design-rules-card";
 import { DetailsCard } from "@/components/panel/products/details-card";
+import { ModelsCard } from "@/components/panel/products/models-card";
 import { OptionGroupsCard } from "@/components/panel/products/option-groups-card";
-import { ProductDesigns } from "@/components/panel/products/product-designs";
 import { SizesCard } from "@/components/panel/products/sizes-card";
 import type { BackArt, EditorGroup } from "@/components/panel/products/types";
 import { requireSeller } from "@/lib/auth/session";
-import { listProductDesigns } from "@/lib/catalog/library";
+import { listFontsForStore } from "@/lib/fonts/server";
 import { imageUrl } from "@/lib/panel/store-data";
+import { listPanelModels } from "@/lib/storefront/catalog";
 
 export const metadata: Metadata = { title: "Editar produto" };
 
@@ -119,8 +120,12 @@ export default async function ProductPage({
   });
   if (!data) notFound();
   const { product, sizes, groups, options, backArts, themes } = data;
-  const designs = await listProductDesigns(store.id, product.id);
   const rules = normalizeDesignRules(product.designRules);
+  const models = await listPanelModels(store.id, product.id);
+  const modelFonts = await listFontsForStore(
+    store.id,
+    models.flatMap((m) => m.mockup?.textBoxes.map((b) => b.fontId) ?? []),
+  );
 
   const editorGroups: EditorGroup[] = await Promise.all(
     groups.map(async (group) => ({
@@ -258,14 +263,12 @@ export default async function ProductPage({
         title="Modelos prontos"
         badge={
           <span className="rounded-full bg-muted px-2 py-0.5 text-sm font-medium text-muted-foreground tabular-nums">
-            {designs.length}
+            {models.length}
           </span>
         }
-        description="Um por capa disponível neste produto. Herdam as especificações acima; toque num modelo para ajustar os textos dele."
+        description="Montados por você. Herdam as especificações acima: a cliente muda só o que elas deixam."
       >
-        <div className="rounded-3xl bg-card p-3 shadow-sm ring-1 ring-foreground/5 sm:p-5">
-          <ProductDesigns productId={product.id} designs={designs} />
-        </div>
+        <ModelsCard productId={product.id} models={models} fonts={modelFonts} />
       </CollapsibleSection>
     </div>
   );

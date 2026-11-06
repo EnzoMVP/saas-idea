@@ -147,9 +147,20 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 
 ### 4.2 Fluxo
 
-1. Escolhe o **produto** (agenda, caderno, planner...).
-2. Escolhe entre **Explorar modelos prontos** (customizáveis) ou **Faça você mesmo**.
+1. Escolhe o **produto** (agenda, caderno, planner...). **Busca na loja inteira** (`/{slug}?q=`): acha
+   produtos (nome/descrição) e modelos prontos de **todos** os produtos ("minimalista" traz de cadernos a
+   banners; "agenda minimalista" só os da agenda). Cada termo precisa aparecer no nome do produto, no nome da
+   capa ou num tema dela; sem acento/caixa, com radical simples (plural, diminutivo: "urso" acha "Ursinhos").
+2. Escolhe entre **Explorar modelos prontos** (customizáveis) ou **Faça você mesmo**. O cartão do "Faça você
+   mesmo" lista o que a cliente escolhe naquele produto: qualquer uma das N capas da loja ou a foto dela, os
+   tamanhos e cada grupo de opções ("4 cores de arame", "3 elásticos", "Calendário: 2 opções"...).
 3. **Modelos prontos**: catálogo da vendedora por **temas**, com **destaques** do produto no topo.
+   Temas (categorias) aparecem como blocos com miniatura (primeiro modelo do tema) e quantidade. Cada modelo
+   aparece como **mini 3D** (capa com os textos do modelo, bloco de folhas e o arame escolhido pela vendedora, em
+   perspectiva; sem WebGL). Antes dos modelos, o card **"Explorar todas as capas da categoria"** (ou "todas as
+   capas" sem filtro) abre o "Faça você mesmo" com as capas daquela categoria (`?modo=diy&tema=`), com o
+   atalho "Todas as capas". **Busca dentro do
+   produto** (`?q=`, combina com o tema) pelos mesmos critérios da busca da loja.
    Cada modelo abre com textos já posicionados; selo/botão "Personalizar".
    O modelo pronto é **ponto de partida**: o quanto a cliente muda vem das **especificações do produto**
    (§6.4, "O que a cliente muda nos modelos prontos"), que **todos os modelos do produto herdam**. Padrão:
@@ -353,8 +364,7 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 
 - **Página do produto** (`/painel/produtos/{id}`): primeiro a seção **"Especificações do produto"** (o que a
   cliente muda nos modelos prontos, tamanhos e preços, layout padrão do texto, dados, opções); abaixo, a seção
-  **"Modelos prontos"** (um por capa disponível no produto, destaques primeiro; toque abre o editor de textos do
-  modelo). As duas **minimizam independentemente**; o aparelho lembra o estado (localStorage) e um link para algo
+  **"Modelos prontos"** (§6.6: mini 3D de cada um e "Criar novo modelo"). As duas **minimizam independentemente**; o aparelho lembra o estado (localStorage) e um link para algo
   dentro da seção a abre.
 - **O que a cliente muda nos modelos prontos** (`products.designRules`, herdado por todos os modelos do produto):
   textos **"Muda tudo"** (padrão) ou **"Só as palavras"**; **ajustar o enquadramento da capa** (padrão: sim);
@@ -435,18 +445,30 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 
 ### 6.6 Modelos prontos
 
-- Só da vendedora (sem modelos da plataforma no MVP).
-- Cada capa vira modelo automaticamente com o **layout padrão do produto** (ex.: "Seu nome", "2027").
-- A vendedora ajusta o layout de um modelo específico quando precisar, usando o mesmo editor da cliente.
-- **Herança**: o modelo não tem regras próprias; o que a cliente muda vem do produto (§6.4), tanto no editor da
-  vendedora (quadro "Herdado do produto" + aba **"Ver como a cliente"**, que abre o editor da loja com as regras)
-  quanto na loja. **Exceção por modelo só restringe**: no layout próprio do modelo a vendedora pode deixar mais
-  textos fixos; um texto fixo no produto continua fixo (não destrava). Mudar as regras do produto vale na hora
-  para todos os modelos: rascunho fora das novas regras recomeça do modelo (opções fixas e enquadramento
-  são corrigidos sozinhos); item já no carrinho com textos fora das regras é recusado no envio com aviso.
+- Só da vendedora (sem modelos da plataforma no MVP). **Capas não viram modelo sozinhas**: o modelo pronto é um
+  produto que a vendedora monta (ex.: um que ela já vendeu) e deixa em destaque na loja.
+- No produto do painel, seção **"Modelos prontos"** (mini 3D de cada um, "Fora da loja") e **"Criar novo modelo"**
+  (`/painel/produtos/{id}/modelos/novo`): **nome**, **categoria** (um tema da loja, ou "Nova categoria" na hora),
+  **capa** (da biblioteca, disponível no produto, filtrável por categoria), **arame** (cor do grupo de arame do
+  produto; vem marcado para a cliente) e **onde ficam os textos** (nome da cliente, ano, outros), no mesmo editor
+  da cliente, no tamanho padrão do produto (os outros se ajustam sozinhos). Prévia "Como a cliente vê" ao lado.
+  Editar, tirar/pôr na loja e apagar ficam na mesma tela. Ao salvar com categoria, a capa entra nesse tema.
+- `designs`: `name`, `theme_id` (categoria) e `option_defaults` (`{ [optionGroupId]: optionId }`); a mesma capa
+  pode virar mais de um modelo no produto. Modelos antigos (sem nome/categoria) usam o nome do arquivo e os temas
+  da capa. Visível na loja = `active` + capa pronta e ainda disponível no produto.
+- **Cada produto precisa de pelo menos um modelo pronto visível** para aparecer na página da loja e na busca;
+  o painel avisa ("sem modelo, este produto não aparece na sua loja").
+- **Herança**: o modelo não tem regras próprias; o que a cliente muda vem do produto (§6.4, "O que a cliente
+  muda nos modelos prontos"), tanto no editor da vendedora (aba **"Ver como a cliente"**, que abre o editor da loja
+  com as regras; texto fixo no produto aparece travado) quanto na loja e no servidor. **Exceção por modelo só
+  restringe**: no layout próprio do modelo a vendedora pode deixar mais textos fixos; um texto fixo no produto
+  continua fixo (não destrava). Grupo de opção fixo usa a escolha do modelo (`option_defaults`, ex.: o arame
+  dele); sem ela, o padrão do produto. Mudar as regras do produto vale na hora para todos os modelos: rascunho
+  fora das novas regras recomeça do modelo (opções fixas e enquadramento são corrigidos sozinhos); item já no
+  carrinho com textos fora das regras é recusado no envio com aviso.
 - O layout do modelo é o **ponto de partida**: a cliente personaliza dentro das regras, nunca a capa (§4.2). O
   painel do layout e o primeiro uso explicam a diferença para o "Faça você mesmo" (que só acrescenta subir a
-  própria capa).
+  própria capa e não segue essas regras).
 
 ### 6.7 Fontes
 

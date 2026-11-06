@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DesignLayoutEditor } from "@/components/cover-library/design-layout-editor";
+import { InheritedRules } from "@/components/panel/products/inherited-rules";
 import { requireSeller } from "@/lib/auth/session";
 import { getDesignLayout } from "@/lib/catalog/library";
 import { listFontsForStore } from "@/lib/fonts/server";
@@ -52,40 +53,11 @@ export default async function DesignLayoutPage(
           texto.
         </p>
       </header>
-      <section
-        className="rounded-2xl border bg-card p-4 text-sm"
-        data-testid="inherited-rules"
-      >
-        <h2 className="font-semibold">Herdado do produto</h2>
-        <ul className="mt-2 grid gap-1 text-muted-foreground">
-          <li>
-            Textos:{" "}
-            {rules.texts === "words"
-              ? "a cliente troca só as palavras."
-              : "a cliente muda tudo (texto, lugar, fonte, cor, tamanho)."}
-          </li>
-          <li>
-            Enquadramento da capa:{" "}
-            {rules.coverAdjust ? "a cliente ajusta." : "fica como você deixou."}
-          </li>
-          <li>
-            Opções:{" "}
-            {data.fixedGroupNames.length === 0
-              ? "a cliente escolhe todas."
-              : `fixas no padrão: ${data.fixedGroupNames.join(", ")}.`}
-          </li>
-          <li>
-            Neste modelo você pode deixar mais textos fixos (toque num texto);
-            os fixos do produto continuam fixos.
-          </li>
-        </ul>
-        <Link
-          href={`${productHref}#o-que-a-cliente-muda`}
-          className="mt-1 inline-flex h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
-        >
-          Mudar nas especificações do produto
-        </Link>
-      </section>
+      <InheritedRules
+        productId={data.productId}
+        rules={rules}
+        fixedGroupNames={data.fixedGroupNames}
+      />
       {!data.size ? (
         <p className="rounded-3xl bg-muted p-6 text-center text-sm text-muted-foreground">
           Adicione um tamanho ao produto para ajustar os textos.
@@ -113,6 +85,7 @@ export default async function DesignLayoutPage(
             ownLayout={data.ownLayout}
             rules={rules}
             fonts={fonts}
+            preview={data.preview}
           />
         </>
       )}

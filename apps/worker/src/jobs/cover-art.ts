@@ -2,7 +2,7 @@
 // Também exporta o processamento "em linha" e o fechamento de lote, usados pelo import.zip.
 import { createHash } from "node:crypto";
 import { getSystemDb, schema } from "@capaki/db";
-import { refreshBatch, syncDesigns } from "@capaki/db/catalog";
+import { refreshBatch } from "@capaki/db/catalog";
 import { MAX_ART_BYTES } from "@capaki/db/upload-rules";
 import { deleteObject, getObjectBytes, keys, putObject } from "@capaki/storage";
 import { and, eq } from "drizzle-orm";
@@ -117,8 +117,6 @@ export interface ProcessOptions {
   bytes?: Uint8Array;
   /** Atualiza o progresso do lote e fecha o relatório quando tudo terminou. Padrão: true. */
   finalizeBatch?: boolean;
-  /** Recria os modelos prontos ao terminar. Padrão: true. */
-  syncDesigns?: boolean;
 }
 
 /** Processa uma capa. Erros do arquivo viram `status = failed` com mensagem; erros de infraestrutura propagam. */
@@ -153,7 +151,6 @@ export async function processCoverArt(
     result = "failed";
   }
 
-  if (opts.syncDesigns !== false) await syncDesigns(db, storeId);
   if (art.importBatchId && opts.finalizeBatch !== false)
     await refreshBatch(db, storeId, art.importBatchId);
   return result;

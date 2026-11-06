@@ -24,7 +24,7 @@ const FLOW: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: SparklesIcon,
     title: "Capas e modelos prontos",
-    text: "Cada capa que você sobe vira um modelo pronto, com os textos que você posicionar (ex.: “Seu nome aqui”, “2027”).",
+    text: "Em cada produto você cria os modelos prontos: escolhe a capa, o arame e onde ficam os textos (ex.: “Seu nome aqui”, “2027”). Cada produto precisa de pelo menos um.",
   },
   {
     icon: PencilLineIcon,

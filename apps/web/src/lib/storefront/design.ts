@@ -276,19 +276,23 @@ export interface ReadyRulesInput {
   /** Layout do modelo, no tamanho em que foi desenhado (`layoutSpec`). */
   textLayout: readonly TextBox[];
   adjustBySize: Record<string, BackgroundAdjust>;
+  /** Opções escolhidas pela vendedora para o modelo. */
+  optionDefaults?: Record<string, string>;
 }
 
-/** Grupos fixos pelas regras do produto ficam no padrão da vendedora (o mesmo que o servidor grava). */
+/** Grupos fixos pelas regras do produto: a escolha do modelo, senão o padrão do produto (o mesmo que o servidor grava). */
 export function applyFixedOptions(
   groups: readonly OptionGroupView[],
   optionIds: Record<string, string>,
   fixedGroupIds: readonly string[],
+  /** Opções que a vendedora escolheu para o modelo (valem antes do padrão do produto). */
+  modelDefaults: Record<string, string> = {},
 ): Record<string, string> {
   if (fixedGroupIds.length === 0) return optionIds;
   const out = { ...optionIds };
   for (const g of groups) {
     if (!fixedGroupIds.includes(g.id)) continue;
-    const id = fixedOptionId(g);
+    const id = fixedOptionId(g, modelDefaults[g.id]);
     if (id) out[g.id] = id;
   }
   return out;
@@ -321,6 +325,7 @@ export function enforceReadyRules(
     groups,
     state.optionIds,
     ready.rules.fixedGroupIds,
+    ready.optionDefaults,
   );
   let design = state.design;
   const bg = design.background;

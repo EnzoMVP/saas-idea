@@ -83,12 +83,19 @@ export function lockedTextIds(
   );
 }
 
-/** Opção que um grupo fixo usa: o padrão da vendedora; senão a primeira opção. */
-export function fixedOptionId(group: {
-  defaultOptionId: string | null;
-  options: readonly { id: string }[];
-}): string | undefined {
+/**
+ * Opção que um grupo fixo usa: a que a vendedora escolheu para o modelo (`modelChoice`), senão o padrão
+ * do produto (estrela), senão a primeira opção.
+ */
+export function fixedOptionId(
+  group: {
+    defaultOptionId: string | null;
+    options: readonly { id: string }[];
+  },
+  modelChoice?: string,
+): string | undefined {
   return (
+    group.options.find((o) => o.id === modelChoice)?.id ??
     group.options.find((o) => o.id === group.defaultOptionId)?.id ??
     group.options[0]?.id
   );

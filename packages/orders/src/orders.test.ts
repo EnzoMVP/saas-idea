@@ -867,7 +867,9 @@ describe("modelo pronto segue as regras do produto (§6.6)", () => {
   it("só as palavras: troca o texto; caixa nova ou outra cor é recusada", async () => {
     const s = await f.createTestStore({ credits: 10 });
     await setRules(s, { texts: "words" });
-    await okOrder(s, [f.cartItem(s, { design: f.artDesign(s.artId, "Maria") })]);
+    await okOrder(s, [
+      f.cartItem(s, { design: f.artDesign(s.artId, "Maria") }),
+    ]);
     const base = f.artDesign(s.artId);
     const [nome] = base.textBoxes;
     if (!nome) throw new Error("caixa");

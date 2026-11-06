@@ -8,9 +8,10 @@ export async function loadMoreDesigns(
   slug: string,
   productId: string,
   themeId: string | null,
+  query: string | null,
   offset: number,
 ): Promise<{ cards: DesignCardView[]; nextOffset: number | null }> {
   const r = await resolveStore(slug);
   if (r.kind !== "active") return { cards: [], nextOffset: null };
-  return listDesigns(r.store.id, productId, themeId, offset);
+  return listDesigns(r.store.id, productId, themeId, query, offset);
 }

@@ -29,6 +29,7 @@ export default async function CustomizePage({
     store.id,
     productId,
     diy ? null : designId,
+    diy ? firstParam(sp.tema) : null,
   );
   if (!data || (!diy && !data.design)) notFound();
 

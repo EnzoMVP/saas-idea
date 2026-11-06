@@ -402,12 +402,13 @@ export function resolveItem(
       (o) => o.active || lenient,
     );
     if (active.length === 0) continue;
-    // Grupo fixo no modelo pronto: sempre o padrão da vendedora, seja qual for o pedido.
+    // Grupo fixo no modelo pronto: a escolha da vendedora para o modelo (ou o padrão do produto),
+    // seja qual for o pedido.
     const wanted = rules?.fixedGroupIds.includes(group.id)
-      ? fixedOptionId({
-          defaultOptionId: group.defaultOptionId,
-          options: active,
-        })
+      ? fixedOptionId(
+          { defaultOptionId: group.defaultOptionId, options: active },
+          designRow?.optionDefaults[group.id],
+        )
       : item.optionIds[group.id];
     if (wanted === NO_OPTION) {
       if (!isOptionalGroupKind(group.kind))

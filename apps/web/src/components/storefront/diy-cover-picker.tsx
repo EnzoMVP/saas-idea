@@ -14,12 +14,15 @@ import { cn } from "@/lib/utils";
 export function DiyCoverPicker({
   storeSlug,
   productId,
+  theme,
   aspect,
   selectedArtId,
   onPick,
 }: {
   storeSlug: string;
   productId: string;
+  /** Aberto a partir de uma categoria: começa pelas capas dela (dá para ver todas). */
+  theme: { id: string; name: string } | null;
   /** largura / altura da peça (proporção da miniatura). */
   aspect: number;
   selectedArtId: string | null;
@@ -29,12 +32,13 @@ export function DiyCoverPicker({
   const [next, setNext] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const [pending, start] = useTransition();
+  const [themeId, setThemeId] = useState(theme?.id ?? null);
 
-  function load(offset: number) {
+  function load(offset: number, tid = themeId) {
     setFailed(false);
     start(async () => {
       try {
-        const r = await loadCoverChoices(storeSlug, productId, offset);
+        const r = await loadCoverChoices(storeSlug, productId, tid, offset);
         setCovers((c) => [...(offset === 0 ? [] : (c ?? [])), ...r.covers]);
         setNext(r.nextOffset);
       } catch {
@@ -56,13 +60,43 @@ export function DiyCoverPicker({
       </p>
     );
   }
-  if (covers.length === 0 && !failed) return null;
+  if (covers.length === 0 && !failed && !theme) return null;
 
   return (
     <div data-testid="diy-cover-picker">
       <p className="mb-2.5 text-sm text-muted-foreground">
-        Escolha uma capa da loja ou envie a sua foto no editor.
+        {themeId && theme
+          ? `Capas de ${theme.name}: escolha uma ou envie a sua foto no editor.`
+          : "Escolha uma capa da loja ou envie a sua foto no editor."}
       </p>
+      {theme && (
+        <div className="mb-3 flex gap-2">
+          {[
+            { id: theme.id, label: theme.name },
+            { id: null, label: "Todas as capas" },
+          ].map((t) => (
+            <button
+              key={t.id ?? "all"}
+              type="button"
+              aria-pressed={themeId === t.id}
+              onClick={() => {
+                if (themeId === t.id) return;
+                setThemeId(t.id);
+                setCovers(null);
+                load(0, t.id);
+              }}
+              className={cn(
+                "h-9 rounded-full px-3.5 text-sm font-medium transition active:scale-95",
+                themeId === t.id
+                  ? "bg-foreground text-background"
+                  : "bg-background ring-1 ring-foreground/10",
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-3">
         {covers.map((c) => {
           const selected = c.artId === selectedArtId;
