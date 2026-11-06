@@ -49,10 +49,22 @@ export interface CoverEditorProps {
    */
   mode: "customer" | "seller";
   /**
-   * Modelo pronto na loja (§6.6): a cliente só troca o texto das caixas da vendedora
-   * (sem adicionar, apagar, mover, mudar fonte/cor/tamanho nem ajustar a capa).
+   * Modelo pronto na loja cujo produto deixa "só trocar as palavras" (§6.6): a cliente só troca o
+   * texto das caixas da vendedora (sem adicionar, apagar, mover, mudar fonte/cor/tamanho).
    */
   textOnly?: boolean;
+  /**
+   * Modelo pronto na loja: caixas fixas da vendedora (regra do produto/modelo, §6.6). A cliente vê,
+   * mas não troca o texto, não move nem apaga.
+   */
+  lockedTextIds?: readonly string[];
+  /** Ajustar o enquadramento da capa (zoom/posição). Padrão: sim. */
+  allowBackgroundAdjust?: boolean;
+  /**
+   * Painel (layout do produto ou do modelo): mostra em cada caixa "A cliente pode trocar este texto"
+   * (grava `TextBox.locked`). `inheritedIds` = caixas fixas no produto, que o modelo não destrava.
+   */
+  lockControl?: { inheritedIds: readonly string[] };
   /** "Faça você mesmo": permite enviar a própria imagem como fundo. */
   allowBackgroundUpload?: boolean;
   /** Recebe o arquivo escolhido e devolve a referência após o upload/processamento. */

@@ -1,0 +1,1 @@
+ALTER TABLE "products" ADD COLUMN "design_rules" jsonb DEFAULT '{}'::jsonb NOT NULL;

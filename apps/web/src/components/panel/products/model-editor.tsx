@@ -2,6 +2,9 @@
 
 // "Criar novo modelo" (§6.6): a vendedora monta um modelo pronto do produto — nome, categoria, capa,
 // arame e onde ficam os textos (nome da cliente, ano...) — vendo o mini 3D que a cliente verá na loja.
+// O que a cliente muda vem do produto (§6.6): textos fixos do produto ficam travados aqui, e "Testar como
+// a cliente" abre o editor da loja com as regras.
+import { lockedTextIds } from "@capaki/domain";
 import type {
   BackgroundAdjust,
   CoverDesign,
@@ -45,6 +48,7 @@ import {
 import type { ModelEditorData } from "@/lib/storefront/catalog";
 import type { CoverChoiceView, DesignMockupView } from "@/lib/storefront/types";
 import { cn } from "@/lib/utils";
+import { InheritedRules } from "./inherited-rules";
 
 /** Fundo enquanto a capa não foi escolhida. */
 const PLACEHOLDER = { kind: "solid", colorHex: "#f3e8ea" } as const;
@@ -111,6 +115,18 @@ export function ModelEditor({ data }: { data: ModelEditorData }) {
     designFor(m?.cover ?? null, m?.textBoxes ?? data.defaultLayout, m?.adjust),
   );
   const [warnings, setWarnings] = useState<EditorWarning[]>([]);
+  // Regras herdadas do produto: textos fixos no produto não destravam aqui.
+  const lockControl = useMemo(
+    () => ({
+      inheritedIds: data.defaultLayout.filter((b) => b.locked).map((b) => b.id),
+    }),
+    [data.defaultLayout],
+  );
+  const [asCustomer, setAsCustomer] = useState<CoverDesign | null>(null);
+  const customerLocked = useMemo(
+    () => [...lockedTextIds(design.textBoxes, data.defaultLayout)],
+    [design.textBoxes, data.defaultLayout],
+  );
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pending, start] = useTransition();
 
@@ -372,24 +388,76 @@ export function ModelEditor({ data }: { data: ModelEditorData }) {
           title="Onde ficam os textos"
           hint={`Toque num texto para editar e arraste para posicionar: o nome da cliente, o ano e o que mais quiser. Mostrando no tamanho ${data.sizeLabel}; nos outros tamanhos os textos se ajustam sozinhos.`}
         >
-          <CoverEditor
-            spec={data.spec}
-            value={design}
-            onChange={(next) =>
-              // O fundo é sempre a capa escolhida (só o enquadramento muda, para conferir).
-              setDesign({
-                ...next,
-                background:
-                  cover && next.background.kind === "art"
-                    ? next.background
-                    : design.background,
-              })
-            }
-            fonts={data.fonts}
-            images={images}
-            mode="seller"
-            onWarningsChange={setWarnings}
-          />
+          <div
+            role="tablist"
+            aria-label="Modo do editor"
+            className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 sm:max-w-sm"
+          >
+            {(
+              [
+                [false, "Montar o modelo"],
+                [true, "Testar como a cliente"],
+              ] as const
+            ).map(([customer, label]) => (
+              <button
+                key={label}
+                type="button"
+                role="tab"
+                aria-selected={(asCustomer !== null) === customer}
+                onClick={() => setAsCustomer(customer ? design : null)}
+                className={cn(
+                  "h-10 rounded-lg text-sm font-medium transition-colors",
+                  (asCustomer !== null) === customer
+                    ? "bg-background shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+                data-testid={`design-view-${customer ? "customer" : "edit"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {asCustomer ? (
+            <>
+              <p className="mb-3 rounded-2xl bg-sky-50 px-3 py-2 text-sm text-sky-950">
+                Assim a cliente personaliza este modelo na loja, com as regras
+                do produto. Teste à vontade: nada daqui é salvo.
+              </p>
+              <CoverEditor
+                spec={data.spec}
+                value={asCustomer}
+                onChange={(next) =>
+                  setAsCustomer({ ...next, background: asCustomer.background })
+                }
+                fonts={data.fonts}
+                images={images}
+                mode="customer"
+                textOnly={data.rules.texts === "words"}
+                lockedTextIds={customerLocked}
+                allowBackgroundAdjust={data.rules.coverAdjust}
+              />
+            </>
+          ) : (
+            <CoverEditor
+              spec={data.spec}
+              value={design}
+              onChange={(next) =>
+                // O fundo é sempre a capa escolhida (só o enquadramento muda, para conferir).
+                setDesign({
+                  ...next,
+                  background:
+                    cover && next.background.kind === "art"
+                      ? next.background
+                      : design.background,
+                })
+              }
+              fonts={data.fonts}
+              images={images}
+              mode="seller"
+              lockControl={lockControl}
+              onWarningsChange={setWarnings}
+            />
+          )}
           {warnings.length > 0 && (
             <ul className="mt-3 grid gap-1 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900">
               {warnings.map((w) => (
@@ -403,6 +471,11 @@ export function ModelEditor({ data }: { data: ModelEditorData }) {
       </div>
 
       <aside className="grid gap-4 lg:sticky lg:top-4">
+        <InheritedRules
+          productId={data.product.id}
+          rules={data.rules}
+          fixedGroupNames={data.fixedGroupNames}
+        />
         <section className="rounded-3xl bg-card p-4 shadow-sm ring-1 ring-foreground/5">
           <h2 className="text-base font-semibold">Como a cliente vê</h2>
           <p className="text-sm text-muted-foreground">

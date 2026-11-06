@@ -3,6 +3,11 @@ import "server-only";
 import { schema, type Tx, withStore } from "@capaki/db";
 import type { WireSpec } from "@capaki/db/schema";
 import {
+  type DesignRules,
+  lockedTextIds,
+  normalizeDesignRules,
+} from "@capaki/domain";
+import {
   type BackgroundAdjust,
   type PrintSpec,
   pieceSize,
@@ -804,6 +809,13 @@ export async function getCustomizeData(
             themeIds: [...new Set(data.themeIds)],
             textLayout: d.d.textLayout ?? data.product.defaultTextLayout,
             adjustBySize: d.d.adjustBySize,
+            rules: normalizeDesignRules(data.product.designRules),
+            lockedTextIds: [
+              ...lockedTextIds(
+                d.d.textLayout ?? data.product.defaultTextLayout,
+                data.product.defaultTextLayout,
+              ),
+            ],
             optionDefaults: d.d.optionDefaults,
           }
         : null,
@@ -879,6 +891,10 @@ export interface ModelEditorData {
   themes: { id: string; name: string }[];
   fonts: FontOption[];
   totalCovers: number;
+  /** O que a cliente muda: herdado do produto, vale para este modelo (§6.6). */
+  rules: DesignRules;
+  /** Nomes dos grupos de opções fixos pelas regras do produto. */
+  fixedGroupNames: string[];
   model: {
     id: string;
     name: string;
@@ -931,6 +947,19 @@ export async function getModelEditorData(
       .select({ id: schema.themes.id, name: schema.themes.name })
       .from(schema.themes)
       .orderBy(asc(schema.themes.position), asc(schema.themes.name));
+    const rules = normalizeDesignRules(product.designRules);
+    const fixedGroups = rules.fixedGroupIds.length
+      ? await tx
+          .select({ name: optionGroups.name })
+          .from(optionGroups)
+          .where(
+            and(
+              eq(optionGroups.productId, productId),
+              inArray(optionGroups.id, rules.fixedGroupIds),
+            ),
+          )
+          .orderBy(asc(optionGroups.position))
+      : [];
     const [{ covers } = { covers: 0 }] = await tx
       .select({ covers: sql<number>`count(*)::int` })
       .from(coverArts)
@@ -951,6 +980,8 @@ export async function getModelEditorData(
       wireGroup: wireGroup ? { ...wireGroup, opts: wireOpts } : null,
       themes,
       covers,
+      rules,
+      fixedGroupNames: fixedGroups.map((g) => g.name),
       model: model ?? null,
     } as const;
   });
@@ -988,6 +1019,8 @@ export async function getModelEditorData(
       textBoxes.map((b) => b.fontId),
     ),
     totalCovers: data.covers,
+    rules: data.rules,
+    fixedGroupNames: data.fixedGroupNames,
     model:
       m && webUrl && thumbUrl && m.art.pixelWidth && m.art.pixelHeight
         ? {

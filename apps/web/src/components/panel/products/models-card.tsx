@@ -18,18 +18,13 @@ export function ModelsCard({
   const base = `/painel/produtos/${productId}/modelos`;
   const visible = models.filter((m) => m.visible).length;
   return (
-    <section
-      id="modelos"
-      className="min-w-0 scroll-mt-20 rounded-3xl bg-card p-4 shadow-sm ring-1 ring-foreground/5 sm:p-6"
-    >
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-lg font-semibold">Modelos prontos</h2>
-          <p className="text-sm text-muted-foreground">
-            Modelos montados por você: a cliente escolhe um e só troca pelo nome
-            dela. {models.length > 0 && `${visible} na loja.`}
-          </p>
-        </div>
+    // Título e âncora (#modelos) vêm da seção minimizável da página do produto.
+    <div className="min-w-0 rounded-3xl bg-card p-4 shadow-sm ring-1 ring-foreground/5 sm:p-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="min-w-0 text-sm text-muted-foreground">
+          A cliente escolhe um e personaliza dentro do que as especificações do
+          produto deixam.{models.length > 0 && ` ${visible} na loja.`}
+        </p>
         <Link
           href={`${base}/novo`}
           className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98]"
@@ -80,6 +75,6 @@ export function ModelsCard({
           ))}
         </ul>
       )}
-    </section>
+    </div>
   );
 }

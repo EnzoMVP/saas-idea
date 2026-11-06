@@ -59,6 +59,8 @@ export interface CoverCanvasProps {
   mode: "text" | "background";
   /** Modelo pronto: caixas não se movem nem mudam de largura (só seleciona para trocar o texto). */
   locked?: boolean;
+  /** Caixas fixas da vendedora (modelo pronto na loja): não se movem nem mudam de largura. */
+  lockedIds?: ReadonlySet<string>;
   /** "simple" (loja): sem linhas de corte/área segura, só o leve escurecido do acabamento. */
   guideStyle?: "technical" | "simple";
   /** Ajuste atual do fundo (modo "background"). */
@@ -224,7 +226,8 @@ function TextNode({
   fontFor,
   onSelect,
   dispatch,
-  locked = false,
+  locked: lockedAll = false,
+  lockedIds,
   snapTo,
   onSnapLines,
 }: CoverCanvasProps & {
@@ -236,6 +239,7 @@ function TextNode({
   onSnapLines: (lines: SnapLine[]) => void;
 }) {
   const { box, layout } = t;
+  const locked = lockedAll || !!lockedIds?.has(box.id);
   const groupRef = useRef<Konva.Group>(null);
   const font = fontFor(box.fontId);
   const height =

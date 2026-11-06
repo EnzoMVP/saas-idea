@@ -3,6 +3,7 @@ import "server-only";
 import { schema, withStore } from "@capaki/db";
 import { artDpiBySize, type DpiSize, type SizeDpi } from "@capaki/db/art-dpi";
 import { listDpiSizes } from "@capaki/db/catalog";
+import { type DesignRules, normalizeDesignRules } from "@capaki/domain";
 import type {
   BackgroundAdjust,
   PrintSpec,
@@ -24,6 +25,7 @@ const {
   coverArtThemes,
   designs,
   importBatches,
+  optionGroups,
   products,
   productSizes,
   themes,
@@ -268,6 +270,10 @@ export interface DesignLayoutData {
   productLayout: TextBox[];
   /** null = usa o layout padrão do produto. */
   ownLayout: TextBox[] | null;
+  /** O que a cliente muda: herdado do produto (§6.6). */
+  rules: DesignRules;
+  /** Nomes dos grupos de opções fixos pelas regras do produto. */
+  fixedGroupNames: string[];
   /** O que o 3D da loja usa para este modelo (mesmos dados da tela da cliente). */
   preview: {
     productKind: ProductKind;
@@ -299,6 +305,7 @@ export async function getDesignLayout(
         productName: products.name,
         productKind: products.kind,
         productLayout: products.defaultTextLayout,
+        designRules: products.designRules,
         ownLayout: designs.textLayout,
         adjustBySize: designs.adjustBySize,
       })
@@ -324,6 +331,19 @@ export async function getDesignLayout(
       .orderBy(desc(productSizes.isDefault), asc(productSizes.position))
       .limit(1);
     const url = row.status === "ready" ? mediaUrl(row.webKey) : null;
+    const rules = normalizeDesignRules(row.designRules);
+    const fixedGroups = rules.fixedGroupIds.length
+      ? await tx
+          .select({ name: optionGroups.name })
+          .from(optionGroups)
+          .where(
+            and(
+              eq(optionGroups.productId, row.productId),
+              inArray(optionGroups.id, rules.fixedGroupIds),
+            ),
+          )
+          .orderBy(asc(optionGroups.position))
+      : [];
     const { groups, opts } = await loadGroups(tx, row.productId);
     const themeIds = (
       await tx
@@ -348,6 +368,8 @@ export async function getDesignLayout(
       adjust: size ? row.adjustBySize[size.id] : undefined,
       productLayout: row.productLayout,
       ownLayout: row.ownLayout,
+      rules,
+      fixedGroupNames: fixedGroups.map((g) => g.name),
       productKind: row.productKind,
       groups,
       opts,

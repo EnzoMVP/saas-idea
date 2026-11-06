@@ -31,7 +31,8 @@ export async function ModelPage({
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Um modelo pronto já vem montado para a cliente: capa, arame e onde vão
-          os textos. Ela só troca pelo nome dela e pode ajustar o que quiser.
+          os textos. Ela personaliza dentro do que as especificações do produto
+          deixam.
         </p>
       </header>
       <ModelEditor data={data} />
