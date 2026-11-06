@@ -595,7 +595,7 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 ### 6.10 Compra de créditos
 
 Tela de vendas: o que é um crédito, pacotes, destaque no de 100, calculadora de horas economizadas (§8).
-Na primeira compra, a opção "Renovar automaticamente quando os créditos estiverem acabando" (marcada) fica junto dos
+Na primeira compra, a opção "Renovar automaticamente quando os créditos estiverem acabando" (marcada) fica acima dos
 botões de compra; depois, o bloco "Renovação automática" (liga/desliga, pacote, cartão, aviso pendente) fica na
 mesma tela (§5.5).
 

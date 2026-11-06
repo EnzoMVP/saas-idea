@@ -158,6 +158,29 @@ export default async function CreditsPage(
         <h2 className="text-lg font-semibold">Pacotes</h2>
         {/* Um formulário só: o botão clicado manda o pacote; a opção de renovação vale para qualquer um. */}
         <form action={purchaseAction} className="flex flex-col gap-3">
+          {autoRenew.showCheckoutOptIn && (
+            <label
+              className="flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-4 text-sm"
+              data-testid="auto-renew-opt-in"
+            >
+              <input
+                type="checkbox"
+                name="autoRenew"
+                defaultChecked
+                className="mt-0.5 size-5 shrink-0 accent-primary"
+              />
+              <span className="flex flex-col gap-1">
+                <span className="font-medium">
+                  Renovar automaticamente quando os créditos estiverem acabando
+                </span>
+                <span className="text-muted-foreground">
+                  Você recebe um aviso 24 horas antes de cada renovação e pode
+                  desativar quando quiser. Depois do pagamento, cadastre o
+                  cartão da renovação aqui mesmo.
+                </span>
+              </span>
+            </label>
+          )}
           <ul
             className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
             data-testid="credit-packs"
@@ -219,29 +242,6 @@ export default async function CreditsPage(
               </li>
             ))}
           </ul>
-          {autoRenew.showCheckoutOptIn && (
-            <label
-              className="flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-4 text-sm"
-              data-testid="auto-renew-opt-in"
-            >
-              <input
-                type="checkbox"
-                name="autoRenew"
-                defaultChecked
-                className="mt-0.5 size-5 shrink-0 accent-primary"
-              />
-              <span className="flex flex-col gap-1">
-                <span className="font-medium">
-                  Renovar automaticamente quando os créditos estiverem acabando
-                </span>
-                <span className="text-muted-foreground">
-                  Você recebe um aviso 24 horas antes de cada renovação e pode
-                  desativar quando quiser. Depois do pagamento, é só cadastrar o
-                  cartão em Créditos.
-                </span>
-              </span>
-            </label>
-          )}
         </form>
         <p className="text-xs text-muted-foreground">
           Pagamento por Pix ou cartão no Mercado Pago. Os créditos entram

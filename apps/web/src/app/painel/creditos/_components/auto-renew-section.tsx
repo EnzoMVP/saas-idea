@@ -100,7 +100,9 @@ export function AutoRenewSection({ view }: { view: AutoRenewView }) {
                   {p.credits} créditos · avisa com ≤ {p.threshold}
                 </span>
               </span>
-              <span className="font-semibold tabular-nums">{p.price}</span>
+              <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">
+                {p.price}
+              </span>
             </button>
           ))}
         </div>
