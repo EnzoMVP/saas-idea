@@ -13,7 +13,7 @@ async function shot(page: Page, name: string) {
 // Em `next dev` cada tela compila na primeira visita (pode passar de 30 s): esperas longas.
 const slow = expect.configure({ timeout: 120_000 });
 
-const tour = (id: string) => `[data-tour="${id}"]:visible`;
+const tour = (id: string) => `[data-tour="${id}"]:visible >> nth=0`;
 
 /** O balão atual do tutorial mostra este título. */
 async function expectStep(page: Page, title: string | RegExp) {

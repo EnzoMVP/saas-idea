@@ -34,6 +34,7 @@ import {
 } from "./tour-steps";
 
 const POLL_MS = 1500;
+const POLL_SLOW_MS = 5000;
 /** Sem achar o alvo por este tempo: oferece "Ir para ..." (ou dica solta, se já está na tela certa). */
 const MISSING_MS = 1500;
 const PAD = 6;
@@ -116,26 +117,35 @@ export function PanelTour({ initial }: { initial: TourStatus | null }) {
   useEffect(() => {
     void refresh();
   }, [pathname, refresh]);
-  const polling = status?.check === "fact";
+  // Etapas de dado: consulta rápida. Etapas de clique: de vez em quando (outra aba/aparelho pode ter avançado).
+  const active = status !== null;
+  const interval = status?.check === "fact" ? POLL_MS : POLL_SLOW_MS;
   useEffect(() => {
-    if (!polling) return;
+    if (!active) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void refresh();
-    }, POLL_MS);
+    }, interval);
     const onFocus = () => void refresh();
     window.addEventListener("focus", onFocus);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("focus", onFocus);
     };
-  }, [polling, refresh]);
+  }, [active, interval, refresh]);
 
   const [pending, startTransition] = useTransition();
   const change = useCallback(
     (action: "ack" | "skip", step: string) =>
       startTransition(async () => {
         const run = action === "ack" ? ackTourStepAction : skipTourStepAction;
-        const r = await run(step);
+        let r: Awaited<ReturnType<typeof run>>;
+        try {
+          r = await run(step);
+        } catch {
+          // Resposta perdida (rede, recarga do servidor): o banco diz onde paramos.
+          await refresh();
+          return;
+        }
         if (!r.ok) {
           toast.error(r.error);
           void refresh();
@@ -334,7 +344,7 @@ function Spotlight({
           if (r.top < 0 || r.bottom > window.innerHeight)
             el.scrollIntoView({
               block: tall ? "start" : "center",
-              behavior: "smooth",
+              behavior: "instant",
             });
         }
         const r = el.getBoundingClientRect();
@@ -610,7 +620,8 @@ function Docked({
         </button>
       ) : (
         <>
-          {children}
+          {/* A barra de progresso (1º filho) deixa espaço para o "Esconder". */}
+          <div className="[&>div:first-child]:pr-20">{children}</div>
           <button
             type="button"
             onClick={onToggle}
