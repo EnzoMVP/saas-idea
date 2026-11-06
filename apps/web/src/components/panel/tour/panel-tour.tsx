@@ -302,8 +302,19 @@ function Spotlight({
     const since = performance.now();
     let frame = 0;
     let last: View = { kind: "searching" };
+    let revealed = false;
     const tick = () => {
       const el = findTarget(phase.targets);
+      // Alvo dentro de uma seção minimizada: abre a seção (uma vez por fase) antes de apontar.
+      if (!el && phase.reveal && !revealed) {
+        const toggle = document.querySelector<HTMLElement>(
+          `[data-tour="${phase.reveal}"][aria-expanded="false"]`,
+        );
+        if (toggle) {
+          revealed = true;
+          toggle.click();
+        }
+      }
       let next: View;
       const dialog = openDialog();
       if (el && dialog && !dialog.contains(el)) {

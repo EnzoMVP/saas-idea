@@ -71,6 +71,7 @@ export function CollapsibleSection({
         <button
           type="button"
           onClick={toggle}
+          data-tour={`section-${id}`}
           aria-expanded={open}
           aria-controls={contentId}
           className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-1 py-2 text-left transition-colors hover:bg-foreground/[0.03]"

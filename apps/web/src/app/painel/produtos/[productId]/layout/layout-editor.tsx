@@ -54,7 +54,7 @@ export function LayoutEditor({
     design.textBoxes.find((b) => b.id === id)?.text ?? "";
 
   return (
-    <div className="grid gap-4" data-tour="layout-editor">
+    <div className="grid gap-4">
       <CoverEditor
         spec={spec}
         value={design}

@@ -10,6 +10,8 @@ export interface TourPhase {
   body: string;
   /** Alvo grande (formulário inteiro): balão fixo no topo, sem seta. */
   docked?: boolean;
+  /** Seção minimizável (`data-tour` do botão dela): o tutorial abre antes de apontar. */
+  reveal?: string;
   /** Tocar no alvo confirma a etapa (etapas de clique). */
   ackOnClick?: boolean;
   /** Sem alvo para tocar (ex.: esperando o envio terminar): dica que não bloqueia a tela. */
@@ -32,7 +34,7 @@ export interface TourStepUi {
 
 const is = (path: string) => (p: string) => p === path;
 const PRODUCT_PAGE = /^\/painel\/produtos\/(?!novo$|materiais$)[^/]+$/;
-const PRODUCT_LAYOUT = /^\/painel\/produtos\/[^/]+\/layout$/;
+const MODEL_EDITOR = /^\/painel\/produtos\/[^/]+\/modelos\/[^/]+$/;
 
 function nav(targets: string[], title: string, body: string): TourPhase {
   return { targets, title, body };
@@ -153,17 +155,18 @@ export const TOUR_UI: Record<TourStepId, TourStepUi> = {
     home: { href: "/painel/produtos", label: "Produtos" },
     phases: [
       {
-        when: (p) => PRODUCT_LAYOUT.test(p),
-        targets: ["layout-editor"],
-        title: "Coloque os textos do modelo",
-        body: "Adicione as caixas que a cliente vai trocar (ex.: “Seu nome aqui”, “2027”) e toque em Salvar layout. Vale para todas as capas deste produto.",
+        when: (p) => MODEL_EDITOR.test(p),
+        targets: ["model-editor"],
+        title: "Monte seu primeiro modelo pronto",
+        body: "Dê um nome, escolha a capa e o arame e coloque os textos onde a cliente vai escrever (ex.: “Seu nome aqui”). No fim, toque em Criar modelo.",
         docked: true,
       },
       {
         when: (p) => PRODUCT_PAGE.test(p),
-        targets: ["product-new-design", "product-layout"],
+        targets: ["model-new"],
+        reveal: "section-modelos",
         title: "Seu primeiro modelo pronto",
-        body: "Modelo pronto = sua capa + os textos que a cliente troca. Toque aqui para colocar os textos deste produto.",
+        body: "Modelo pronto = um produto já montado por você (capa, arame e textos). É o que a cliente vê na loja. Toque em Criar novo modelo.",
       },
       {
         when: is("/painel/produtos"),

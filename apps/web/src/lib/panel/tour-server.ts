@@ -35,11 +35,11 @@ async function loadFacts(tx: Tx, storeId: string): Promise<TourFacts> {
     .select({ n: count() })
     .from(schema.products)
     .where(eq(schema.products.storeId, storeId));
-  const [layouts] = await tx
+  const [models] = await tx
     .select({ n: count() })
-    .from(schema.products)
+    .from(schema.designs)
     .where(
-      sql`${schema.products.storeId} = ${storeId} and jsonb_array_length(${schema.products.defaultTextLayout}) > 0`,
+      and(eq(schema.designs.storeId, storeId), eq(schema.designs.active, true)),
     );
   const [store] = await tx
     .select({ avatarKey: schema.stores.avatarKey })
@@ -52,7 +52,7 @@ async function loadFacts(tx: Tx, storeId: string): Promise<TourFacts> {
     hasWire: has("wire"),
     hasCovers: (covers?.n ?? 0) > 0,
     hasProduct: (products?.n ?? 0) > 0,
-    hasDesign: (layouts?.n ?? 0) > 0,
+    hasDesign: (models?.n ?? 0) > 0,
     hasAvatar: !!store?.avatarKey,
   };
 }

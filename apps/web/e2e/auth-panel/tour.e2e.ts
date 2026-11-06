@@ -1,7 +1,7 @@
 // Tutorial guiado obrigatório (spec §6.2.1): conta nova → coach marks do começo ao fim, a 360 px e no computador.
 import { tmpdir } from "node:os";
 import { expect, type Page, test } from "@playwright/test";
-import { solidPng } from "./tour-helpers";
+import { solidPng, waitCoverReady } from "./tour-helpers";
 
 const shots = process.env.SCREENSHOT_DIR ?? `${tmpdir()}/pw-auth-panel`;
 
@@ -131,17 +131,33 @@ test("tutorial guiado do primeiro acesso", async ({ page }) => {
   await expectStep(page, "Monte seu primeiro produto");
   await shot(page, "09-novo-produto");
   await page.getByLabel(/^Preço A5/).fill("59,90");
+  // Simula a seção "Modelos prontos" minimizada (estado salvo no aparelho).
+  await page.evaluate(() =>
+    localStorage.setItem("capricha:painel:produto:secao:modelos", "0"),
+  );
   await page.getByRole("button", { name: "Criar produto" }).click();
   await slow(page).toHaveURL(/\/painel\/produtos\/[0-9a-f-]{36}$/);
 
-  // 7. Primeiro modelo pronto: layout de textos do produto.
+  // 7. Primeiro modelo pronto: a vendedora monta (capa pronta + nome + textos).
   await expectStep(page, "Seu primeiro modelo pronto");
   await shot(page, "10-modelo-pronto");
-  await page.locator(tour("product-layout")).click();
-  await expectStep(page, "Coloque os textos do modelo");
-  await shot(page, "11-layout");
-  await page.getByRole("button", { name: /^Adicionar texto/ }).click();
-  await page.getByRole("button", { name: "Salvar layout" }).click();
+  // A seção "Modelos prontos" estava minimizada: o próprio tutorial abre antes de apontar.
+  await expect(page.locator('[data-tour="section-modelos"]')).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(page.locator(tour("model-new"))).toBeVisible();
+  await waitCoverReady(slug);
+  await page.locator(tour("model-new")).click();
+  await expectStep(page, "Monte seu primeiro modelo pronto");
+  await shot(page, "11-editor-modelo");
+  await page.getByLabel("Nome do modelo").fill("Ursinho rosa");
+  await page.getByRole("button", { name: "Escolher capa" }).click();
+  await page
+    .getByRole("button", { name: /^Usar a capa/ })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Criar modelo" }).click();
 
   // 8. Foto da loja (opcional): pular.
   await expectStep(page, "A cara da sua loja");

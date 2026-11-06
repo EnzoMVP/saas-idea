@@ -380,14 +380,17 @@ recebe toques); só o recorte responde.
   | 4  | Arame e cores             | não         | existe um material `wire` (ou "Pular")                 |
   | 5  | Capas                     | sim         | existe uma capa (frente) recebida: em preparo ou pronta |
   | 6  | Primeiro produto          | sim         | existe um produto                                      |
-  | 7  | Primeiro modelo pronto    | sim         | um produto tem layout de textos (≥ 1 caixa, §6.6)      |
+  | 7  | Primeiro modelo pronto    | sim         | existe um modelo pronto ativo montado por ela (§6.6)   |
   | 8  | Foto da loja              | não         | a loja tem foto (ou "Pular")                           |
   | 9  | Ver a loja como a cliente | não         | toca em "Ver loja" no Início (abre aba nova) ou "Pular" |
   | 10 | Loja pronta               | sim         | toca em "Concluir" (grava `completedAt`)               |
 
 - Cada etapa leva até a tela certa: se a vendedora está em outra tela, a seta aponta o item da navegação (barra
   lateral no computador; aba inferior no celular, "Mais" para Minha loja). Formulários grandes (enviar capas, novo
-  produto, layout de textos) ficam inteiros no recorte e o balão vai fixo no topo, com "Esconder".
+  produto, criar novo modelo) ficam inteiros no recorte e o balão vai fixo no topo, com "Esconder".
+- Modelo pronto: no produto, o tutorial **abre a seção "Modelos prontos"** se ela estiver minimizada e aponta
+  "Criar novo modelo"; no editor do modelo, o recorte é o editor inteiro até "Criar modelo". A capa precisa estar
+  pronta (processada) para aparecer na escolha.
 - Diálogo aberto (ex.: "Adicionar tamanho"): o tutorial sai da frente até ele fechar.
 - **Celular primeiro**: a 360 px a seta e o balão vão para o lado com mais espaço (acima ou abaixo do alvo), o balão
   ocupa a largura menos 16 px de cada lado, a tela rola até o alvo e acompanha rolagem e teclado.
@@ -396,7 +399,7 @@ recebe toques); só o recorte responde.
 - Durante o tutorial a faixa "Sua loja está N/8 pronta" some; ao concluir, ela volta com o que falta do primeiro uso
   (fontes, folha de teste, divulgar).
 - Âncoras: atributos `data-tour="..."` nos botões (`nav-materiais`, `material-add-size`, `covers-upload`,
-  `product-new`, `product-layout`, `layout-editor`, `view-store`...). Textos e alvos em
+  `product-new`, `section-modelos`, `model-new`, `model-editor`, `view-store`...). Textos e alvos em
   `components/panel/tour/tour-steps.ts`; regras puras em `lib/panel/tour.ts`.
 
 ### 6.3 Slug da loja

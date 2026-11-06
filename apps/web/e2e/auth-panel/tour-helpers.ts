@@ -2,7 +2,7 @@
 // Testes que não são do tutorial desligam ele direto no banco (mesmo DATABASE_URL do servidor de teste).
 import { deflateSync } from "node:zlib";
 import { getSystemDb, schema } from "@capaki/db";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 /** Desliga o tutorial da loja (como uma loja antiga): o painel fica livre para o resto do teste. */
 export async function disableTour(slug: string): Promise<void> {
@@ -10,6 +10,25 @@ export async function disableTour(slug: string): Promise<void> {
     .update(schema.stores)
     .set({ tour: null })
     .where(eq(schema.stores.slug, slug));
+}
+
+/** Espera o worker preparar a primeira capa da loja (o editor de modelo só lista capas prontas). */
+export async function waitCoverReady(slug: string, timeoutMs = 180_000) {
+  const db = getSystemDb();
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    const [row] = await db
+      .select({ id: schema.coverArts.id })
+      .from(schema.coverArts)
+      .innerJoin(schema.stores, eq(schema.stores.id, schema.coverArts.storeId))
+      .where(
+        and(eq(schema.stores.slug, slug), eq(schema.coverArts.status, "ready")),
+      )
+      .limit(1);
+    if (row) return;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  throw new Error("capa não ficou pronta (worker rodando?)");
 }
 
 /** PNG RGB liso (sem dependências), para subir como capa. */

@@ -227,7 +227,10 @@ export function ModelEditor({ data }: { data: ModelEditorData }) {
     design.textBoxes.find((b) => b.id === id)?.text ?? "";
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+    <div
+      className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start"
+      data-tour="model-editor"
+    >
       <div className="grid min-w-0 gap-4">
         <Step
           n={1}

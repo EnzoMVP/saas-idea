@@ -25,7 +25,7 @@ export interface TourFacts {
   /** Pelo menos uma capa (frente) recebida: em preparo ou pronta. */
   hasCovers: boolean;
   hasProduct: boolean;
-  /** Algum produto com o layout de textos do modelo pronto (≥ 1 caixa de texto). */
+  /** Algum modelo pronto montado pela vendedora (`designs` ativo, §6.6). */
   hasDesign: boolean;
   hasAvatar: boolean;
 }
