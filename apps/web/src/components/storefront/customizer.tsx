@@ -46,13 +46,18 @@ import {
   FALLBACK_SPEC,
   insideLayersFor,
   optionSummary,
+  pieceAspect,
   reconcileOptionIds,
   spreadImageFor,
   wireColorFor,
   wireSpecFor,
 } from "@/lib/storefront/design";
 import { formatBRL } from "@/lib/storefront/format";
-import type { CartEntry, CustomizeData } from "@/lib/storefront/types";
+import type {
+  CartEntry,
+  CoverChoiceView,
+  CustomizeData,
+} from "@/lib/storefront/types";
 import { uploadCustomerBackground } from "@/lib/storefront/upload";
 import { cn } from "@/lib/utils";
 import {
@@ -61,6 +66,7 @@ import {
   Section,
   SizePicker,
 } from "./customize-controls";
+import { DiyCoverPicker } from "./diy-cover-picker";
 import { useStore } from "./store-context";
 
 const editorFallback = () => (
@@ -289,9 +295,28 @@ export function Customizer({
   const lowDpi = warnings.find((w) => w.kind === "low_dpi");
   const overflow = warnings.some((w) => w.kind === "text_overflow");
   const missingGlyphs = warnings.some((w) => w.kind === "missing_glyphs");
-  const needsUpload =
-    mode === "diy" && state.design.background.kind !== "upload";
+  // Faça você mesmo: a capa é uma das capas da loja ou a foto da cliente; sem uma delas, não segue.
+  const needsCover = mode === "diy" && state.design.background.kind === "solid";
   const total = size.priceCents * state.quantity;
+
+  function pickCover(cover: CoverChoiceView) {
+    setState((s) =>
+      s
+        ? {
+            ...s,
+            uploads: { ...s.uploads, [cover.artId]: cover.image },
+            design: {
+              ...s.design,
+              background: {
+                kind: "art",
+                artId: cover.artId,
+                pixelSize: cover.image.pixelSize,
+              },
+            },
+          }
+        : s,
+    );
+  }
 
   function setDesign(design: CoverDesign) {
     setState((s) => (s ? { ...s, design } : s));
@@ -328,8 +353,10 @@ export function Customizer({
 
   function addToCart() {
     if (!state || !size) return;
-    if (needsUpload) {
-      toast.error("Envie a imagem da sua capa para continuar.");
+    if (needsCover) {
+      toast.error(
+        "Escolha uma capa da loja ou envie a sua foto para continuar.",
+      );
       return;
     }
     const usedIds = new Set<string>();
@@ -427,7 +454,7 @@ export function Customizer({
           .
         </>
       ) : (
-        "Envie a sua imagem como capa e mude o que quiser: textos, fontes, cores, posição, arame, miolo, envelope."
+        "Escolha qualquer capa da loja ou envie a sua foto, e mude o que quiser: textos, fontes, cores, posição, arame, miolo, envelope."
       )}
     </p>
   );
@@ -467,10 +494,11 @@ export function Customizer({
           {!isDesktop && hint}
 
           <div className="mt-3 space-y-2" aria-live="polite">
-            {needsUpload && (
+            {needsCover && (
               <p className="rounded-xl bg-accent px-3.5 py-2.5 text-sm text-accent-foreground">
-                Confirme que tem direito de usar a imagem e escolha a foto para
-                o fundo da capa (JPG, PNG ou HEIC até 25 MB).
+                Escolha uma capa da loja ou envie a sua foto para o fundo da
+                capa (JPG, PNG ou HEIC até 25 MB, confirmando que tem direito de
+                usar a imagem).
               </p>
             )}
             {lowDpi && (
@@ -509,6 +537,21 @@ export function Customizer({
             <div className="mb-2 overflow-hidden rounded-2xl bg-gradient-to-b from-background to-muted ring-1 ring-foreground/5">
               {preview3d}
             </div>
+          )}
+          {mode === "diy" && (
+            <Section title="Capa">
+              <DiyCoverPicker
+                storeSlug={store.slug}
+                productId={data.product.id}
+                aspect={pieceAspect(spec)}
+                selectedArtId={
+                  state.design.background.kind === "art"
+                    ? state.design.background.artId
+                    : null
+                }
+                onPick={pickCover}
+              />
+            </Section>
           )}
           {data.sizes.length > 1 ? (
             <Section title="Tamanho">

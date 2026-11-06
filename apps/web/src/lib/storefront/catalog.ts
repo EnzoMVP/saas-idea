@@ -8,6 +8,7 @@ import type { ImageRef } from "@/components/editor/contract";
 import { listFontsForStore } from "@/lib/fonts/server";
 import { mediaUrl } from "@/lib/media";
 import type {
+  CoverChoiceView,
   CustomizeData,
   DesignCardView,
   OptionGroupView,
@@ -277,6 +278,52 @@ export async function listDesigns(
     cards: await toDesignCards(rows.slice(0, limit)),
     nextOffset: hasMore ? safeOffset + limit : null,
   };
+}
+
+/**
+ * "Faça você mesmo": as capas da loja para este produto (as mesmas dos modelos prontos, sem o layout),
+ * para a cliente escolher como fundo. Página a página, na ordem da grade de modelos.
+ */
+export async function listCoverChoices(
+  storeId: string,
+  productId: string,
+  offset: number,
+  limit = DESIGNS_PAGE_SIZE,
+): Promise<{ covers: CoverChoiceView[]; nextOffset: number | null }> {
+  if (!isUuid(productId)) return { covers: [], nextOffset: null };
+  const safeOffset = Math.max(0, Math.floor(offset));
+  const rows = await withStore(storeId, (tx) =>
+    tx
+      .select({
+        artId: coverArts.id,
+        fileName: coverArts.fileName,
+        thumbKey: coverArts.thumbKey,
+        webKey: coverArts.webKey,
+        w: coverArts.pixelWidth,
+        h: coverArts.pixelHeight,
+      })
+      .from(designs)
+      .innerJoin(coverArts, eq(coverArts.id, designs.coverArtId))
+      .where(visibleDesign(productId))
+      .orderBy(...designOrder)
+      .limit(limit + 1)
+      .offset(safeOffset),
+  );
+  const hasMore = rows.length > limit;
+  const covers = rows.slice(0, limit).flatMap((r) => {
+    const url = mediaUrl(r.webKey);
+    const thumbUrl = mediaUrl(r.thumbKey ?? r.webKey);
+    if (!url || !thumbUrl || !r.w || !r.h) return [];
+    return [
+      {
+        artId: r.artId,
+        name: prettyArtName(r.fileName),
+        thumbUrl,
+        image: { url, pixelSize: { width: r.w, height: r.h } },
+      },
+    ];
+  });
+  return { covers, nextOffset: hasMore ? safeOffset + limit : null };
 }
 
 async function loadGroups(tx: Tx, productId: string) {

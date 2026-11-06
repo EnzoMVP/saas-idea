@@ -34,6 +34,15 @@ export interface DesignCardView {
   name: string;
 }
 
+/** Capa da loja que a cliente pode escolher no "faça você mesmo". */
+export interface CoverChoiceView {
+  artId: string;
+  name: string;
+  thumbUrl: string;
+  /** Versão web da arte (o editor e o 3D desenham com ela). */
+  image: ImageRef;
+}
+
 export interface SizeView {
   id: string;
   label: string;

@@ -99,8 +99,7 @@ export default async function ProductPage({
             <ImagePlus className="size-7 text-primary" />
             <p className="mt-3 text-lg font-bold">Faça você mesmo</p>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              Tudo o que o modelo pronto tem, e você usa a sua própria foto ou
-              imagem como capa
+              Escolha qualquer capa da loja ou use a sua própria foto como capa
             </p>
           </Link>
         </div>
