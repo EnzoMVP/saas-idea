@@ -93,6 +93,8 @@ export function PanelTour({ initial }: { initial: TourStatus | null }) {
   const [status, setStatus] = useState(initial);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
   const router = useRouter();
 
   useEffect(() => setMounted(true), []);
@@ -159,6 +161,13 @@ export function PanelTour({ initial }: { initial: TourStatus | null }) {
         }
         setStatus(r.status);
         if (!r.status) router.refresh();
+        // "Rever tutorial": "Próximo" já leva para a tela da etapa seguinte (lá a dica explica de verdade).
+        else if (
+          r.status.replay &&
+          action === "ack" &&
+          TOUR_UI[r.status.step].home.href !== pathnameRef.current
+        )
+          router.push(TOUR_UI[r.status.step].home.href);
       }),
     [refresh, router],
   );

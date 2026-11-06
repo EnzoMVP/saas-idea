@@ -319,7 +319,11 @@ export function ModelEditor({ data }: { data: ModelEditorData }) {
         <Step
           n={2}
           title="Capa do modelo"
-          hint={`Uma das ${data.totalCovers} capas da sua biblioteca disponíveis neste produto.`}
+          hint={
+            data.totalCovers > 0
+              ? `Uma das ${data.totalCovers} capas da sua biblioteca disponíveis neste produto.`
+              : "Uma capa da sua biblioteca disponível neste produto."
+          }
         >
           <div className="flex items-center gap-3">
             <div
