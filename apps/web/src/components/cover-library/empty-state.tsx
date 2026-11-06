@@ -18,7 +18,7 @@ export function LibraryEmptyState({ usage }: { usage: "cover" | "back" }) {
         <p className="text-sm text-muted-foreground">
           {back
             ? "Contracapas aparecem como opção no grupo “Contracapa” dos seus produtos. Mesmas regras das capas: PNG ou JPG em boa resolução."
-            : "Cada capa vira um modelo pronto em todos os seus produtos, com o layout de texto padrão. Você só organiza em temas."}
+            : "As capas ficam disponíveis no “Faça você mesmo” e para você montar os modelos prontos de cada produto. Organize em temas (categorias)."}
         </p>
       </div>
       <ul className="grid w-full gap-2 text-left text-sm">

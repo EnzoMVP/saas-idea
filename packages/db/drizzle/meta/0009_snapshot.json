@@ -1,5 +1,5 @@
 {
-  "id": "b4680fae-982e-4aff-8d7e-6fa4a385751d",
+  "id": "19b56573-6ceb-428c-8400-9a64c70cbc41",
   "prevId": "8229a4fc-4f3b-4732-827d-39b9d72a7e9f",
   "version": "7",
   "dialect": "postgresql",
@@ -831,6 +831,25 @@
           "primaryKey": false,
           "notNull": true
         },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "theme_id": {
+          "name": "theme_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "option_defaults": {
+          "name": "option_defaults",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
         "text_layout": {
           "name": "text_layout",
           "type": "jsonb",
@@ -873,8 +892,8 @@
         }
       },
       "indexes": {
-        "designs_product_art_key": {
-          "name": "designs_product_art_key",
+        "designs_product_art_idx": {
+          "name": "designs_product_art_idx",
           "columns": [
             {
               "expression": "product_id",
@@ -889,7 +908,7 @@
               "nulls": "last"
             }
           ],
-          "isUnique": true,
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -954,6 +973,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "designs_theme_id_themes_id_fk": {
+          "name": "designs_theme_id_themes_id_fk",
+          "tableFrom": "designs",
+          "tableTo": "themes",
+          "columnsFrom": [
+            "theme_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -3028,309 +3060,6 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.auto_renew_cycles": {
-      "name": "auto_renew_cycles",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "store_id": {
-          "name": "store_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pack_key": {
-          "name": "pack_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "credits": {
-          "name": "credits",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amount_cents": {
-          "name": "amount_cents",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "available_at_notice": {
-          "name": "available_at_notice",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "notified_at": {
-          "name": "notified_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "notice_sent_at": {
-          "name": "notice_sent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "charge_after": {
-          "name": "charge_after",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "payment_id": {
-          "name": "payment_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "charged_at": {
-          "name": "charged_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "finished_at": {
-          "name": "finished_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "outcome_reason": {
-          "name": "outcome_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "auto_renew_cycles_open_key": {
-          "name": "auto_renew_cycles_open_key",
-          "columns": [
-            {
-              "expression": "store_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"auto_renew_cycles\".\"status\" IN ('notified', 'charging')",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "auto_renew_cycles_payment_key": {
-          "name": "auto_renew_cycles_payment_key",
-          "columns": [
-            {
-              "expression": "payment_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"auto_renew_cycles\".\"payment_id\" IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "auto_renew_cycles_store_idx": {
-          "name": "auto_renew_cycles_store_idx",
-          "columns": [
-            {
-              "expression": "store_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "auto_renew_cycles_store_id_stores_id_fk": {
-          "name": "auto_renew_cycles_store_id_stores_id_fk",
-          "tableFrom": "auto_renew_cycles",
-          "tableTo": "stores",
-          "columnsFrom": [
-            "store_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "auto_renew_cycles_payment_id_payments_id_fk": {
-          "name": "auto_renew_cycles_payment_id_payments_id_fk",
-          "tableFrom": "auto_renew_cycles",
-          "tableTo": "payments",
-          "columnsFrom": [
-            "payment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "tenant_isolation": {
-          "name": "tenant_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "app_rt"
-          ],
-          "using": "store_id = nullif(current_setting('app.store_id', true), '')::uuid",
-          "withCheck": "store_id = nullif(current_setting('app.store_id', true), '')::uuid"
-        }
-      },
-      "checkConstraints": {
-        "auto_renew_cycles_status_check": {
-          "name": "auto_renew_cycles_status_check",
-          "value": "\"auto_renew_cycles\".\"status\" IN ('notified', 'charging', 'succeeded', 'failed', 'skipped')"
-        }
-      },
-      "isRLSEnabled": true
-    },
-    "public.auto_renew_settings": {
-      "name": "auto_renew_settings",
-      "schema": "",
-      "columns": {
-        "store_id": {
-          "name": "store_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "enabled": {
-          "name": "enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "pack_key": {
-          "name": "pack_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "provider_customer_id": {
-          "name": "provider_customer_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "provider_payment_profile_id": {
-          "name": "provider_payment_profile_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "card_brand": {
-          "name": "card_brand",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "card_last4": {
-          "name": "card_last4",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "disabled_reason": {
-          "name": "disabled_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "auto_renew_settings_store_id_stores_id_fk": {
-          "name": "auto_renew_settings_store_id_stores_id_fk",
-          "tableFrom": "auto_renew_settings",
-          "tableTo": "stores",
-          "columnsFrom": [
-            "store_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "tenant_isolation": {
-          "name": "tenant_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "app_rt"
-          ],
-          "using": "store_id = nullif(current_setting('app.store_id', true), '')::uuid",
-          "withCheck": "store_id = nullif(current_setting('app.store_id', true), '')::uuid"
-        }
-      },
-      "checkConstraints": {},
-      "isRLSEnabled": true
-    },
     "public.credit_ledger": {
       "name": "credit_ledger",
       "schema": "",
@@ -3571,20 +3300,6 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
-        },
-        "source": {
-          "name": "source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'checkout'"
-        },
-        "auto_renew_opt_in": {
-          "name": "auto_renew_opt_in",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "created_at": {
           "name": "created_at",

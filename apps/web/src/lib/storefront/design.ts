@@ -2,12 +2,16 @@
 
 import type { WireSpec } from "@capaki/db/schema";
 import {
+  checkReadyTexts,
+  type DesignRules,
+  fixedOptionId,
   isNoOption,
   isOptionalGroupKind,
   NO_OPTION,
   noOptionLabel,
 } from "@capaki/domain";
 import {
+  adaptTextBoxes,
   type BackCover,
   type BackgroundAdjust,
   type CoverDesign,
@@ -34,38 +38,8 @@ export const FALLBACK_SPEC: PrintSpec = {
   coverType: "flexible",
 };
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
-
-/**
- * O layout de texto é desenhado no tamanho padrão do produto (mm). Em outro tamanho,
- * posições e larguras escalam com a peça e a fonte com a menor das escalas (nunca estica).
- */
-export function adaptTextBoxes(
-  boxes: readonly TextBox[],
-  from: PrintSpec,
-  to: PrintSpec,
-): TextBox[] {
-  const a = pieceSize(from);
-  const b = pieceSize(to);
-  const sx = b.width / a.width;
-  const sy = b.height / a.height;
-  if (sx === 1 && sy === 1) return boxes.map((t) => ({ ...t }));
-  const sf = Math.min(sx, sy);
-  return boxes.map((t) => ({
-    ...t,
-    x: round2(t.x * sx),
-    y: round2(t.y * sy),
-    width: round2(t.width * sx),
-    fontSize: round2(t.fontSize * sf),
-    plate: t.plate
-      ? {
-          ...t.plate,
-          radius: round2(t.plate.radius * sf),
-          padding: round2(t.plate.padding * sf),
-        }
-      : undefined,
-  }));
-}
+/** Escala do layout de texto entre tamanhos: mesma conta da loja e do servidor (@capaki/print-engine). */
+export { adaptTextBoxes };
 
 /**
  * groupId → optionId padrão (o da vendedora; senão a primeira opção ativa). Com os temas da capa,
@@ -293,4 +267,81 @@ export function changeDesignSize(
 export function pieceAspect(spec: PrintSpec): number {
   const s = pieceSize(spec);
   return s.width / s.height;
+}
+
+/** O que a tela do modelo pronto precisa para seguir as regras herdadas do produto (§6.6). */
+export interface ReadyRulesInput {
+  rules: DesignRules;
+  lockedTextIds: readonly string[];
+  /** Layout do modelo, no tamanho em que foi desenhado (`layoutSpec`). */
+  textLayout: readonly TextBox[];
+  adjustBySize: Record<string, BackgroundAdjust>;
+  /** Opções escolhidas pela vendedora para o modelo. */
+  optionDefaults?: Record<string, string>;
+}
+
+/** Grupos fixos pelas regras do produto: a escolha do modelo, senão o padrão do produto (o mesmo que o servidor grava). */
+export function applyFixedOptions(
+  groups: readonly OptionGroupView[],
+  optionIds: Record<string, string>,
+  fixedGroupIds: readonly string[],
+  /** Opções que a vendedora escolheu para o modelo (valem antes do padrão do produto). */
+  modelDefaults: Record<string, string> = {},
+): Record<string, string> {
+  if (fixedGroupIds.length === 0) return optionIds;
+  const out = { ...optionIds };
+  for (const g of groups) {
+    if (!fixedGroupIds.includes(g.id)) continue;
+    const id = fixedOptionId(g, modelDefaults[g.id]);
+    if (id) out[g.id] = id;
+  }
+  return out;
+}
+
+/**
+ * Modelo pronto: aplica as regras herdadas sobre um estado vindo de fora (rascunho, item do carrinho,
+ * regras que a vendedora mudou depois). Opções fixas e enquadramento travado são corrigidos; textos
+ * fora da regra devolvem null (a tela recomeça do modelo).
+ */
+export function enforceReadyRules(
+  ready: ReadyRulesInput,
+  groups: readonly OptionGroupView[],
+  state: { optionIds: Record<string, string>; design: CoverDesign },
+  sizeId: string,
+  spec: PrintSpec,
+  layoutSpec: PrintSpec,
+): { optionIds: Record<string, string>; design: CoverDesign } | null {
+  const expected = adaptTextBoxes(ready.textLayout, layoutSpec, spec);
+  if (
+    checkReadyTexts(
+      ready.rules,
+      expected,
+      state.design.textBoxes,
+      new Set(ready.lockedTextIds),
+    ) !== null
+  )
+    return null;
+  const optionIds = applyFixedOptions(
+    groups,
+    state.optionIds,
+    ready.rules.fixedGroupIds,
+    ready.optionDefaults,
+  );
+  let design = state.design;
+  const bg = design.background;
+  if (!ready.rules.coverAdjust && bg.kind === "art") {
+    const adjust = ready.adjustBySize[sizeId];
+    design = {
+      ...design,
+      background: {
+        kind: "art",
+        artId: bg.artId,
+        pixelSize: bg.pixelSize,
+        ...(adjust ? { adjust } : {}),
+      },
+    };
+  }
+  if (optionIds !== state.optionIds)
+    design = { ...design, backCover: backCoverFor(groups, optionIds) };
+  return { optionIds, design };
 }

@@ -34,6 +34,11 @@ const ICONS: Record<PanelNavItem["icon"], LucideIcon> = {
   store: StoreIcon,
 };
 
+/** Âncora do tutorial guiado (`data-tour`): "nav-inicio", "nav-materiais", "nav-loja"... */
+function tourId(href: string): string {
+  return `nav-${href.split("/")[2] ?? "inicio"}`;
+}
+
 function isActive(pathname: string, href: string): boolean {
   if (href === "/painel")
     return pathname === "/painel" || pathname.startsWith("/painel/comecar");
@@ -55,6 +60,7 @@ export function SidebarNav({ badges = {} }: { badges?: NavBadges }) {
           <Link
             key={item.href}
             href={item.href}
+            data-tour={tourId(item.href)}
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-foreground/75 transition-colors hover:bg-accent hover:text-accent-foreground",
@@ -132,6 +138,7 @@ export function BottomTabs({ badges = {} }: { badges?: NavBadges }) {
             <li key={item.href}>
               <Link
                 href={item.href}
+                data-tour={tourId(item.href)}
                 aria-current={active ? "page" : undefined}
                 className={cn(TAB_CLASS, active && "text-primary")}
               >
@@ -149,6 +156,7 @@ export function BottomTabs({ badges = {} }: { badges?: NavBadges }) {
             <button
               type="button"
               aria-haspopup="dialog"
+              data-tour="nav-more"
               aria-expanded={moreOpen}
               onClick={() => setMoreOpen(true)}
               className={cn(TAB_CLASS, moreActive && "text-primary")}
@@ -177,6 +185,7 @@ export function BottomTabs({ badges = {} }: { badges?: NavBadges }) {
                     <li key={item.href}>
                       <Link
                         href={item.href}
+                        data-tour={tourId(item.href)}
                         aria-current={active ? "page" : undefined}
                         onClick={() => setMoreOpen(false)}
                         className={cn(

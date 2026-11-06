@@ -4,7 +4,6 @@
 //   pnpm --filter @capaki/worker seed:test-store
 // Variável SEED_SLUG troca a loja (padrão loja-teste). Roda uma vez por loja.
 import { getSystemDb, schema } from "@capaki/db";
-import { syncDesigns } from "@capaki/db/catalog";
 import { normalizeWhatsapp } from "@capaki/domain";
 import {
   adjustCredits,
@@ -13,7 +12,7 @@ import {
   placeOrder,
 } from "@capaki/orders";
 import { ensureBucket, keys, putObject } from "@capaki/storage";
-import { and, asc, eq, inArray, like } from "drizzle-orm";
+import { and, asc, eq, inArray, like, sql } from "drizzle-orm";
 import sharp from "sharp";
 import {
   buildProductFromMaterials,
@@ -594,7 +593,12 @@ async function seedCatalog() {
   );
 
   // ── Modelos prontos ────────────────────────────────────────────────────────────
-  await syncDesigns(db, storeId);
+  // Loja de teste: um modelo por capa × produto (na loja real a vendedora monta cada modelo).
+  await db.execute(sql`
+    insert into designs (store_id, product_id, cover_art_id)
+    select a.store_id, p.id, a.id from cover_arts a join products p on p.store_id = a.store_id
+    where a.store_id = ${storeId} and a.status = 'ready' and a.usage = 'cover' and p.active
+  `);
   const seedDesigns = await db
     .select()
     .from(schema.designs)

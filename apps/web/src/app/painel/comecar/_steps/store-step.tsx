@@ -45,8 +45,8 @@ export function CreateStoreForm({
       setPending(false);
       return;
     }
-    // Continua na etapa 1 para a foto e o banner.
-    router.push("/painel/comecar?passo=1");
+    // Loja criada: o tutorial guiado começa no Início (§6.2.1); foto e banner viram etapa opcional dele.
+    router.push("/painel");
     router.refresh();
   }
 

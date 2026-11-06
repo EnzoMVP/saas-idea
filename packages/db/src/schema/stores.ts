@@ -27,6 +27,18 @@ export interface OnboardingState {
   publishedDone: boolean;
 }
 
+/**
+ * Tutorial guiado obrigatório do painel (spec §6.2.1). `null` = loja sem tutorial (criadas antes dele
+ * ou por seed). Etapas validadas pelo banco (materiais, capas, produto...) não ficam aqui: só as
+ * confirmadas por clique (`acked`) e as opcionais puladas (`skipped`).
+ */
+export interface TourState {
+  acked: string[];
+  skipped: string[];
+  /** ISO 8601; preenchido ao concluir. */
+  completedAt: string | null;
+}
+
 /** Loja da vendedora. Uma loja por usuária. */
 export const stores = pgTable(
   "stores",
@@ -55,6 +67,8 @@ export const stores = pgTable(
       .notNull()
       .default(sql`'{}'::uuid[]`),
     onboarding: jsonb("onboarding").$type<OnboardingState>(),
+    /** Tutorial guiado do painel (§6.2.1); null = sem tutorial. */
+    tour: jsonb("tour").$type<TourState>(),
     lowBalanceNotifiedAt: timestamp("low_balance_notified_at", {
       withTimezone: true,
     }),

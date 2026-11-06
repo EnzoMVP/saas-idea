@@ -14,6 +14,7 @@ import { cn } from "cn";
 import {
   AlertTriangle,
   ImageIcon,
+  Lock,
   Plus,
   Redo2,
   Type,
@@ -102,6 +103,9 @@ export function CoverEditor({
   images,
   mode: editorMode,
   textOnly = false,
+  lockedTextIds,
+  allowBackgroundAdjust = true,
+  lockControl,
   allowBackgroundUpload = false,
   onUploadBackground,
   onWarningsChange,
@@ -109,6 +113,15 @@ export function CoverEditor({
   className,
 }: CoverEditorProps) {
   const geometry = useMemo(() => pieceGeometry(spec, "front"), [spec]);
+  // Caixas que a cliente não mexe (só na loja; no painel a vendedora edita tudo e marca as fixas).
+  const fixedIds = useMemo(
+    () => new Set(editorMode === "customer" ? (lockedTextIds ?? []) : []),
+    [editorMode, lockedTextIds],
+  );
+  const inheritedLocks = useMemo(
+    () => new Set(lockControl?.inheritedIds ?? []),
+    [lockControl],
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<"text" | "background">("text");
   const [blocked, setBlocked] = useState(false);
@@ -253,7 +266,8 @@ export function CoverEditor({
       } else if (
         (e.key === "Delete" || e.key === "Backspace") &&
         selectedId &&
-        !textOnly
+        !textOnly &&
+        !fixedIds.has(selectedId)
       ) {
         e.preventDefault();
         dispatch({ type: "remove", id: selectedId });
@@ -261,7 +275,7 @@ export function CoverEditor({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [doUndo, doRedo, dispatch, selectedId, textOnly]);
+  }, [doUndo, doRedo, dispatch, selectedId, textOnly, fixedIds]);
 
   // ── ações ────────────────────────────────────────────────────────────────
   const visibleFonts = fonts.filter((f) => !f.hidden);
@@ -380,6 +394,7 @@ export function CoverEditor({
                   }}
                   dispatch={dispatch}
                   locked={textOnly}
+                  lockedIds={fixedIds}
                   mode={mode}
                   backgroundAdjust={adjust}
                   problemIds={problemIds}
@@ -482,6 +497,15 @@ export function CoverEditor({
               fonts={fonts}
               blocked={blocked}
               textOnly={textOnly}
+              fixed={fixedIds.has(selected.id)}
+              lock={
+                lockControl
+                  ? {
+                      inherited: inheritedLocks.has(selected.id),
+                      locked: !!selected.locked,
+                    }
+                  : undefined
+              }
               onPatch={patchSelected}
               onDelete={() => dispatch({ type: "remove", id: selected.id })}
               onDone={() => setSelectedId(null)}
@@ -489,12 +513,16 @@ export function CoverEditor({
           ) : (
             <Overview
               boxes={value.textBoxes}
+              isLocked={(b) =>
+                fixedIds.has(b.id) ||
+                (!!lockControl && (!!b.locked || inheritedLocks.has(b.id)))
+              }
               onSelect={(id) => {
                 setMode("text");
                 setSelectedId(id);
               }}
               onAdd={textOnly ? null : addText}
-              canAdjust={adjust !== null && !textOnly}
+              canAdjust={adjust !== null && allowBackgroundAdjust}
               onAdjust={() => {
                 setSelectedId(null);
                 setMode("background");
@@ -511,6 +539,7 @@ export function CoverEditor({
 
 function Overview({
   boxes,
+  isLocked,
   onSelect,
   onAdd,
   canAdjust,
@@ -519,6 +548,8 @@ function Overview({
   showUploadInAdjust,
 }: {
   boxes: TextBox[];
+  /** Texto fixo da vendedora (cadeado na lista). */
+  isLocked: (box: TextBox) => boolean;
   onSelect: (id: string) => void;
   /** null = modelo pronto: sem textos novos. */
   onAdd: (() => void) | null;
@@ -545,7 +576,15 @@ function Overview({
                 className="flex h-11 w-full items-center gap-2 rounded-xl border bg-background px-3 text-left text-sm hover:bg-muted"
               >
                 <Type className="size-4 shrink-0 text-muted-foreground" />
-                <span className="truncate">{b.text || "(vazio)"}</span>
+                <span className="min-w-0 flex-1 truncate">
+                  {b.text || "(vazio)"}
+                </span>
+                {isLocked(b) ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                    <Lock className="size-3.5" aria-hidden />
+                    Fixo
+                  </span>
+                ) : null}
               </button>
             </li>
           ))}

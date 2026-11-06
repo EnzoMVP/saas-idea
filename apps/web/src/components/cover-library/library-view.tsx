@@ -522,8 +522,9 @@ function ProductsDialog({
         <DialogHeader>
           <DialogTitle>Em quais produtos aparecem?</DialogTitle>
           <DialogDescription>
-            Vale para {count} {count === 1 ? "capa" : "capas"}. Cada capa vira
-            um modelo pronto em cada produto marcado.
+            Vale para {count} {count === 1 ? "capa" : "capas"}. A cliente pode
+            escolher estas capas no “Faça você mesmo” dos produtos marcados, e
+            você pode usá-las nos modelos prontos deles.
           </DialogDescription>
         </DialogHeader>
         <label

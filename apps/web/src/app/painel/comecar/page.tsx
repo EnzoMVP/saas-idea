@@ -341,9 +341,9 @@ export default async function OnboardingPage({
             tone="important"
             title="Modelo pronto × Faça você mesmo"
             items={[
-              "Cada capa vira um modelo pronto em cada produto, com as caixas de texto que você colocar (ex.: “Seu nome aqui” e “2027”). É o ponto de partida que a cliente vê.",
+              "Em cada produto, “Criar novo modelo” monta um modelo pronto: nome, categoria, capa, arame e as caixas de texto (ex.: “Seu nome aqui” e “2027”). É o ponto de partida que a cliente vê, em 3D.",
               "No modelo pronto, a cliente pode mudar tudo: trocar e mover os textos, adicionar textos, mudar fonte, cor e tamanho, escolher o arame, o miolo, o envelope...",
-              "A única diferença do “Faça você mesmo”: lá ela sobe a própria imagem como capa. No modelo pronto, a capa é a sua.",
+              "No “Faça você mesmo” (ou em “Explorar todas as capas da categoria”) ela monta do zero: escolhe qualquer capa sua ou sobe a própria imagem.",
             ]}
           />
           <Explain

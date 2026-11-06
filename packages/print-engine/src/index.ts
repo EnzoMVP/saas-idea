@@ -68,6 +68,7 @@ export {
   type SheetSlots,
   sheetSlots,
 } from "./sheet-layout";
+export { adaptTextBoxes } from "./text/adapt";
 export {
   checkFontGlyphs,
   type FontPathCommand,

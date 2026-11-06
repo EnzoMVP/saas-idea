@@ -40,7 +40,9 @@ export default async function UploadPage(
           PNG, JPG ou PDF, soltos ou num .zip (pode ter pastas).
         </p>
       </header>
-      <UploadWizard usage={usage} sizes={sizes} themes={themes} />
+      <div data-tour="covers-upload-area">
+        <UploadWizard usage={usage} sizes={sizes} themes={themes} />
+      </div>
     </div>
   );
 }

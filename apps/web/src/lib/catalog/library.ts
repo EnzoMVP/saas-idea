@@ -3,19 +3,29 @@ import "server-only";
 import { schema, withStore } from "@capaki/db";
 import { artDpiBySize, type DpiSize, type SizeDpi } from "@capaki/db/art-dpi";
 import { listDpiSizes } from "@capaki/db/catalog";
+import { type DesignRules, normalizeDesignRules } from "@capaki/domain";
 import type {
   BackgroundAdjust,
   PrintSpec,
   TextBox,
 } from "@capaki/print-engine";
 import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import type { ImageRef } from "@/components/editor/contract";
+import type { ProductKind } from "@/components/editor/product-words";
 import { mediaUrl } from "@/lib/media";
+import {
+  loadGroups,
+  resolveImages,
+  toGroupViews,
+} from "@/lib/storefront/catalog";
+import type { OptionGroupView } from "@/lib/storefront/types";
 
 const {
   coverArts,
   coverArtThemes,
   designs,
   importBatches,
+  optionGroups,
   products,
   productSizes,
   themes,
@@ -260,6 +270,19 @@ export interface DesignLayoutData {
   productLayout: TextBox[];
   /** null = usa o layout padrão do produto. */
   ownLayout: TextBox[] | null;
+  /** O que a cliente muda: herdado do produto (§6.6). */
+  rules: DesignRules;
+  /** Nomes dos grupos de opções fixos pelas regras do produto. */
+  fixedGroupNames: string[];
+  /** O que o 3D da loja usa para este modelo (mesmos dados da tela da cliente). */
+  preview: {
+    productKind: ProductKind;
+    groups: OptionGroupView[];
+    /** Temas da capa (o envelope do mesmo tema vem marcado, como na loja). */
+    themeIds: string[];
+    /** Artes de contracapa das opções. */
+    images: Record<string, ImageRef>;
+  };
 }
 
 export async function getDesignLayout(
@@ -267,7 +290,7 @@ export async function getDesignLayout(
   artId: string,
   designId: string,
 ): Promise<DesignLayoutData | null> {
-  return withStore(storeId, async (tx) => {
+  const data = await withStore(storeId, async (tx) => {
     const [row] = await tx
       .select({
         designId: designs.id,
@@ -280,7 +303,9 @@ export async function getDesignLayout(
         pixelHeight: coverArts.pixelHeight,
         productId: products.id,
         productName: products.name,
+        productKind: products.kind,
         productLayout: products.defaultTextLayout,
+        designRules: products.designRules,
         ownLayout: designs.textLayout,
         adjustBySize: designs.adjustBySize,
       })
@@ -306,6 +331,26 @@ export async function getDesignLayout(
       .orderBy(desc(productSizes.isDefault), asc(productSizes.position))
       .limit(1);
     const url = row.status === "ready" ? mediaUrl(row.webKey) : null;
+    const rules = normalizeDesignRules(row.designRules);
+    const fixedGroups = rules.fixedGroupIds.length
+      ? await tx
+          .select({ name: optionGroups.name })
+          .from(optionGroups)
+          .where(
+            and(
+              eq(optionGroups.productId, row.productId),
+              inArray(optionGroups.id, rules.fixedGroupIds),
+            ),
+          )
+          .orderBy(asc(optionGroups.position))
+      : [];
+    const { groups, opts } = await loadGroups(tx, row.productId);
+    const themeIds = (
+      await tx
+        .select({ id: coverArtThemes.themeId })
+        .from(coverArtThemes)
+        .where(eq(coverArtThemes.coverArtId, row.artId))
+    ).map((r) => r.id);
     return {
       designId: row.designId,
       artId: row.artId,
@@ -323,8 +368,27 @@ export async function getDesignLayout(
       adjust: size ? row.adjustBySize[size.id] : undefined,
       productLayout: row.productLayout,
       ownLayout: row.ownLayout,
+      rules,
+      fixedGroupNames: fixedGroups.map((g) => g.name),
+      productKind: row.productKind,
+      groups,
+      opts,
+      themeIds,
     };
   });
+  if (!data) return null;
+  const { productKind, groups, opts, themeIds, ...rest } = data;
+  const backArtIds = opts.flatMap((o) =>
+    o.backCover?.kind === "art" ? [o.backCover.artId] : [],
+  );
+  const [groupViews, images] = await Promise.all([
+    toGroupViews(groups, opts),
+    resolveImages(storeId, backArtIds, []),
+  ]);
+  return {
+    ...rest,
+    preview: { productKind, groups: groupViews, themeIds, images },
+  };
 }
 
 // ── Destaques por produto ───────────────────────────────────────────────────

@@ -74,7 +74,9 @@ export default async function StoreSettingsPage() {
             title="Foto e banner"
             description="Aparecem no topo da sua loja. Use imagens claras e bonitas."
           >
-            <StoreImagesForm avatarUrl={avatarUrl} bannerUrl={bannerUrl} />
+            <div data-tour="store-images">
+              <StoreImagesForm avatarUrl={avatarUrl} bannerUrl={bannerUrl} />
+            </div>
           </Card>
           <Card title="Link da loja">
             <SlugForm
