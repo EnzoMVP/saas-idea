@@ -146,9 +146,16 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 
 ### 4.2 Fluxo
 
-1. Escolhe o **produto** (agenda, caderno, planner...).
-2. Escolhe entre **Explorar modelos prontos** (customizáveis) ou **Faça você mesmo**.
+1. Escolhe o **produto** (agenda, caderno, planner...). **Busca na loja inteira** (`/{slug}?q=`): acha
+   produtos (nome/descrição) e modelos prontos de **todos** os produtos ("minimalista" traz de cadernos a
+   banners; "agenda minimalista" só os da agenda). Cada termo precisa aparecer no nome do produto, no nome da
+   capa ou num tema dela; sem acento/caixa, com radical simples (plural, diminutivo: "urso" acha "Ursinhos").
+2. Escolhe entre **Explorar modelos prontos** (customizáveis) ou **Faça você mesmo**. O cartão do "Faça você
+   mesmo" lista o que a cliente escolhe naquele produto: qualquer uma das N capas da loja ou a foto dela, os
+   tamanhos e cada grupo de opções ("4 cores de arame", "3 elásticos", "Calendário: 2 opções"...).
 3. **Modelos prontos**: catálogo da vendedora por **temas**, com **destaques** do produto no topo.
+   Temas aparecem como blocos com miniatura (primeiro modelo do tema) e quantidade. **Busca dentro do
+   produto** (`?q=`, combina com o tema) pelos mesmos critérios da busca da loja.
    Cada modelo abre com textos já posicionados; selo/botão "Personalizar".
    O modelo pronto é **ponto de partida, totalmente personalizável**: a cliente troca, move, adiciona e apaga
    textos, muda fonte, cor, tamanho e tarja, ajusta o enquadramento e escolhe todas as opções (arame, miolo,

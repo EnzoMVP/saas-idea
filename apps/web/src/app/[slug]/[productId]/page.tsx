@@ -1,14 +1,17 @@
-import { ImagePlus, LayoutGrid, Sparkles } from "lucide-react";
+import { ArrowRight, Check, LayoutGrid, Palette, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DesignCard, DesignGrid } from "@/components/storefront/design-grid";
 import { StoreFooter } from "@/components/storefront/store-footer";
 import { StoreHeader } from "@/components/storefront/store-header";
+import { StoreSearch } from "@/components/storefront/store-search";
 import { StoreUnavailable } from "@/components/storefront/store-unavailable";
+import { ThemeRail } from "@/components/storefront/theme-rail";
 import { getProductPage, isUuid, listDesigns } from "@/lib/storefront/catalog";
 import { formatBRL } from "@/lib/storefront/format";
 import { firstParam, loadStorePage, queryString } from "@/lib/storefront/page";
+import { cleanSearchQuery } from "@/lib/storefront/search";
 import { resolveStore } from "@/lib/storefront/store";
 import { cn } from "@/lib/utils";
 import { loadMoreDesigns } from "./actions";
@@ -40,13 +43,35 @@ export default async function ProductPage({
   const tema = firstParam(sp.tema);
   const themeId =
     isUuid(tema) && data.themes.some((t) => t.id === tema) ? tema : null;
+  const q = cleanSearchQuery(firstParam(sp.q));
   const first =
     data.totalDesigns > 0
-      ? await listDesigns(store.id, productId, themeId, 0)
+      ? await listDesigns(store.id, productId, themeId, q, 0)
       : { cards: [], nextOffset: null };
   const base = `/${store.slug}/${productId}`;
   const customize = `${base}/personalizar`;
   const hasDesigns = data.totalDesigns > 0;
+  const activeTheme = data.themes.find((t) => t.id === themeId) ?? null;
+  const themeHref = (id: string | null) => {
+    const p = new URLSearchParams();
+    if (id) p.set("tema", id);
+    if (q) p.set("q", q);
+    const s = p.toString();
+    return s ? `${base}?${s}` : base;
+  };
+  const searchHint = data.themes
+    .slice(0, 2)
+    .map((t) => t.name.toLowerCase())
+    .join(", ");
+  const diyChoices = [
+    hasDesigns
+      ? `Qualquer uma das ${data.totalDesigns} capas da loja, ou a sua foto`
+      : "A sua foto como capa",
+    ...(data.sizes.length > 1 ? [`${data.sizes.length} tamanhos`] : []),
+    ...data.materials.map((m) => m.label),
+  ];
+  const plural = (n: number, one: string, many: string) =>
+    `${n} ${n === 1 ? one : many}`;
 
   return (
     <>
@@ -74,42 +99,106 @@ export default async function ProductPage({
           ))}
         </div>
 
-        <h2 className="mt-7 text-base font-semibold">
+        <h2 className="mt-8 text-lg font-bold tracking-tight">
           Como você quer começar?
         </h2>
-        <div className={cn("mt-3 grid gap-3", hasDesigns && "sm:grid-cols-2")}>
+        <div
+          className={cn(
+            "mt-3 grid gap-3",
+            hasDesigns && "sm:grid-cols-2 sm:items-stretch",
+          )}
+        >
           {hasDesigns && (
             <a
               href="#modelos"
-              className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary to-[oklch(0.68_0.15_35)] p-5 text-primary-foreground shadow-lg shadow-primary/20 transition active:scale-[0.99]"
+              className="group relative flex flex-col overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-[oklch(0.68_0.15_35)] p-5 text-primary-foreground shadow-lg shadow-primary/20 transition active:scale-[0.99]"
             >
-              <LayoutGrid className="size-7" />
+              <Sparkles className="absolute -top-3 -right-3 size-24 opacity-15 transition group-hover:rotate-12" />
+              <span className="flex size-11 items-center justify-center rounded-2xl bg-white/20">
+                <LayoutGrid className="size-6" />
+              </span>
               <p className="mt-3 text-lg font-bold">Explorar modelos prontos</p>
-              <p className="mt-0.5 text-sm text-primary-foreground/85">
-                {data.totalDesigns} capas da loja para você deixar do seu jeito:
-                textos, fontes, cores, arame e tudo mais
+              <p className="mt-1 text-sm leading-relaxed text-primary-foreground/90">
+                Capas da loja com os textos já no lugar. É só trocar pelo seu
+                nome e ajustar o que quiser: fontes, cores, arame e tudo mais.
               </p>
-              <Sparkles className="absolute -top-2 -right-2 size-20 opacity-15 transition group-hover:rotate-12" />
+              <span className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4 text-sm font-semibold">
+                <span className="text-primary-foreground/85">
+                  {plural(data.totalDesigns, "modelo", "modelos")}
+                  {data.themes.length > 0 &&
+                    ` em ${plural(data.themes.length, "tema", "temas")}`}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1.5">
+                  Ver modelos
+                  <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
+                </span>
+              </span>
             </a>
           )}
           <Link
             href={`${customize}?modo=diy`}
-            className="group relative overflow-hidden rounded-2xl bg-background p-5 ring-1 ring-foreground/10 shadow-sm transition hover:ring-primary/40 active:scale-[0.99]"
+            className="group flex flex-col rounded-3xl bg-background p-5 shadow-sm ring-1 ring-foreground/10 transition hover:ring-primary/40 active:scale-[0.99]"
           >
-            <ImagePlus className="size-7 text-primary" />
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <Palette className="size-6" />
+            </span>
             <p className="mt-3 text-lg font-bold">Faça você mesmo</p>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Escolha qualquer capa da loja ou use a sua própria foto como capa
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              Monte do zero, escolhendo entre tudo o que a loja oferece:
             </p>
+            <ul className="mt-3 grid gap-1.5 text-sm">
+              {diyChoices.map((c) => (
+                <li key={c} className="flex items-start gap-2">
+                  <Check className="mt-0.5 size-4 shrink-0 text-primary" />
+                  <span>{c}</span>
+                </li>
+              ))}
+            </ul>
+            <span className="mt-auto flex justify-end pt-4">
+              <span className="inline-flex items-center gap-1 rounded-full bg-foreground px-3 py-1.5 text-sm font-semibold text-background">
+                Começar do zero
+                <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
+              </span>
+            </span>
           </Link>
         </div>
 
         {hasDesigns && (
-          <section id="modelos" className="scroll-mt-16 pt-9">
-            {data.featured.length > 0 && (
+          <section id="modelos" className="scroll-mt-16 pt-10">
+            <h2 className="text-xl font-bold tracking-tight">
+              Modelos prontos
+            </h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Toque em um modelo para personalizar do seu jeito.
+            </p>
+            <StoreSearch
+              action={base}
+              defaultValue={q}
+              scroll={false}
+              label="Buscar modelos"
+              placeholder={
+                searchHint
+                  ? `Buscar modelos (ex.: ${searchHint})`
+                  : "Buscar modelos"
+              }
+              className="mt-4"
+            />
+            {data.themes.length > 0 && (
+              <ThemeRail
+                themes={data.themes}
+                activeId={themeId}
+                total={data.totalDesigns}
+                hrefFor={themeHref}
+              />
+            )}
+
+            {!q && !themeId && data.featured.length > 0 && (
               <>
-                <h2 className="text-base font-semibold">Destaques</h2>
-                <div className="-mx-4 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+                <h3 className="mt-5 flex items-center gap-1.5 text-base font-semibold">
+                  <Sparkles className="size-4 text-primary" />
+                  Destaques
+                </h3>
+                <div className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pt-1 pb-2 [scrollbar-width:none]">
                   {data.featured.map((c) => (
                     <DesignCard
                       key={c.id}
@@ -124,50 +213,40 @@ export default async function ProductPage({
               </>
             )}
 
-            <h2 className="mt-6 text-base font-semibold">Todos os modelos</h2>
-            {data.themes.length > 0 && (
-              <nav
-                aria-label="Temas"
-                className="sticky top-14 z-20 -mx-4 mt-2 flex gap-2 overflow-x-auto bg-[oklch(0.985_0.004_40)]/95 px-4 py-2.5 backdrop-blur [scrollbar-width:none]"
-              >
-                {[{ id: null, name: "Todos" }, ...data.themes].map((t) => {
-                  const active = t.id === themeId;
-                  return (
-                    <Link
-                      key={t.id ?? "all"}
-                      href={
-                        t.id
-                          ? `${base}?tema=${t.id}#modelos`
-                          : `${base}#modelos`
-                      }
-                      scroll={false}
-                      replace
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "shrink-0 rounded-full px-4 py-2 text-sm font-medium transition active:scale-95",
-                        active
-                          ? "bg-foreground text-background"
-                          : "bg-background ring-1 ring-foreground/10 hover:bg-muted",
-                      )}
-                    >
-                      {t.name}
-                    </Link>
-                  );
-                })}
-              </nav>
-            )}
+            <div className="mt-6 flex items-baseline justify-between gap-3">
+              <h3 className="min-w-0 truncate text-base font-semibold">
+                {q
+                  ? `Resultados para “${q}”`
+                  : (activeTheme?.name ?? "Todos os modelos")}
+              </h3>
+              {!q && (
+                <span className="shrink-0 text-sm text-muted-foreground">
+                  {plural(
+                    activeTheme?.count ?? data.totalDesigns,
+                    "modelo",
+                    "modelos",
+                  )}
+                </span>
+              )}
+            </div>
             <div className="mt-3">
               <DesignGrid
-                key={themeId ?? "all"}
+                key={`${themeId ?? "all"}|${q ?? ""}`}
                 initial={first.cards}
                 initialNextOffset={first.nextOffset}
                 aspect={data.aspect}
                 hrefBase={`${customize}?modelo=`}
+                emptyText={
+                  q
+                    ? `Nenhum modelo encontrado para “${q}”${activeTheme ? ` em ${activeTheme.name}` : ""}. Tente outra palavra.`
+                    : undefined
+                }
                 loadMore={loadMoreDesigns.bind(
                   null,
                   store.slug,
                   productId,
                   themeId,
+                  q,
                 )}
               />
             </div>

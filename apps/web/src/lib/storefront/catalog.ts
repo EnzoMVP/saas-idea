@@ -2,18 +2,22 @@
 import "server-only";
 import { schema, type Tx, withStore } from "@capaki/db";
 import { pieceSize } from "@capaki/print-engine";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { cache } from "react";
 import type { ImageRef } from "@/components/editor/contract";
 import { listFontsForStore } from "@/lib/fonts/server";
 import { mediaUrl } from "@/lib/media";
+import { summarizeMaterials } from "./materials-summary";
+import { normalizeSearchText, searchTokens } from "./search";
 import type {
   CoverChoiceView,
   CustomizeData,
   DesignCardView,
+  MaterialSummaryView,
   OptionGroupView,
   ProductCardView,
   SizeView,
+  ThemeTileView,
 } from "./types";
 
 const { products, productSizes, optionGroups, options, designs, coverArts } =
@@ -71,6 +75,24 @@ const visibleDesign = (productId: string) =>
     eq(coverArts.status, "ready"),
     eq(coverArts.usage, "cover"),
   );
+
+/** Minúsculas e sem acento no SQL (mesma ideia de `normalizeSearchText`). */
+const ACCENTED = "áàâãäéèêëíìîïóòôõöúùûüçñ";
+const PLAIN = "aaaaaeeeeiiiiooooouuuucn";
+const normalized = (e: SQL) =>
+  sql`translate(lower(${e}), ${ACCENTED}, ${PLAIN})`;
+
+/**
+ * Busca de modelos: cada termo precisa aparecer no nome do produto, no nome do arquivo da capa
+ * ou num dos temas da capa. Exige `products` na consulta. `undefined` = sem busca.
+ */
+function designSearch(tokens: string[]): SQL | undefined {
+  if (tokens.length === 0) return undefined;
+  const hay = normalized(
+    sql`concat_ws(' ', ${products.name}, regexp_replace(${coverArts.fileName}, '[-_.]+', ' ', 'g'), (select string_agg(t.name, ' ') from ${schema.coverArtThemes} cat join ${schema.themes} t on t.id = cat.theme_id where cat.cover_art_id = ${coverArts.id}))`,
+  );
+  return and(...tokens.map((t) => sql`${hay} like ${`%${t}%`}`));
+}
 
 const designOrder = [
   sql`${designs.featuredPosition} asc nulls last`,
@@ -157,9 +179,11 @@ export interface ProductPageData {
   product: { id: string; name: string; description: string | null };
   sizes: SizeView[];
   aspect: number;
-  themes: { id: string; name: string }[];
+  themes: ThemeTileView[];
   featured: DesignCardView[];
   totalDesigns: number;
+  /** O que a cliente escolhe neste produto (explicação do "Faça você mesmo"). */
+  materials: MaterialSummaryView[];
 }
 
 export const getProductPage = cache(
@@ -199,10 +223,10 @@ export const getProductPage = cache(
         .innerJoin(coverArts, eq(coverArts.id, designs.coverArtId))
         .where(visibleDesign(productId));
       const themes = await tx
-        .selectDistinct({
+        .select({
           id: schema.themes.id,
           name: schema.themes.name,
-          position: schema.themes.position,
+          count: sql<number>`count(distinct ${designs.id})::int`,
         })
         .from(schema.themes)
         .innerJoin(
@@ -215,8 +239,36 @@ export const getProductPage = cache(
         )
         .innerJoin(designs, eq(designs.coverArtId, coverArts.id))
         .where(visibleDesign(productId))
+        .groupBy(schema.themes.id, schema.themes.name, schema.themes.position)
         .orderBy(asc(schema.themes.position), asc(schema.themes.name));
-      return { product, sizes, featured, total, themes };
+      // Miniatura de cada tema: o primeiro modelo dele na ordem da grade.
+      const themeThumbs = themes.length
+        ? await tx
+            .selectDistinctOn([schema.coverArtThemes.themeId], {
+              themeId: schema.coverArtThemes.themeId,
+              thumbKey: coverArts.thumbKey,
+              webKey: coverArts.webKey,
+            })
+            .from(designs)
+            .innerJoin(coverArts, eq(coverArts.id, designs.coverArtId))
+            .innerJoin(
+              schema.coverArtThemes,
+              eq(schema.coverArtThemes.coverArtId, coverArts.id),
+            )
+            .where(visibleDesign(productId))
+            .orderBy(schema.coverArtThemes.themeId, ...designOrder)
+        : [];
+      const { groups, opts } = await loadGroups(tx, productId);
+      return {
+        product,
+        sizes,
+        featured,
+        total,
+        themes,
+        themeThumbs,
+        groups,
+        opts,
+      };
     });
     if (!data) return null;
     const def = defaultSize(data.sizes);
@@ -229,24 +281,46 @@ export const getProductPage = cache(
       },
       sizes: data.sizes.map(toSizeView),
       aspect: piece.width / piece.height,
-      themes: data.themes.map(({ id, name }) => ({ id, name })),
+      themes: data.themes.map((t) => {
+        const th = data.themeThumbs.find((x) => x.themeId === t.id);
+        return {
+          id: t.id,
+          name: t.name,
+          count: t.count,
+          thumbUrl: mediaUrl(th?.thumbKey ?? th?.webKey ?? null),
+        };
+      }),
       featured: await toDesignCards(data.featured),
       totalDesigns: data.total,
+      materials: summarizeMaterials(
+        data.groups.map((g) => ({
+          name: g.name,
+          kind: g.kind,
+          optionNames: data.opts
+            .filter((o) => o.groupId === g.id)
+            .map((o) => o.name),
+        })),
+      ),
     };
   },
 );
 
-/** Página da grade de modelos (rolagem infinita), opcionalmente filtrada por tema. */
+/** Página da grade de modelos (rolagem infinita), opcionalmente filtrada por tema e por busca. */
 export async function listDesigns(
   storeId: string,
   productId: string,
   themeId: string | null,
+  query: string | null,
   offset: number,
   limit = DESIGNS_PAGE_SIZE,
 ): Promise<{ cards: DesignCardView[]; nextOffset: number | null }> {
   if (!isUuid(productId) || (themeId !== null && !isUuid(themeId)))
     return { cards: [], nextOffset: null };
   const safeOffset = Math.max(0, Math.floor(offset));
+  const where = and(
+    visibleDesign(productId),
+    designSearch(searchTokens(query)),
+  );
   const rows = await withStore(storeId, async (tx) => {
     const base = tx
       .select({
@@ -256,7 +330,8 @@ export async function listDesigns(
         webKey: coverArts.webKey,
       })
       .from(designs)
-      .innerJoin(coverArts, eq(coverArts.id, designs.coverArtId));
+      .innerJoin(coverArts, eq(coverArts.id, designs.coverArtId))
+      .innerJoin(products, eq(products.id, designs.productId));
     const filtered = themeId
       ? base
           .innerJoin(
@@ -266,8 +341,8 @@ export async function listDesigns(
               eq(schema.coverArtThemes.themeId, themeId),
             ),
           )
-          .where(visibleDesign(productId))
-      : base.where(visibleDesign(productId));
+          .where(where)
+      : base.where(where);
     return filtered
       .orderBy(...designOrder)
       .limit(limit + 1)
@@ -278,6 +353,83 @@ export async function listDesigns(
     cards: await toDesignCards(rows.slice(0, limit)),
     nextOffset: hasMore ? safeOffset + limit : null,
   };
+}
+
+/** Busca na loja inteira: produtos cujo nome/descrição têm todos os termos. */
+export async function searchStoreProducts(
+  storeId: string,
+  query: string,
+): Promise<ProductCardView[]> {
+  const tokens = searchTokens(query);
+  if (tokens.length === 0) return [];
+  const all = await getStoreProducts(storeId);
+  return all.filter((p) => {
+    const hay = normalizeSearchText(`${p.name} ${p.description ?? ""}`);
+    return tokens.every((t) => hay.includes(t));
+  });
+}
+
+/**
+ * Busca na loja inteira: modelos prontos de todos os produtos ativos ("minimalista" traz de agendas a
+ * banners). Cada card leva o link, a proporção e o nome do produto dele.
+ */
+export async function searchStoreDesigns(
+  storeId: string,
+  storeSlug: string,
+  query: string,
+  offset: number,
+  limit = DESIGNS_PAGE_SIZE,
+): Promise<{ cards: DesignCardView[]; nextOffset: number | null }> {
+  const search = designSearch(searchTokens(query));
+  if (!search) return { cards: [], nextOffset: null };
+  const safeOffset = Math.max(0, Math.floor(offset));
+  const { rows, sizes } = await withStore(storeId, async (tx) => {
+    const rows = await tx
+      .select({
+        id: designs.id,
+        productId: products.id,
+        productName: products.name,
+        fileName: coverArts.fileName,
+        thumbKey: coverArts.thumbKey,
+        webKey: coverArts.webKey,
+      })
+      .from(designs)
+      .innerJoin(coverArts, eq(coverArts.id, designs.coverArtId))
+      .innerJoin(products, eq(products.id, designs.productId))
+      .where(
+        and(
+          eq(products.active, true),
+          eq(designs.active, true),
+          eq(coverArts.status, "ready"),
+          eq(coverArts.usage, "cover"),
+          sql`exists (select 1 from ${productSizes} where ${productSizes.productId} = ${products.id} and ${productSizes.active})`,
+          search,
+        ),
+      )
+      .orderBy(asc(products.position), asc(products.createdAt), ...designOrder)
+      .limit(limit + 1)
+      .offset(safeOffset);
+    const ids = [...new Set(rows.map((r) => r.productId))];
+    return { rows, sizes: await activeSizes(tx, ids) };
+  });
+  const hasMore = rows.length > limit;
+  const cards = rows.slice(0, limit).flatMap((r) => {
+    const imageUrl = mediaUrl(r.thumbKey ?? r.webKey);
+    if (!imageUrl) return [];
+    const def = defaultSize(sizes.filter((s) => s.productId === r.productId));
+    const piece = def ? pieceSize(def.printSpec) : { width: 3, height: 4 };
+    return [
+      {
+        id: r.id,
+        imageUrl,
+        name: prettyArtName(r.fileName),
+        href: `/${storeSlug}/${r.productId}/personalizar?modelo=${r.id}`,
+        aspect: piece.width / piece.height,
+        productName: r.productName,
+      },
+    ];
+  });
+  return { cards, nextOffset: hasMore ? safeOffset + limit : null };
 }
 
 /**

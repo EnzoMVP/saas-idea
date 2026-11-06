@@ -1,22 +1,36 @@
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, SearchX } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { CartButton } from "@/components/storefront/cart-button";
+import { DesignGrid } from "@/components/storefront/design-grid";
 import { MyOrdersButton } from "@/components/storefront/my-orders-button";
 import { ProductCard } from "@/components/storefront/product-card";
 import { StoreAvatar } from "@/components/storefront/store-avatar";
 import { StoreFooter } from "@/components/storefront/store-footer";
+import { StoreSearch } from "@/components/storefront/store-search";
 import { StoreUnavailable } from "@/components/storefront/store-unavailable";
 import { WhatsappIcon } from "@/components/storefront/whatsapp-button";
-import { getStoreProducts } from "@/lib/storefront/catalog";
-import { loadStorePage } from "@/lib/storefront/page";
+import {
+  getStoreProducts,
+  searchStoreDesigns,
+  searchStoreProducts,
+} from "@/lib/storefront/catalog";
+import { firstParam, loadStorePage, queryString } from "@/lib/storefront/page";
+import { cleanSearchQuery } from "@/lib/storefront/search";
 import { buildStoreContactMessage, waMeLink } from "@/lib/whatsapp";
+import { loadMoreStoreSearch } from "./actions";
 
-export default async function StoreHomePage({ params }: PageProps<"/[slug]">) {
+export default async function StoreHomePage({
+  params,
+  searchParams,
+}: PageProps<"/[slug]">) {
   const { slug } = await params;
-  const page = await loadStorePage(slug);
+  const sp = await searchParams;
+  const page = await loadStorePage(slug, queryString(sp));
   if (page.kind === "suspended") return <StoreUnavailable name={page.name} />;
   const { store } = page;
   const products = await getStoreProducts(store.id);
+  const q = products.length > 0 ? cleanSearchQuery(firstParam(sp.q)) : null;
   const contact = waMeLink(
     store.whatsapp,
     buildStoreContactMessage({ storeName: store.name }),
@@ -75,29 +89,110 @@ export default async function StoreHomePage({ params }: PageProps<"/[slug]">) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-7">
-        <h2 className="text-lg font-semibold">Escolha seu produto</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          Personalize a capa do seu jeito e veja como fica antes de pedir.
-        </p>
-        {products.length === 0 ? (
-          <div className="mt-8 rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-            Esta loja ainda não tem produtos disponíveis.
-          </div>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6">
+        {products.length > 0 && (
+          <StoreSearch
+            action={`/${store.slug}`}
+            defaultValue={q}
+            label="Buscar na loja"
+            placeholder="Buscar na loja (ex.: agenda minimalista)"
+            className="mb-7"
+          />
+        )}
+        {q ? (
+          <SearchResults storeId={store.id} slug={store.slug} q={q} />
         ) : (
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {products.map((p, i) => (
-              <ProductCard
-                key={p.id}
-                product={p}
-                href={`/${store.slug}/${p.id}`}
-                priority={i < 2}
-              />
-            ))}
-          </div>
+          <>
+            <h2 className="text-lg font-semibold">Escolha seu produto</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Personalize a capa do seu jeito e veja como fica antes de pedir.
+            </p>
+            {products.length === 0 ? (
+              <div className="mt-8 rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                Esta loja ainda não tem produtos disponíveis.
+              </div>
+            ) : (
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+                {products.map((p, i) => (
+                  <ProductCard
+                    key={p.id}
+                    product={p}
+                    href={`/${store.slug}/${p.id}`}
+                    priority={i < 2}
+                  />
+                ))}
+              </div>
+            )}
+          </>
         )}
       </main>
       <StoreFooter />
     </>
+  );
+}
+
+/** Busca na loja inteira: produtos e modelos prontos de todos os produtos. */
+async function SearchResults({
+  storeId,
+  slug,
+  q,
+}: {
+  storeId: string;
+  slug: string;
+  q: string;
+}) {
+  const [products, designs] = await Promise.all([
+    searchStoreProducts(storeId, q),
+    searchStoreDesigns(storeId, slug, q, 0),
+  ]);
+  if (products.length === 0 && designs.cards.length === 0)
+    return (
+      <div className="flex flex-col items-center rounded-3xl border border-dashed px-6 py-10 text-center">
+        <SearchX className="size-8 text-muted-foreground" />
+        <p className="mt-3 font-semibold">Nada encontrado para “{q}”</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Tente outra palavra, como o nome do produto ou um tema.
+        </p>
+        <Link
+          href={`/${slug}`}
+          className="mt-5 inline-flex h-10 items-center rounded-full bg-foreground px-5 text-sm font-semibold text-background transition active:scale-95"
+        >
+          Ver todos os produtos
+        </Link>
+      </div>
+    );
+  return (
+    <div className="grid gap-8">
+      <h2 className="text-lg font-semibold">Resultados para “{q}”</h2>
+      {products.length > 0 && (
+        <section className="-mt-4">
+          <h3 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
+            Produtos
+          </h3>
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+            {products.map((p) => (
+              <ProductCard key={p.id} product={p} href={`/${slug}/${p.id}`} />
+            ))}
+          </div>
+        </section>
+      )}
+      {designs.cards.length > 0 && (
+        <section className={products.length === 0 ? "-mt-4" : undefined}>
+          <h3 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
+            Modelos prontos
+          </h3>
+          <div className="mt-3">
+            <DesignGrid
+              key={q}
+              initial={designs.cards}
+              initialNextOffset={designs.nextOffset}
+              aspect={3 / 4}
+              hrefBase=""
+              loadMore={loadMoreStoreSearch.bind(null, slug, q)}
+            />
+          </div>
+        </section>
+      )}
+    </div>
   );
 }

@@ -32,6 +32,24 @@ export interface DesignCardView {
   id: string;
   imageUrl: string;
   name: string;
+  /** Busca na loja inteira: o modelo é de outro produto (link, proporção e nome próprios). */
+  href?: string;
+  aspect?: number;
+  productName?: string;
+}
+
+/** Tema com modelos do produto: miniatura (primeiro modelo) e quantos modelos tem. */
+export interface ThemeTileView {
+  id: string;
+  name: string;
+  count: number;
+  thumbUrl: string | null;
+}
+
+/** Resumo do que a cliente escolhe no produto ("4 cores de arame", "3 elásticos"...). */
+export interface MaterialSummaryView {
+  kind: OptionGroupKind;
+  label: string;
 }
 
 /** Capa da loja que a cliente pode escolher no "faça você mesmo". */
