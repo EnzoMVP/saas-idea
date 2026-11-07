@@ -1,7 +1,7 @@
 // Tutorial guiado obrigatório (spec §6.2.1): conta nova → coach marks do começo ao fim, a 360 px e no computador.
 import { tmpdir } from "node:os";
 import { expect, type Page, test } from "@playwright/test";
-import { solidPng, waitCoverReady } from "./tour-helpers";
+import { buyFirstPack, solidPng, waitCoverReady } from "./tour-helpers";
 
 const shots = process.env.SCREENSHOT_DIR ?? `${tmpdir()}/pw-auth-panel`;
 
@@ -60,6 +60,7 @@ test("tutorial guiado do primeiro acesso", async ({ page }) => {
   await page.getByLabel("Senha", { exact: true }).fill("senha-segura-1");
   await page.getByRole("button", { name: "Criar minha conta" }).click();
   await slow(page).toHaveURL(/\/painel\/comecar/);
+  await buyFirstPack(page);
   await page.getByLabel("Nome da loja").fill("Ateliê Tutorial");
   await page.getByLabel("Link da loja").fill(slug);
   await expect(page.getByText("Link disponível!")).toBeVisible();

@@ -10,9 +10,12 @@ import { simulatePaymentAction } from "../actions";
 export function SimulatePayment({
   paymentId,
   label,
+  action = simulatePaymentAction,
 }: {
   paymentId: string;
   label: string;
+  /** Server Action que aprova (padrão: compra da loja; a primeira compra usa a dela). */
+  action?: (paymentId: string) => Promise<{ ok: boolean; message: string }>;
 }) {
   const [pending, start] = useTransition();
   return (
@@ -27,7 +30,7 @@ export function SimulatePayment({
         disabled={pending}
         onClick={() =>
           start(async () => {
-            const res = await simulatePaymentAction(paymentId);
+            const res = await action(paymentId);
             if (res.ok) toast.success(res.message);
             else toast.error(res.message);
           })
