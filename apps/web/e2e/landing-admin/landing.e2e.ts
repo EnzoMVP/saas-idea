@@ -7,7 +7,7 @@ test.describe("landing", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: /Sua cliente monta o produto/,
+        name: /Chega de refazer capa/,
       }),
     ).toBeVisible();
     const cta = page.getByRole("link", { name: /Criar minha loja/ }).first();
@@ -53,6 +53,10 @@ test.describe("landing", () => {
 
     await page.keyboard.press("Home");
     await expect(pack).toHaveText("Inicial: 30 créditos por R$ 89,90");
+    // O botão da calculadora compra o pacote recomendado.
+    await expect(
+      page.getByRole("link", { name: /Comprar o pacote Inicial/ }),
+    ).toHaveAttribute("href", "/escolher-pacote?pacote=p30");
   });
 
   test("pacotes com destaque no Popular, economia e links de compra", async ({
@@ -62,7 +66,7 @@ test.describe("landing", () => {
     const packs = page.locator("[data-pack]");
     await expect(packs).toHaveCount(3);
     const p80 = page.locator('[data-pack="p80"]');
-    await expect(p80).toContainText("Melhor custo-benefício");
+    await expect(p80).toContainText("Melhor escolha");
     await expect(p80).toContainText("33%");
     await expect(page.locator('[data-pack="p400"]')).toContainText("50%");
     await expect(p80.getByRole("link")).toHaveAttribute(

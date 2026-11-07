@@ -32,7 +32,7 @@ const STORE_LINK = `${new URL(APP_URL).host}/sua-loja`;
 const STEPS: TutorialStep[] = [
   {
     title: "Crie sua loja",
-    text: "Cadastre-se com e-mail ou Google e deixe a loja com a sua cara.",
+    text: "Com o pacote de créditos escolhido, cadastre-se com e-mail ou Google e deixe a loja com a sua cara.",
     bullets: [
       "Nome da loja e link só seu",
       "Foto de perfil e capa do perfil",
@@ -42,7 +42,7 @@ const STEPS: TutorialStep[] = [
   },
   {
     title: "Cadastre seus materiais",
-    text: "Conte para o sistema o que tem na sua bancada. É a sua caixa de peças: tudo o que entra aqui você usa para montar os modelos.",
+    text: "Conte para o sistema o que tem na sua bancada. É a sua caixa de peças: tudo o que entra aqui você usa para montar os produtos.",
     bullets: [
       "Tamanhos de capa, com o gabarito de impressão já calculado",
       "Arames e suas cores, miolos, marcadores de página…",
@@ -51,18 +51,28 @@ const STEPS: TutorialStep[] = [
     mock: <MaterialsMock />,
   },
   {
-    title: "Monte os modelos prontos",
-    text: "Junte as peças que você cadastrou: uma capa, um tamanho, o arame, o marcador. Marque onde vai o nome e o modelo entra na sua loja.",
+    title: "Crie seus produtos",
+    text: "O produto é o que você vende: agenda, planner, caderno. Em cada um, marque quais dos seus materiais a cliente pode escolher.",
     bullets: [
-      "Combine só materiais que você já tem",
-      "Textos no lugar, como “Seu nome” e “2027”",
-      "A cliente troca o nome e escolhe entre as suas opções",
+      "Tamanhos e preço de cada produto",
+      "Arames, miolos e marcadores que valem para ele",
+      "Só entram materiais que você cadastrou",
+    ],
+    mock: <ProductsMock />,
+  },
+  {
+    title: "Monte os modelos prontos",
+    text: "Dentro de cada produto, junte capa, arame e marcador e marque onde vai o nome. Além dos modelos, a cliente pode montar o dela do zero.",
+    bullets: [
+      "Modelos prontos com “Seu nome” e “2027” no lugar",
+      "Ou a cliente monta o próprio, com os materiais desse produto",
+      "Nos dois casos, ela só escolhe entre as suas opções",
     ],
     mock: <AssembleMock />,
   },
   {
     title: "Divulgue o link",
-    text: "Sua loja está no ar. Mande o link e a cliente monta o produto pelo celular, sem criar conta.",
+    text: "Sua loja está no ar. Mande o link e a cliente faz o pedido pelo celular, sem criar conta.",
     bullets: [
       "Bio do Instagram e status do WhatsApp",
       "Grupo e lista de transmissão das clientes",
@@ -76,19 +86,9 @@ const STEPS: TutorialStep[] = [
     bullets: [
       "Aprove depois de receber o pagamento: só aí usa o crédito",
       "Baixe o PDF pronto, no gabarito certo",
-      "Mude o status: em produção, entregue",
+      "Avise a cliente no WhatsApp a cada mudança de status",
     ],
     mock: <OrdersMock />,
-  },
-  {
-    title: "Fale com a cliente",
-    text: "O contato fica a um toque, com a mensagem já escrita.",
-    bullets: [
-      "“Chamar no WhatsApp” direto do pedido",
-      "“Avisar cliente” a cada mudança de status",
-      "Corrija um item quantas vezes precisar, sem custo",
-    ],
-    mock: <ChatMock />,
   },
 ];
 
@@ -114,6 +114,7 @@ function clamp01(n: number) {
 /** Passo a passo da vendedora: um caderno que vira a página conforme a tela desce. */
 export function StoreTutorial() {
   const sectionRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
   // Começa animado (o caso comum) para não pular de layout ao hidratar. Vira lista sem movimento
   // ou quando alguma folha não cabe na tela (celular pequeno, celular deitado).
@@ -121,8 +122,11 @@ export function StoreTutorial() {
   const [fits, setFits] = useState(true);
   const animated = motionOk && fits;
   const [current, setCurrent] = useState(0);
-  // Tamanho da janela em que a folha não coube: só tenta de novo se a janela mudar.
-  const failedAt = useRef<{ w: number; h: number } | null>(null);
+  // Largura em que o caderno não coube: só tenta de novo se a largura mudar (girar o celular,
+  // redimensionar a janela). Mudança só de altura não conta: no celular, a barra de endereço some
+  // e volta durante a rolagem, e tentar de novo ali fazia o caderno virar lista e voltar no meio da
+  // rolagem (a página pulava). A altura do palco é em svh, que não muda com essa barra.
+  const failedWidth = useRef<number | null>(null);
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -132,14 +136,15 @@ export function StoreTutorial() {
     return () => reduce.removeEventListener("change", sync);
   }, []);
 
-  // Cabe? Mede cada folha no modo caderno; se o texto passar da folha, usa a lista.
+  // Cabe? No modo caderno, o palco fixo (título, índice e caderno) tem a altura da tela. Se o
+  // conteúdo passar do palco ou o texto passar da folha, usa a lista. Notebook baixo (tela pequena
+  // ou zoom de 125–150%) e celular pequeno caem aqui.
   useEffect(() => {
     if (!motionOk) return;
     if (!fits) {
       const retry = () => {
-        const f = failedAt.current;
-        if (!f || window.innerWidth !== f.w || window.innerHeight > f.h + 40) {
-          failedAt.current = null;
+        if (window.innerWidth !== failedWidth.current) {
+          failedWidth.current = null;
           setFits(true);
         }
       };
@@ -147,24 +152,39 @@ export function StoreTutorial() {
       return () => window.removeEventListener("resize", retry);
     }
     let alive = true;
+    let width = window.innerWidth;
     const check = () => {
       if (!alive) return;
-      const overflows = pageRefs.current.some((page) => {
+      const stage = stageRef.current;
+      const stageOverflows = stage
+        ? stage.scrollHeight > stage.clientHeight + 1 ||
+          [...stage.children].some(
+            (child) =>
+              child.getBoundingClientRect().top <
+              stage.getBoundingClientRect().top - 1,
+          )
+        : false;
+      const faceOverflows = pageRefs.current.some((page) => {
         const face = page?.querySelector<HTMLElement>(".notebook-face");
         return face ? face.scrollHeight > face.clientHeight + 1 : false;
       });
-      if (overflows) {
-        failedAt.current = { w: window.innerWidth, h: window.innerHeight };
+      if (stageOverflows || faceOverflows) {
+        failedWidth.current = window.innerWidth;
         setFits(false);
       }
     };
     check();
     // A fonte do título chega depois e pode mudar a altura do texto.
     document.fonts?.ready.then(check);
-    window.addEventListener("resize", check);
+    const onResize = () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      check();
+    };
+    window.addEventListener("resize", onResize);
     return () => {
       alive = false;
-      window.removeEventListener("resize", check);
+      window.removeEventListener("resize", onResize);
     };
   }, [motionOk, fits]);
 
@@ -305,10 +325,11 @@ export function StoreTutorial() {
       }
     >
       <div
+        ref={stageRef}
         className={cn(
           "mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-14",
           animated
-            ? "sticky top-16 h-[calc(100svh-4rem)] grid-rows-[auto_1fr] content-center py-4 lg:grid-rows-1 lg:py-10"
+            ? "sticky top-16 h-[calc(100svh-4rem)] grid-rows-[auto_minmax(0,1fr)] content-center py-4 lg:grid-rows-[minmax(0,1fr)] lg:py-8"
             : "py-16 sm:py-24",
         )}
       >
@@ -320,7 +341,7 @@ export function StoreTutorial() {
             Sua loja pronta em{" "}
             <span className="text-primary italic">seis passos</span>
           </h2>
-          <p className="hidden max-w-md text-pretty text-muted-foreground sm:block sm:text-lg">
+          <p className="hidden max-w-md text-pretty text-muted-foreground sm:block sm:text-lg [@media(max-height:720px)]:hidden">
             {animated ? "Role a página para folhear o caderno. " : null}
             Você cadastra seus materiais uma vez, monta os modelos e depois só
             acompanha os pedidos.
@@ -329,7 +350,7 @@ export function StoreTutorial() {
             // Celular: "Pular" na mesma linha da barra de progresso (vem antes no Tab).
             <div className="flex items-center gap-4 lg:contents">
               <a
-                href="#beneficios"
+                href="#duvidas"
                 className="order-last inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:underline lg:-my-2 lg:w-fit"
               >
                 Pular
@@ -404,9 +425,7 @@ export function StoreTutorial() {
         <div
           className={cn(
             "notebook relative mx-auto w-full max-w-[26rem] min-w-0",
-            animated
-              ? "h-full max-h-[34rem] min-h-0 lg:h-[34rem]"
-              : "flex flex-col gap-6",
+            animated ? "h-full max-h-[34rem] min-h-0" : "flex flex-col gap-6",
           )}
           data-animated={animated || undefined}
         >
@@ -625,7 +644,47 @@ function MaterialsMock() {
   );
 }
 
-/** Passo 3: as peças do passo 2 viram um modelo pronto. */
+/** Passo 3: os produtos da loja, cada um com os materiais que oferece. */
+function ProductsMock() {
+  const products = [
+    { name: "Agenda 2027", sizes: "A5 · A6", models: 12, cover: COVER_DOTS },
+    {
+      name: "Planner",
+      sizes: "A5",
+      models: 6,
+      cover: COVERS[1]?.style ?? COVER_DOTS,
+    },
+    {
+      name: "Caderno",
+      sizes: "A5 · A4",
+      models: 9,
+      cover: COVERS[2]?.style ?? COVER_DOTS,
+    },
+  ];
+  return (
+    // Uma linha por produto e as linhas dividem a altura: cabe até na folha mais baixa.
+    <ul className="flex h-full flex-col gap-1 rounded-xl border border-border bg-card p-1.5 text-xs">
+      {products.map((p) => (
+        <li
+          key={p.name}
+          className="flex min-h-0 flex-1 items-center gap-2 rounded-lg bg-muted/70 px-2.5"
+        >
+          <span
+            className="h-4 w-3 shrink-0 rounded-[2px] shadow-[0_1px_2px_oklch(0.3_0.05_15/0.2)]"
+            style={p.cover}
+          />
+          <span className="truncate font-semibold">{p.name}</span>
+          <span className="shrink-0 text-muted-foreground">{p.sizes}</span>
+          <span className="ml-auto shrink-0 rounded-full bg-[var(--sage)]/45 px-2 py-px font-medium text-[var(--sage-deep)]">
+            {p.models} modelos
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Passo 4: dentro do produto, as peças do passo 2 viram um modelo pronto. */
 function AssembleMock() {
   const pieces = [
     {
@@ -749,20 +808,6 @@ function OrdersMock() {
           PDF pronto
         </span>
       </div>
-    </div>
-  );
-}
-
-function ChatMock() {
-  return (
-    <div className="flex h-full flex-col justify-center gap-1.5 rounded-xl border border-border bg-[var(--sage)]/15 p-2.5 text-xs">
-      <p className="max-w-[85%] self-end rounded-lg rounded-br-sm bg-[var(--sage)]/50 px-2.5 py-1.5">
-        Oi, Mariana! Sua agenda já está em produção 💕 Acompanhe aqui:{" "}
-        <span className="underline">link do pedido</span>
-      </p>
-      <p className="max-w-[60%] rounded-lg rounded-bl-sm bg-card px-2.5 py-1.5">
-        Ebaaa, obrigada!
-      </p>
     </div>
   );
 }

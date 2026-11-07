@@ -30,6 +30,10 @@
   --sky: oklch(0.86 0.05 235);
   --ink: oklch(0.248 0.035 14);
   --wire: oklch(0.72 0.02 80);
+  /* Barra e balão de saída da conversa ilustrada (seção da dor). */
+  --chat-bar: oklch(0.47 0.07 170);
+  --chat-out: oklch(0.94 0.05 145);
+  --chat-wall: oklch(0.955 0.012 80);
 
   background-color: var(--background);
   color: var(--foreground);
@@ -667,6 +671,15 @@
   }
   .scene-stamp-more {
     display: none;
+  }
+
+  /* As letras do adesivo têm tamanho mínimo e, na cena estreita, não encolhem com ela: o adesivo
+     crescia para a esquerda e cobria a seta e a borda do celular. Fica preso à direita da seta
+     (que termina em ~52% da largura) e a nota quebra em duas linhas. */
+  .scene-sticker {
+    right: 1.5%;
+    max-width: 41cqw;
+    padding: 2.2cqw 3cqw 2.4cqw;
   }
 }
 
@@ -1549,5 +1562,173 @@
     .price-card:hover .price-cta svg {
       translate: 3px 0;
     }
+  }
+}
+
+/* ---------- Seção da dor: sem × com o Capricha, e a lista da virada ---------- */
+
+.chat-wall {
+  background: var(--chat-wall);
+}
+
+.chat-bubble {
+  max-width: 88%;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.8rem;
+  box-shadow: 0 1px 1px oklch(0.3 0.03 15 / 0.08);
+}
+
+.chat-in {
+  background: var(--card);
+  border-top-left-radius: 0.2rem;
+}
+
+.chat-out {
+  background: var(--chat-out);
+  border-top-right-radius: 0.2rem;
+}
+
+.chat-scroll {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: oklch(0.8 0.02 40) transparent;
+}
+
+@media (min-width: 768px) {
+  .chat-scroll {
+    overscroll-behavior-y: contain;
+  }
+}
+
+/* Miniaturas de capa feitas só com CSS (mesma família de estampas do vídeo). */
+.pain-cover {
+  border-radius: 0.35rem;
+  background-color: var(--blush);
+}
+
+.pain-cover[data-cover="bolinhas"] {
+  background:
+    radial-gradient(
+      circle at 25% 30%,
+      oklch(0.95 0.03 15) 0 14%,
+      transparent 15%
+    ),
+    radial-gradient(
+      circle at 75% 70%,
+      oklch(0.95 0.03 15) 0 18%,
+      transparent 19%
+    ),
+    radial-gradient(circle at 80% 15%, oklch(0.95 0.03 15) 0 8%, transparent 9%),
+    oklch(0.78 0.09 12);
+}
+
+.pain-cover[data-cover="folhas"] {
+  background:
+    radial-gradient(
+      ellipse 40% 18% at 50% 50%,
+      oklch(0.9 0.04 150) 0 60%,
+      transparent 62%
+    )
+    0 0 / 50% 33%,
+    var(--sage);
+}
+
+.pain-cover[data-cover="listras"] {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--primary) 0 7px,
+    oklch(0.88 0.06 12) 7px 14px
+  );
+}
+
+.pain-cover[data-cover="poa"] {
+  background:
+    radial-gradient(circle, oklch(0.97 0.02 300) 0 2px, transparent 2.5px) 0 0 /
+    10px 10px,
+    oklch(0.82 0.06 305);
+}
+
+/* Barra de tempo: comprida e rosada sem a loja, curta e verde com ela. */
+.compare-bar {
+  width: var(--w);
+}
+
+.compare-bar[data-tone="bad"] {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--primary) 0 8px,
+    color-mix(in oklch, var(--primary), white 25%) 8px 16px
+  );
+}
+
+.compare-bar[data-tone="good"] {
+  background: var(--sage-deep);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pain-item,
+  .compare-card,
+  .compare-saved {
+    transition:
+      opacity 500ms ease-out,
+      translate 600ms cubic-bezier(0.16, 1, 0.3, 1),
+      scale 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .pain-item {
+    transition-delay: calc(var(--i) * 140ms);
+  }
+
+  .compare-card + .compare-card {
+    transition-delay: 150ms;
+  }
+
+  /* A barra do WhatsApp acompanha a leitura da conversa. */
+  .compare-bar {
+    transition: width 450ms cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+
+  .compare-bar[data-tone="good"] {
+    transition-duration: 450ms;
+    transition-delay: 600ms;
+  }
+
+  .compare-saved {
+    transition-delay: 1100ms;
+  }
+
+  [data-play="pending"] .pain-item {
+    opacity: 0;
+    translate: -1.25rem 0;
+  }
+
+  [data-play="pending"] .compare-card {
+    opacity: 0;
+    translate: 0 1.5rem;
+  }
+
+  [data-play="pending"] .compare-bar {
+    width: 0;
+  }
+
+  /* Com o Capricha: o link vai, a notificação cai, o pedido aparece. */
+  .flow-step {
+    transition:
+      opacity 500ms ease-out calc(var(--i) * 450ms),
+      translate 700ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i) * 450ms);
+  }
+
+  [data-play="pending"] .flow-step {
+    opacity: 0;
+    translate: 0 1rem;
+  }
+
+  [data-play="pending"] .flow-step:nth-child(2) {
+    translate: 0 -1.25rem;
+  }
+
+  [data-play="pending"] .compare-saved {
+    opacity: 0;
+    scale: 0.92;
   }
 }

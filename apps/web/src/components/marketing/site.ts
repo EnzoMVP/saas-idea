@@ -9,7 +9,10 @@ export const PUBLIC_ROUTES = [
 ] as const;
 
 export const SIGNUP_HREF = "/cadastro";
-/** "Criar loja": a loja só existe depois do primeiro pacote pago (spec §5.4.1), então leva aos pacotes. */
+/**
+ * "Criar loja" de toda a landing: a loja não é grátis. A vendedora começa escolhendo um pacote de
+ * créditos (seção de preços, com a calculadora) e o pacote a leva ao cadastro e ao pagamento.
+ */
 export const CREATE_STORE_HREF = "/#precos";
 export const LOGIN_HREF = "/entrar";
 /** "Comprar" da landing: a rota guarda o pacote e leva ao cadastro (ou aos créditos, se logada). */

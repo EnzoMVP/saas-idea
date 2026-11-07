@@ -304,7 +304,7 @@ Divertidos de tocar, sérios de ler.
 O lado colorido do sistema: tudo que marca estado ou vantagem é um adesivo.
 - **Economia:** fundo Sálvia (40%), texto Sálvia Profunda, cantos de 1rem, rótulo pequeno em
   maiúsculas sobre número grande em Fraunces ("ECONOMIZE / 33%"). Sobre Tinta, vira Rosa Framboesa.
-- **Destaque:** pílula Rosa Framboesa com estrela, presa na borda de cima do cartão ("Melhor custo-benefício"). Nunca prova social inventada.
+- **Destaque:** pílula Rosa Framboesa com estrela, presa na borda de cima do cartão ("Melhor escolha"). Nunca prova social inventada.
 - **Neutro:** pílula Papel Kraft Claro com texto Grafite Rosado ("Para começar").
 - **Status do pedido (painel):** pílulas nas cores de apoio (Sálvia = pronto/aprovado, Manteiga =
   em espera, Blush = novo); texto sempre na versão profunda da cor.

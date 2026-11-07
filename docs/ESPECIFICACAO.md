@@ -336,7 +336,8 @@ envio ──► aguardando_creditos ──(recarga, FIFO)──► aguardando_ap
 ### 5.4.1 Loja só depois do primeiro pacote pago
 
 Decisão do dono: a vendedora **compra um pacote antes de criar/montar a loja** (quem já pagou termina a loja).
-Na landing, todo "Criar loja" leva aos pacotes (`/#precos`).
+Na landing, todo "Criar loja" leva aos pacotes (`/#precos`). Motivo: montar a loja dá trabalho, e quem já pagou
+tem motivo para terminar.
 
 - **Fluxo**: escolhe o pacote (landing `#precos` → `/escolher-pacote?pacote=`) → cria conta / entra → paga no
   Mercado Pago (mesmo checkout; em desenvolvimento o pagamento é simulado) → **só com pagamento aprovado** cria a
@@ -666,10 +667,16 @@ prontos no lançamento (licenças de capas e fontes são responsabilidade da ven
 ## 8. Landing page (site de divulgação)
 
 Em `dominio.com.br/`. Objetivo único: fazer a vendedora começar e comprar créditos.
-Seções: o que é; como funciona; demo (3D); **calculadora**; pacotes e preços; dúvidas frequentes; chamada para começar.
+O texto fala da **dor da vendedora** (montar pedido no WhatsApp, refazer capa, nome errado, tempo perdido), não do
+trabalho da cliente: "a cliente monta o pedido" passa a impressão de esforço e afasta a cliente final.
+Seções: o que é; **a dor que resolvemos** (logo abaixo do hero); demo (3D); **pacotes e preços com a calculadora**
+(mesma seção, com um botão "Veja como a loja funciona"); como funciona (passo a passo da loja, logo abaixo da
+calculadora); dúvidas frequentes; chamada para começar. A chamada "Criar loja" fica sempre visível
+(cabeçalho fixo) e leva aos pacotes. O pacote em destaque leva o selo "Melhor escolha".
 
 **Calculadora**: "Quantos produtos personalizados você faz por mês?" (10–500) + "Quanto tempo você leva hoje
 em cada um?" (padrão **20 min**, editável) → horas economizadas no mês, pacote ideal, custo e custo por hora economizada.
+O botão da calculadora compra o pacote ideal.
 
 ## 9. Painel administrativo (dono da plataforma)
 

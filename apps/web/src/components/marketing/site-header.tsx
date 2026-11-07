@@ -7,10 +7,9 @@ import { ctaClass } from "./primitives";
 import { CREATE_STORE_HREF, LOGIN_HREF } from "./site";
 
 const NAV = [
-  { href: "/#para-a-cliente", label: "Para a cliente" },
-  { href: "/#como-funciona", label: "Como funciona" },
-  { href: "/#calculadora", label: "Calculadora" },
+  { href: "/#sem-retrabalho", label: "Sem retrabalho" },
   { href: "/#precos", label: "Preços" },
+  { href: "/#como-funciona", label: "Como funciona" },
   { href: "/#duvidas", label: "Dúvidas" },
 ];
 
@@ -47,7 +46,9 @@ export function SiteHeader() {
           Entrar
         </Link>
         <Link href={CREATE_STORE_HREF} className={cn(ctaClass("sm"), "h-11")}>
-          <span>Criar loja</span>
+          <span>
+            Criar <span className="hidden sm:inline">minha </span>loja
+          </span>
         </Link>
         {/* Abaixo de 400px, "Entrar" mora no menu para o cabeçalho caber sem espremer o logo. */}
         <MobileNav items={[...NAV, { href: LOGIN_HREF, label: "Entrar" }]} />

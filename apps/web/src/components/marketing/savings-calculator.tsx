@@ -8,7 +8,7 @@ import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 import { formatBRL, formatBRLShort, formatNumber } from "./money";
 import { ctaClass } from "./primitives";
-import { CREATE_STORE_HREF } from "./site";
+import { choosePackHref } from "./site";
 
 const MIN_PRODUCTS = 10;
 const MAX_PRODUCTS = 500;
@@ -83,20 +83,24 @@ export function SavingsCalculator() {
   }
 
   return (
+    // Mora dentro da seção de preços: ajuda a escolher o pacote e já leva à compra dele.
     <section
       id="calculadora"
       aria-labelledby="calculadora-title"
-      className="scroll-mt-20 px-4 py-16 sm:px-6 sm:py-24"
+      className="scroll-mt-20"
     >
       <div className="mx-auto grid max-w-5xl overflow-hidden rounded-[2rem] border border-border/80 bg-card shadow-[0_30px_60px_-40px_oklch(0.3_0.06_15/0.5)] lg:grid-cols-[1.1fr_1fr]">
         <div className="flex flex-col gap-8 p-6 sm:p-10">
           <div className="flex flex-col gap-3">
-            <h2
+            <p className="text-xs font-semibold tracking-[0.18em] text-primary uppercase">
+              Não sabe qual escolher?
+            </p>
+            <h3
               id="calculadora-title"
               className="font-display text-3xl leading-[1.1] font-medium text-balance sm:text-4xl"
             >
               Quanto tempo você ganha por mês?
-            </h2>
+            </h3>
           </div>
 
           <div className="flex flex-col gap-4">
@@ -236,13 +240,14 @@ export function SavingsCalculator() {
           </dl>
 
           <Link
-            href={CREATE_STORE_HREF}
+            href={choosePackHref(result.recommendedPack.key)}
+            prefetch={false}
             className={cn(
               ctaClass("lg"),
               "h-auto min-h-13 w-full py-3 text-center whitespace-normal",
             )}
           >
-            Quero essas horas de volta
+            Comprar o pacote {result.recommendedPack.name}
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
           <p className="text-xs text-muted-foreground">

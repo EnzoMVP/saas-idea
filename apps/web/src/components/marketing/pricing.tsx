@@ -3,12 +3,13 @@ import {
   packDiscountPercent,
   packUnitPriceDisplayCents,
 } from "@capaki/domain";
-import { ArrowRight, Check, Star } from "lucide-react";
+import { ArrowDown, ArrowRight, Check, Star } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { formatBRLShort, formatNumber } from "./money";
 import { CountUp, PricingCard } from "./pricing-motion";
 import { ctaClass, SectionHeading } from "./primitives";
+import { SavingsCalculator } from "./savings-calculator";
 import { choosePackHref } from "./site";
 
 export function Pricing() {
@@ -29,19 +30,29 @@ export function Pricing() {
           id="precos-title"
           title={
             <>
-              Sem mensalidade. Você paga{" "}
-              <span className="text-primary italic">por produto</span>.
+              Escolha seu pacote e{" "}
+              <span className="text-primary italic">crie sua loja</span>.
             </>
           }
           description={
             <>
+              Sem mensalidade: você paga por produto.{" "}
               <strong className="font-semibold text-foreground">
                 1 crédito = 1 produto personalizado.
               </strong>{" "}
-              30 agendas iguais para uma formatura? Também é 1 crédito.
+              Depois da compra, você monta a loja e manda o link.
             </>
           }
         />
+        <div className="mt-5 flex justify-center">
+          <a
+            href="#como-funciona"
+            className={cn(ctaClass("sm", "outline"), "h-10")}
+          >
+            Veja como a loja funciona
+            <ArrowDown className="size-4" aria-hidden="true" />
+          </a>
+        </div>
 
         <ul className="mx-auto mt-14 grid max-w-5xl gap-5 lg:grid-cols-3 lg:items-center lg:gap-0">
           {packs.map((pack, index) => {
@@ -67,7 +78,7 @@ export function Pricing() {
                       className="size-3.5 fill-current"
                       aria-hidden="true"
                     />
-                    Melhor custo-benefício
+                    Melhor escolha
                   </span>
                 ) : null}
 
@@ -201,6 +212,10 @@ export function Pricing() {
             </li>
           ))}
         </ul>
+
+        <div className="mx-auto mt-16 max-w-5xl sm:mt-20">
+          <SavingsCalculator />
+        </div>
       </div>
     </section>
   );
