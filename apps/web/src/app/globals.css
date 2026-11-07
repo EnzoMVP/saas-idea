@@ -128,24 +128,3 @@
     @apply font-sans;
   }
 }
-
-/* Tutorial guiado do painel (components/panel/tour): seta que balança e recorte que pulsa. */
-@keyframes tour-bounce {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 10px;
-  }
-}
-
-@keyframes tour-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 oklch(1 0 0 / 0.55);
-  }
-  50% {
-    box-shadow: 0 0 0 10px oklch(1 0 0 / 0);
-  }
-}

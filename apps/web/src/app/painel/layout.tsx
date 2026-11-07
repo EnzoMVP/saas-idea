@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/panel/brand-mark";
 import { OnboardingBanner } from "@/components/panel/onboarding-banner";
+import { HelpMenu } from "@/components/panel/shell/help-menu";
 import { BottomTabs, SidebarNav } from "@/components/panel/shell/nav";
 import { UserMenu } from "@/components/panel/shell/user-menu";
 import { PanelTour } from "@/components/panel/tour/panel-tour";
@@ -103,6 +104,7 @@ export default async function PanelLayout({
         </Link>
         <SidebarNav badges={badges} />
         <div className="mt-auto grid gap-3">
+          <HelpMenu />
           <CreditsChip available={credits} />
           <UserMenu
             storeName={store.name}

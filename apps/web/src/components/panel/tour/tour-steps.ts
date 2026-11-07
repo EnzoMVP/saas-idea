@@ -8,7 +8,7 @@ export interface TourPhase {
   targets: string[];
   title: string;
   body: string;
-  /** Alvo grande (formulário inteiro): balão fixo no topo, sem seta. */
+  /** Alvo grande (formulário inteiro): balão fixo no topo. */
   docked?: boolean;
   /** Seção minimizável (`data-tour` do botão dela): o tutorial abre antes de apontar. */
   reveal?: string;
@@ -53,6 +53,7 @@ export const TOUR_UI: Record<TourStepId, TourStepUi> = {
       title: "Vamos deixar sua loja pronta",
       body: "Em poucos minutos você monta o mínimo para receber pedidos. Eu vou mostrando onde tocar, um passo de cada vez:",
       items: [
+        "A cara da sua loja: foto e banner (dá para deixar para depois)",
         "Seus materiais: tamanhos e tipos de capa",
         "Suas capas (as artes, sem texto)",
         "Seu primeiro produto",
@@ -188,12 +189,12 @@ export const TOUR_UI: Record<TourStepId, TourStepUi> = {
         when: is("/painel/loja"),
         targets: ["store-images"],
         title: "Sua foto e banner",
-        body: "Aparecem no topo da sua loja e deixam ela com a sua cara. Se preferir, faça isso depois.",
+        body: "Comece pela cara da sua loja: a foto e o banner aparecem no topo dela. Escolha a foto de perfil (o banner é opcional) ou deixe para depois.",
       },
       nav(
         ["nav-loja", "nav-more"],
         "A cara da sua loja",
-        "Toque em Minha loja para colocar sua foto (no celular, fica em Mais).",
+        "Toque em Minha loja para colocar sua foto e o banner (no celular, fica em Mais).",
       ),
     ],
   },

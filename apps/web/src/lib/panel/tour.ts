@@ -5,13 +5,13 @@ import type { TourState } from "@capaki/db/schema";
 
 export type TourStepId =
   | "welcome"
+  | "storePhoto"
   | "size"
   | "coverType"
   | "wire"
   | "covers"
   | "product"
   | "design"
-  | "storePhoto"
   | "viewStore"
   | "finish";
 
@@ -42,6 +42,12 @@ export interface TourStepDef {
 
 export const TOUR_STEPS: readonly TourStepDef[] = [
   { id: "welcome", required: true, check: { kind: "ack" } },
+  // A cara da loja primeiro (dá para deixar para depois); o resto é o mínimo para vender.
+  {
+    id: "storePhoto",
+    required: false,
+    check: { kind: "fact", fact: "hasAvatar" },
+  },
   { id: "size", required: true, check: { kind: "fact", fact: "hasSize" } },
   {
     id: "coverType",
@@ -56,11 +62,6 @@ export const TOUR_STEPS: readonly TourStepDef[] = [
     check: { kind: "fact", fact: "hasProduct" },
   },
   { id: "design", required: true, check: { kind: "fact", fact: "hasDesign" } },
-  {
-    id: "storePhoto",
-    required: false,
-    check: { kind: "fact", fact: "hasAvatar" },
-  },
   { id: "viewStore", required: false, check: { kind: "ack" } },
   { id: "finish", required: true, check: { kind: "ack" } },
 ];

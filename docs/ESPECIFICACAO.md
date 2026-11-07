@@ -429,7 +429,8 @@ a cliente personaliza (só os textos) → a vendedora recebe o arquivo pronto. C
 ### 6.2.1 Tutorial guiado obrigatório (primeiro acesso ao painel)
 
 Logo depois de criar a loja (§6.2 etapa 1), o painel abre um tutorial no estilo **"coach marks"**: a tela escurece,
-o botão certo fica num recorte com uma **seta grande** e um balão curto ("Passo 3 de 10"). A vendedora toca no
+só a parte importante fica clara (um recorte, **sem seta**) e um balão curto ("Passo 3 de 10") fica ao lado dela,
+sem cobri-la. A vendedora toca no
 botão, faz a ação e o tutorial segue. Enquanto ele não termina, **o resto do painel fica bloqueado** (o escuro não
 recebe toques); só o recorte responde.
 
@@ -444,17 +445,17 @@ recebe toques); só o recorte responde.
   | #  | Etapa                     | Obrigatória | Termina quando                                         |
   | -- | ------------------------- | ----------- | ------------------------------------------------------ |
   | 1  | Boas-vindas               | sim         | toca em "Começar"                                      |
-  | 2  | Tamanho (Meus materiais)  | sim         | existe um material `size`                              |
-  | 3  | Tipo de capa              | sim         | existe um material `cover_type`                        |
-  | 4  | Arame e cores             | não         | existe um material `wire` (ou "Pular")                 |
-  | 5  | Capas                     | sim         | existe uma capa (frente) recebida: em preparo ou pronta |
-  | 6  | Primeiro produto          | sim         | existe um produto                                      |
-  | 7  | Primeiro modelo pronto    | sim         | existe um modelo pronto ativo montado por ela (§6.6)   |
-  | 8  | Foto da loja              | não         | a loja tem foto (ou "Pular")                           |
-  | 9  | Ver a loja como a cliente | não         | toca em "Ver loja" no Início (abre aba nova) ou "Pular" |
+  | 2  | Foto e banner da loja     | não         | a loja tem foto (ou "Deixar para depois")              |
+  | 3  | Tamanho (Meus materiais)  | sim         | existe um material `size`                              |
+  | 4  | Tipo de capa              | sim         | existe um material `cover_type`                        |
+  | 5  | Arame e cores             | não         | existe um material `wire` (ou "Deixar para depois")    |
+  | 6  | Capas                     | sim         | existe uma capa (frente) recebida: em preparo ou pronta |
+  | 7  | Primeiro produto          | sim         | existe um produto                                      |
+  | 8  | Primeiro modelo pronto    | sim         | existe um modelo pronto ativo montado por ela (§6.6)   |
+  | 9  | Ver a loja como a cliente | não         | toca em "Ver loja" no Início (abre aba nova) ou "Deixar para depois" |
   | 10 | Loja pronta               | sim         | toca em "Concluir" (grava `completedAt`)               |
 
-- Cada etapa leva até a tela certa: se a vendedora está em outra tela, a seta aponta o item da navegação (barra
+- Cada etapa leva até a tela certa: se a vendedora está em outra tela, o recorte mostra o item da navegação (barra
   lateral no computador; aba inferior no celular, "Mais" para Minha loja). Formulários grandes (enviar capas, novo
   produto, criar novo modelo) ficam inteiros no recorte e o balão vai fixo no topo, com "Esconder".
 - Modelo pronto: no produto, o tutorial **abre a seção "Modelos prontos"** se ela estiver minimizada e aponta
@@ -462,11 +463,13 @@ recebe toques); só o recorte responde.
   pronta (processada) para aparecer na escolha; enquanto ela é preparada, o editor mostra "Sua capa está sendo
   preparada…" e atualiza sozinho (capa que falhou aponta para Capas, com o motivo).
 - Diálogo aberto (ex.: "Adicionar tamanho"): o tutorial sai da frente até ele fechar.
-- **Celular primeiro**: a 360 px a seta e o balão vão para o lado com mais espaço (acima ou abaixo do alvo), o balão
+- O balão vai abaixo, acima, à direita ou à esquerda do recorte (o primeiro lado onde cabe inteiro); se não couber
+  em nenhum, fica fixo na borda da tela oposta à parte importante, com "Esconder".
+- **Celular primeiro**: a 360 px o balão
   ocupa a largura menos 16 px de cada lado, a tela rola até o alvo e acompanha rolagem e teclado.
 - Alvo que não aparece: na tela errada, botão "Ir para ..."; na tela certa, a dica fica solta sem bloquear (nunca
   trava a vendedora).
-- **Rever tutorial** (Minha loja → Ajuda): recomeça o tutorial do início como **passeio opcional**
+- **Refazer tutorial** ("Ajuda" no fim da barra lateral; no celular, em "Mais"): recomeça o tutorial do início como **passeio opcional**
   (`stores.tour.replay = true`). Nada é revalidado no banco: toda etapa avança por "Próximo", e "Sair do tutorial"
   aparece em todas as etapas (grava `completedAt`). Serve para quem já concluiu e para lojas sem tutorial; nunca
   prende o painel.

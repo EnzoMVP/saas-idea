@@ -73,7 +73,12 @@ test("tutorial guiado do primeiro acesso", async ({ page }) => {
   await shot(page, "01-boas-vindas");
   await page.getByRole("button", { name: "Começar" }).click();
 
-  // 2. Tamanho: primeiro a seta na navegação, depois no botão da seção.
+  // 2. Foto e banner (opcional, logo no começo): deixar para depois.
+  await expectStep(page, "A cara da sua loja");
+  await shot(page, "02-foto");
+  await page.getByRole("button", { name: "Deixar para depois" }).click();
+
+  // 3. Tamanho: primeiro a navegação, depois o botão da seção.
   await expectStep(page, "Comece pelos seus materiais");
   await expectBlocked(page, tour("nav-produtos"));
   await shot(page, "02-nav-materiais");
@@ -103,7 +108,7 @@ test("tutorial guiado do primeiro acesso", async ({ page }) => {
   // 4. Arame (opcional): pular.
   await expectStep(page, "Arame e cores");
   await shot(page, "05-arame");
-  await page.getByRole("button", { name: "Pular esta etapa" }).click();
+  await page.getByRole("button", { name: "Deixar para depois" }).click();
 
   // 5. Capas: navegação → Enviar → formulário de envio.
   await expectStep(page, "Hora das capas");
@@ -159,11 +164,6 @@ test("tutorial guiado do primeiro acesso", async ({ page }) => {
     .first()
     .click();
   await page.getByRole("button", { name: "Criar modelo" }).click();
-
-  // 8. Foto da loja (opcional): pular.
-  await expectStep(page, "A cara da sua loja");
-  await shot(page, "12-foto");
-  await page.getByRole("button", { name: "Pular esta etapa" }).click();
 
   // 9. Ver a loja como a cliente: abre numa aba nova e confirma a etapa.
   await expectStep(page, "Veja sua loja");

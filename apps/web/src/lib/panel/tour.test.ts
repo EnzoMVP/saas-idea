@@ -29,17 +29,17 @@ const ALL: TourFacts = {
 };
 
 describe("ordem das etapas", () => {
-  it("segue a ordem real: materiais → capas → produto → modelo pronto", () => {
+  it("segue a ordem real: foto e banner → materiais → capas → produto → modelo pronto", () => {
     const ids = TOUR_STEPS.map((s) => s.id);
     expect(ids).toEqual([
       "welcome",
+      "storePhoto",
       "size",
       "coverType",
       "wire",
       "covers",
       "product",
       "design",
-      "storePhoto",
       "viewStore",
       "finish",
     ]);
@@ -78,7 +78,11 @@ describe("currentTourStep", () => {
   });
 
   it("só avança quando o dado existe no banco, não pelo clique", () => {
-    const state = { ...EMPTY_TOUR, acked: ["welcome", "size", "coverType"] };
+    const state = {
+      ...EMPTY_TOUR,
+      acked: ["welcome", "size", "coverType"],
+      skipped: ["storePhoto"],
+    };
     expect(currentTourStep(state, NO_TOUR_FACTS)?.id).toBe("size");
     expect(
       currentTourStep(state, { ...NO_TOUR_FACTS, hasSize: true })?.id,
@@ -86,7 +90,11 @@ describe("currentTourStep", () => {
   });
 
   it("retoma de onde parou", () => {
-    const state = { ...EMPTY_TOUR, acked: ["welcome"], skipped: ["wire"] };
+    const state = {
+      ...EMPTY_TOUR,
+      acked: ["welcome"],
+      skipped: ["storePhoto", "wire"],
+    };
     const facts = { ...NO_TOUR_FACTS, hasSize: true, hasCoverType: true };
     expect(currentTourStep(state, facts)?.id).toBe("covers");
     expect(
@@ -96,7 +104,11 @@ describe("currentTourStep", () => {
   });
 
   it("pular não vale para etapa obrigatória (mesmo se gravado)", () => {
-    const state = { ...EMPTY_TOUR, acked: ["welcome"], skipped: ["size"] };
+    const state = {
+      ...EMPTY_TOUR,
+      acked: ["welcome"],
+      skipped: ["storePhoto", "size"],
+    };
     expect(currentTourStep(state, NO_TOUR_FACTS)?.id).toBe("size");
   });
 
@@ -148,12 +160,12 @@ describe("ackTourStep", () => {
 });
 
 describe("skipTourStep", () => {
-  const atWire = { ...EMPTY_TOUR, acked: ["welcome"] };
+  const atWire = { ...EMPTY_TOUR, acked: ["welcome"], skipped: ["storePhoto"] };
   const materials = { ...NO_TOUR_FACTS, hasSize: true, hasCoverType: true };
 
   it("pula etapa opcional atual", () => {
     const r = skipTourStep(atWire, materials, "wire");
-    expect(r.ok && r.state.skipped).toEqual(["wire"]);
+    expect(r.ok && r.state.skipped).toEqual(["storePhoto", "wire"]);
     expect(r.ok && currentTourStep(r.state, materials)?.id).toBe("covers");
   });
 
@@ -163,7 +175,17 @@ describe("skipTourStep", () => {
   });
 
   it("não pula etapa que não é a atual", () => {
-    expect(skipTourStep(atWire, NO_TOUR_FACTS, "storePhoto").ok).toBe(false);
+    expect(skipTourStep(atWire, NO_TOUR_FACTS, "viewStore").ok).toBe(false);
+  });
+
+  it("foto e banner logo depois do boas-vindas: dá para deixar para depois", () => {
+    const afterWelcome = { ...EMPTY_TOUR, acked: ["welcome"] };
+    expect(currentTourStep(afterWelcome, NO_TOUR_FACTS)?.id).toBe("storePhoto");
+    const r = skipTourStep(afterWelcome, NO_TOUR_FACTS, "storePhoto");
+    expect(r.ok && currentTourStep(r.state, NO_TOUR_FACTS)?.id).toBe("size");
+    expect(
+      currentTourStep(afterWelcome, { ...NO_TOUR_FACTS, hasAvatar: true })?.id,
+    ).toBe("size");
   });
 });
 
@@ -209,7 +231,7 @@ describe("tourStatus", () => {
       replay: false,
     });
     const s = tourStatus({ ...EMPTY_TOUR, acked: ["welcome"] }, NO_TOUR_FACTS);
-    expect(s?.step).toBe("size");
+    expect(s?.step).toBe("storePhoto");
     expect(s?.number).toBe(2);
     expect(s?.check).toBe("fact");
   });

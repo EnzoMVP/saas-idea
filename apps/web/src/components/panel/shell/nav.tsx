@@ -17,6 +17,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { PANEL_NAV, type PanelNavItem } from "@/app/painel/nav";
+import { RestartTourItem } from "@/components/panel/shell/help-menu";
 import {
   Sheet,
   SheetContent,
@@ -205,6 +206,9 @@ export function BottomTabs({ badges = {} }: { badges?: NavBadges }) {
                     </li>
                   );
                 })}
+                <li>
+                  <RestartTourItem onDone={() => setMoreOpen(false)} />
+                </li>
               </ul>
             </SheetContent>
           </Sheet>

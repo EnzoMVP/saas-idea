@@ -1,6 +1,7 @@
 "use client";
-// Tutorial guiado do painel (spec §6.2.1): "coach marks" sem biblioteca. A tela escurece, o botão certo fica num
-// recorte com uma seta grande e um balão. O escuro bloqueia o resto do painel; só o recorte recebe toques.
+// Tutorial guiado do painel (spec §6.2.1): "coach marks" sem biblioteca. A tela escurece e só a parte importante
+// fica clara (um recorte), com um balão ao lado que não cobre o recorte. O escuro bloqueia o resto do painel; só o
+// recorte recebe toques.
 // A etapa avança quando o dado existe no banco (consulta /api/painel/tour) ou pelo clique (etapas de clique).
 import { cn } from "cn";
 import {
@@ -14,6 +15,7 @@ import {
   type CSSProperties,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useTransition,
@@ -40,7 +42,8 @@ const POLL_SLOW_MS = 5000;
 const MISSING_MS = 1500;
 const PAD = 6;
 const GUTTER = 16;
-const ARROW = 64;
+/** Distância entre o recorte e o balão. */
+const GAP = 12;
 const BALLOON_MAX = 360;
 const Z = "z-[70]";
 /** Escuro do tutorial (inline: não depende de classe gerada). */
@@ -48,6 +51,35 @@ const SCRIM = { backgroundColor: "rgb(28 12 18 / 0.72)" };
 const SCRIM_LIGHT = { backgroundColor: "rgb(28 12 18 / 0.45)" };
 
 type Rect = { top: number; left: number; width: number; height: number };
+
+const clamp = (v: number, min: number, max: number) =>
+  Math.min(Math.max(v, min), Math.max(min, max));
+
+/**
+ * Onde o balão cabe inteiro sem cobrir o recorte: abaixo, acima, à direita ou à esquerda (nesta ordem).
+ * `null` = não cabe em lugar nenhum (o balão vai fixo na borda da tela oposta ao alvo).
+ */
+function placeBalloon(
+  hole: Rect,
+  vw: number,
+  vh: number,
+  w: number,
+  h: number,
+): CSSProperties | null {
+  const bottom = hole.top + hole.height;
+  const right = hole.left + hole.width;
+  const x = clamp(hole.left + hole.width / 2 - w / 2, GUTTER, vw - GUTTER - w);
+  const y = clamp(hole.top + hole.height / 2 - h / 2, GUTTER, vh - GUTTER - h);
+  if (vh - bottom - GAP - GUTTER >= h)
+    return { top: bottom + GAP, left: x, width: w };
+  if (hole.top - GAP - GUTTER >= h)
+    return { top: hole.top - GAP - h, left: x, width: w };
+  if (vw - right - GAP - GUTTER >= w)
+    return { top: y, left: right + GAP, width: w };
+  if (hole.left - GAP - GUTTER >= w)
+    return { top: y, left: hole.left - GAP - w, width: w };
+  return null;
+}
 
 function isVisible(el: Element): boolean {
   const r = el.getBoundingClientRect();
@@ -339,6 +371,13 @@ function Spotlight({
   const [viewport, setViewport] = useState({ w: 0, h: 0 });
   const [collapsed, setCollapsed] = useState(false);
   const targetRef = useRef<HTMLElement | null>(null);
+  // Altura real do balão (para saber se ele cabe ao lado do recorte).
+  const balloonRef = useRef<HTMLElement>(null);
+  const [balloonH, setBalloonH] = useState(200);
+  useLayoutEffect(() => {
+    const h = balloonRef.current?.offsetHeight;
+    if (h && Math.abs(h - balloonH) > 1) setBalloonH(h);
+  });
   const onAckRef = useRef(onAck);
   onAckRef.current = onAck;
 
@@ -376,8 +415,9 @@ function Spotlight({
         if (el !== targetRef.current) {
           targetRef.current = el;
           const r = el.getBoundingClientRect();
-          const tall = r.height > window.innerHeight * 0.6;
-          if (r.top < 0 || r.bottom > window.innerHeight)
+          // Cabe na tela: centraliza (nada cortado). Maior que a tela: começa pelo topo dele.
+          const tall = r.height > window.innerHeight - GUTTER * 2;
+          if (r.top < GUTTER || r.bottom > window.innerHeight - GUTTER)
             el.scrollIntoView({
               block: tall ? "start" : "center",
               behavior: "instant",
@@ -453,7 +493,7 @@ function Spotlight({
           disabled={pending}
           className="-ml-2 inline-flex h-10 items-center rounded-lg px-2 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
         >
-          Pular esta etapa
+          Deixar para depois
         </button>
       ) : (
         <span className="text-xs text-muted-foreground">
@@ -526,7 +566,11 @@ function Spotlight({
   const { hole } = view;
   const vw = viewport.w || window.innerWidth;
   const vh = viewport.h || window.innerHeight;
-  const docked = phase.docked || view.offscreen || hole.height > vh * 0.55;
+  const width = Math.min(BALLOON_MAX, vw - GUTTER * 2);
+  const placed = view.offscreen
+    ? null
+    : placeBalloon(hole, vw, vh, width, balloonH);
+  const docked = phase.docked || !placed;
   const shade = "pointer-events-auto fixed";
   const mask = (
     <>
@@ -570,16 +614,6 @@ function Spotlight({
           height: hole.height,
         }}
       />
-      <div
-        aria-hidden
-        className="pointer-events-none fixed rounded-2xl outline-4 outline-white motion-safe:animate-[tour-pulse_1.6s_ease-in-out_infinite]"
-        style={{
-          top: hole.top,
-          left: hole.left,
-          width: hole.width,
-          height: hole.height,
-        }}
-      />
     </>
   );
 
@@ -591,6 +625,12 @@ function Spotlight({
           collapsed={collapsed}
           onToggle={() => setCollapsed((c) => !c)}
           nested
+          // Fora do caminho: na borda oposta à parte importante.
+          edge={
+            !phase.docked && hole.top + hole.height / 2 < vh / 2
+              ? "bottom"
+              : "top"
+          }
         >
           {card(
             view.offscreen ? (
@@ -613,31 +653,16 @@ function Spotlight({
     );
   }
 
-  // Seta e balão do lado com mais espaço (acima ou abaixo do alvo).
-  const cx = hole.left + hole.width / 2;
-  const below = vh - (hole.top + hole.height) >= hole.top;
-  const width = Math.min(BALLOON_MAX, vw - GUTTER * 2);
-  const left = Math.min(Math.max(cx - width / 2, GUTTER), vw - GUTTER - width);
-  const arrowLeft = Math.min(Math.max(cx - 28, 8), vw - 64);
-  const arrowStyle: CSSProperties = below
-    ? { top: hole.top + hole.height + 4, left: arrowLeft }
-    : { top: hole.top - 4 - ARROW, left: arrowLeft };
-  const balloonStyle: CSSProperties = below
-    ? { top: hole.top + hole.height + 4 + ARROW, left, width }
-    : { bottom: vh - (hole.top - 4 - ARROW), left, width };
-
   return (
     <div className={cn("pointer-events-none fixed inset-0", Z)} data-tour-ui>
       {mask}
-      <div aria-hidden className="fixed" style={arrowStyle}>
-        <BigArrow up={below} />
-      </div>
       <section
+        ref={balloonRef}
         role="dialog"
         aria-labelledby="tour-title"
         aria-live="polite"
-        className="pointer-events-auto fixed max-h-[45dvh] overflow-y-auto rounded-3xl bg-card p-4 shadow-2xl ring-1 ring-foreground/5"
-        style={balloonStyle}
+        className="pointer-events-auto fixed max-h-[60dvh] overflow-y-auto rounded-3xl bg-card p-4 shadow-2xl ring-1 ring-foreground/5"
+        style={placed}
       >
         {card()}
       </section>
@@ -650,11 +675,13 @@ function Docked({
   collapsed,
   onToggle,
   nested = false,
+  edge = "top",
 }: {
   children: React.ReactNode;
   collapsed: boolean;
   onToggle: () => void;
   nested?: boolean;
+  edge?: "top" | "bottom";
 }) {
   const body = (
     <section
@@ -662,7 +689,10 @@ function Docked({
       aria-labelledby="tour-title"
       aria-live="polite"
       className={cn(
-        "pointer-events-auto fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] mx-auto w-[calc(100%-2rem)] max-w-md rounded-3xl bg-card p-4 shadow-2xl ring-2 ring-primary/40",
+        "pointer-events-auto fixed inset-x-0 mx-auto w-[calc(100%-2rem)] max-w-md rounded-3xl bg-card p-4 shadow-2xl ring-2 ring-primary/40",
+        edge === "top"
+          ? "top-[max(0.5rem,env(safe-area-inset-top))]"
+          : "bottom-[max(0.5rem,env(safe-area-inset-bottom))]",
         collapsed && "p-0",
       )}
     >
@@ -695,29 +725,5 @@ function Docked({
     <div className={cn("pointer-events-none fixed inset-0", Z)} data-tour-ui>
       {body}
     </div>
-  );
-}
-
-/** Seta grande (aponta para baixo; `up` vira para cima), com contorno branco para ler sobre o escuro. */
-function BigArrow({ up }: { up: boolean }) {
-  return (
-    <svg
-      aria-hidden
-      width="56"
-      height={ARROW}
-      viewBox="0 0 56 64"
-      className={cn(
-        "drop-shadow-lg motion-safe:animate-[tour-bounce_1s_ease-in-out_infinite]",
-        up && "rotate-180",
-      )}
-    >
-      <path
-        d="M20 2h16v32h16L28 62 4 34h16z"
-        className="fill-primary"
-        stroke="white"
-        strokeWidth="3"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }
