@@ -10,11 +10,18 @@ import {
 } from "@/components/panel/form";
 import { Button } from "@/components/ui/button";
 import { authClient, authErrorMessage } from "@/lib/auth/client";
-import { normalizeWhatsapp } from "@/lib/panel/whatsapp";
+import { formatWhatsapp, normalizeWhatsapp } from "@/lib/panel/whatsapp";
 
-export function SignupForm({ next }: { next: string }) {
+export function SignupForm({
+  next,
+  lead,
+}: {
+  next: string;
+  /** Contato deixado em /comecar: já vem preenchido. */
+  lead: { email: string; whatsapp: string };
+}) {
   const router = useRouter();
-  const [whatsapp, setWhatsapp] = useState("");
+  const [whatsapp, setWhatsapp] = useState(formatWhatsapp(lead.whatsapp));
   const [errors, setErrors] = useState<{
     form?: string;
     whatsapp?: string;
@@ -69,6 +76,7 @@ export function SignupForm({ next }: { next: string }) {
         autoComplete="email"
         inputMode="email"
         placeholder="voce@exemplo.com"
+        defaultValue={lead.email}
         required
       />
       <WhatsappField
@@ -76,7 +84,7 @@ export function SignupForm({ next }: { next: string }) {
         onValueChange={setWhatsapp}
         required
         error={errors.whatsapp}
-        hint="Suas clientes vão falar com você por ele. Não enviamos mensagens."
+        hint="Suas clientes vão falar com você por ele."
       />
       <PasswordField
         name="password"

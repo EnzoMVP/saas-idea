@@ -1,7 +1,12 @@
 // Tutorial guiado obrigatório (spec §6.2.1): conta nova → coach marks do começo ao fim, a 360 px e no computador.
 import { tmpdir } from "node:os";
 import { expect, type Page, test } from "@playwright/test";
-import { buyFirstPack, solidPng, waitCoverReady } from "./tour-helpers";
+import {
+  buyFirstPack,
+  leaveContact,
+  solidPng,
+  waitCoverReady,
+} from "./tour-helpers";
 
 const shots = process.env.SCREENSHOT_DIR ?? `${tmpdir()}/pw-auth-panel`;
 
@@ -53,7 +58,7 @@ test("tutorial guiado do primeiro acesso", async ({ page }) => {
   const id = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
   const slug = `loja-tour-${id}`;
 
-  await page.goto("/cadastro");
+  await leaveContact(page, `e2e-tour-${id}@example.com`);
   await page.getByLabel("Seu nome").fill("Bia Tutorial");
   await page.getByLabel("E-mail").fill(`e2e-tour-${id}@example.com`);
   await page.getByLabel("WhatsApp").fill("11988887777");

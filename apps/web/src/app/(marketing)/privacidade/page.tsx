@@ -101,6 +101,11 @@ const sections: LegalSection[] = [
             número de WhatsApp.
           </li>
           <li>
+            Antes do cadastro, ao escolher um pacote: e-mail e WhatsApp, para
+            ajudar a terminar a criação da loja e enviar novidades e ofertas da
+            plataforma. Dá para pedir para sair a qualquer momento.
+          </li>
+          <li>
             Loja: nome, endereço, foto de perfil, banner, produtos, preços,
             capas, fontes e configurações.
           </li>

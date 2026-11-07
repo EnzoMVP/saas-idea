@@ -92,3 +92,13 @@ export function solidPng(width: number, height: number): Buffer {
     chunk("IEND", Buffer.alloc(0)),
   ]);
 }
+
+/** Primeiro passo de quem vai criar a loja (§5.4.1): e-mail e WhatsApp em /comecar, que leva ao cadastro. */
+export async function leaveContact(page: Page, email: string): Promise<void> {
+  await page.goto("/comecar");
+  await page.getByLabel("Seu e-mail").fill(email);
+  await page.getByLabel("Seu WhatsApp").fill("11988887777");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page).toHaveURL(/\/cadastro/, { timeout: 60_000 });
+  await expect(page.getByLabel("E-mail")).toHaveValue(email);
+}

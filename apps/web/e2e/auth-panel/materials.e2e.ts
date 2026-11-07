@@ -1,7 +1,7 @@
 // Meus materiais → novo produto montado em cima deles. Cada execução cria uma vendedora nova.
 import { tmpdir } from "node:os";
 import { expect, type Page, test } from "@playwright/test";
-import { buyFirstPack, disableTour } from "./tour-helpers";
+import { buyFirstPack, disableTour, leaveContact } from "./tour-helpers";
 
 const shots = process.env.SCREENSHOT_DIR ?? `${tmpdir()}/pw-auth-panel`;
 
@@ -16,7 +16,7 @@ async function shot(page: Page, name: string) {
 test("materiais e produto a partir deles", async ({ page }) => {
   const id = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 
-  await page.goto("/cadastro");
+  await leaveContact(page, `e2e-mat-${id}@example.com`);
   await page.getByLabel("Seu nome").fill("Maria Materiais");
   await page.getByLabel("E-mail").fill(`e2e-mat-${id}@example.com`);
   await page.getByLabel("WhatsApp").fill("11988887777");

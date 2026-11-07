@@ -1,7 +1,7 @@
 // Cadastro → primeiro uso completo → painel. Cada execução cria uma vendedora nova.
 import { tmpdir } from "node:os";
 import { expect, type Page, test } from "@playwright/test";
-import { buyFirstPack, disableTour } from "./tour-helpers";
+import { buyFirstPack, disableTour, leaveContact } from "./tour-helpers";
 
 const shots = process.env.SCREENSHOT_DIR ?? `${tmpdir()}/pw-auth-panel`;
 
@@ -22,7 +22,7 @@ test("cadastro e primeiro uso", async ({ page }) => {
   await expect(page).toHaveURL(/\/entrar\?voltar=%2Fpainel%2Fpedidos/);
   await shot(page, "01-entrar");
 
-  await page.goto("/cadastro");
+  await leaveContact(page, email);
   await page.getByLabel("Seu nome").fill("Maria Teste");
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("WhatsApp").fill("11988887777");

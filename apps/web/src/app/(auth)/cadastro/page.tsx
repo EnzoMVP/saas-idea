@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { withNext } from "@/lib/auth/redirect";
+import { readLead } from "@/lib/leads";
 import { GoogleButton, OrDivider } from "../_components/google-button";
 import { InAppBanner } from "../_components/in-app-banner";
 import { authPageContext } from "../_lib/context";
@@ -13,6 +15,9 @@ export default async function SignupPage({
 }: PageProps<"/cadastro">) {
   const { voltar } = await searchParams;
   const ctx = await authPageContext(voltar);
+  // O contato (e-mail e WhatsApp) vem antes de tudo (§5.4.1): sem ele, passa primeiro por /comecar.
+  const lead = await readLead();
+  if (!lead) redirect(withNext("/comecar", ctx.next));
 
   return (
     <div className="rounded-3xl bg-card p-6 shadow-sm ring-1 ring-foreground/5 sm:p-8">
@@ -35,7 +40,7 @@ export default async function SignupPage({
             <OrDivider />
           </>
         ) : null}
-        <SignupForm next={ctx.next} />
+        <SignupForm next={ctx.next} lead={lead} />
       </div>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">

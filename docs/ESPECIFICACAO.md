@@ -339,9 +339,16 @@ Decisão do dono: a vendedora **compra um pacote antes de criar/montar a loja** 
 Na landing, todo "Criar loja" leva aos pacotes (`/#precos`). Motivo: montar a loja dá trabalho, e quem já pagou
 tem motivo para terminar.
 
-- **Fluxo**: escolhe o pacote (landing `#precos` → `/escolher-pacote?pacote=`) → cria conta / entra → paga no
+- **Fluxo**: escolhe o pacote (landing `#precos` → `/escolher-pacote?pacote=`) → **deixa e-mail e WhatsApp**
+  (`/comecar`) → cria conta / entra → paga no
   Mercado Pago (mesmo checkout; em desenvolvimento o pagamento é simulado) → **só com pagamento aprovado** cria a
   loja (nome, link, WhatsApp) → os créditos do pacote entram no extrato da loja nova → tutorial obrigatório (§6.2.1).
+- **Contato primeiro (remarketing)**: antes da conta e do pagamento, quem escolheu um pacote informa só o e-mail e o
+  WhatsApp (`/comecar`; o `/cadastro` sem esse contato manda para lá). Fica na tabela `leads` (um por e-mail, o mais
+  recente vale; pacote escolhido e origem), que só o sistema/admin lê. O cadastro já vem preenchido com esse e-mail e
+  WhatsApp. Ao criar a conta com o mesmo e-mail, o contato é marcado como convertido (`leads.user_id`). Admin →
+  **Contatos** lista quem ainda não criou conta (o público do remarketing) e baixa a planilha (CSV). O texto da tela
+  avisa o uso (terminar a loja e novidades/ofertas, dá para pedir para sair) e a Política de Privacidade cita.
 - **Tudo em `/painel/comecar`** enquanto não há loja (o `/painel` sem loja leva para lá):
   - sem compra: pacotes (o escolhido na landing marcado) + "Renovar automaticamente quando os créditos estiverem
     acabando" **já marcada** (§5.5);

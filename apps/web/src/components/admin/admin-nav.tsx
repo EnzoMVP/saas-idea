@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, CreditCard, Store } from "lucide-react";
+import { BarChart3, Contact, CreditCard, Store } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,7 @@ const ITEMS = [
     icon: CreditCard,
     exact: false,
   },
+  { href: "/admin/contatos", label: "Contatos", icon: Contact, exact: false },
 ];
 
 export function AdminNav() {

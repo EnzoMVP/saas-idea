@@ -27,6 +27,7 @@ import {
   readChosenPack,
 } from "@/lib/credits/chosen-pack";
 import { listFontsForPanel } from "@/lib/fonts/server";
+import { claimLead } from "@/lib/leads";
 import { MATERIAL_SECTIONS } from "@/lib/panel/materials";
 import { loadMaterials } from "@/lib/panel/materials-server";
 import {
@@ -143,6 +144,8 @@ export default async function OnboardingPage({
   // Sem loja: primeiro o pacote pago (§5.4.1), depois a etapa 1 (criar a loja).
   if (!store) {
     const sp = await searchParams;
+    // Conta criada: o contato deixado antes (§5.4.1) deixa de ser só um contato.
+    await claimLead(session.userId, session.email).catch(() => {});
     const purchases = await listUnclaimedPayments(session.userId);
     const gate = storeCreationGate(purchases);
     const result = typeof sp.pagamento === "string" ? sp.pagamento : null;

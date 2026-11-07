@@ -76,6 +76,7 @@ export const RESERVED_SLUGS = [
   "painel",
   "entrar",
   "cadastro",
+  "comecar",
   "sair",
   "login",
   "logout",

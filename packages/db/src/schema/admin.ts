@@ -1,5 +1,5 @@
-import { index, pgTable, text } from "drizzle-orm/pg-core";
-import { createdAt, id, storeId } from "./_shared";
+import { index, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
+import { createdAt, id, storeId, updatedAt } from "./_shared";
 import { stores } from "./stores";
 
 export const ADMIN_ACTIONS = ["suspend", "reactivate"] as const;
@@ -22,4 +22,31 @@ export const adminAuditLog = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("admin_audit_log_store_idx").on(t.storeId, t.createdAt)],
+).enableRLS();
+
+/**
+ * Contatos de quem tocou em "comprar" um pacote (landing ou outro lugar): a primeira coisa do caminho é o e-mail e
+ * o WhatsApp, antes da conta e do pagamento (§5.4.1), para remarketing de quem não terminou. Um por e-mail (o mais
+ * recente vale). `userId` = a conta criada depois com o mesmo e-mail. Só o admin/sistema lê (sem política p/ app_rt).
+ */
+export const leads = pgTable(
+  "leads",
+  {
+    id: id(),
+    /** Minúsculo, sem espaços. */
+    email: text("email").notNull(),
+    /** Só dígitos com DDI (ex.: 5511999998888). */
+    whatsapp: text("whatsapp").notNull(),
+    /** Pacote escolhido quando deixou o contato (pode ser nulo). */
+    packKey: text("pack_key"),
+    /** De onde veio (ex.: "landing"). */
+    source: text("source").notNull().default("landing"),
+    userId: text("user_id"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("leads_email_key").on(t.email),
+    index("leads_created_idx").on(t.createdAt),
+  ],
 ).enableRLS();

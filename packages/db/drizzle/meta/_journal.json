@@ -99,6 +99,13 @@
       "when": 1794042659495,
       "tag": "0013_compra_antes_da_loja",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1794046966509,
+      "tag": "0014_contatos_antes_da_compra",
+      "breakpoints": true
     }
   ]
 }

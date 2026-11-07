@@ -1,4 +1,5 @@
-// "Comprar" da landing: guarda o pacote e leva a quem ainda não tem conta para o cadastro (que volta
+// "Comprar" da landing: guarda o pacote e leva quem ainda não tem conta primeiro ao contato (e-mail e WhatsApp,
+// /comecar) e depois ao cadastro (que volta
 // para a primeira compra). Sem loja: primeira compra no primeiro uso (§5.4.1). Com loja: créditos com o pacote marcado.
 import { type NextRequest, NextResponse } from "next/server";
 import { withNext } from "@/lib/auth/redirect";
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
   // Depois do cadastro/login o destino precisa ser uma página (o router do cliente não segue rota de API):
   // o primeiro uso manda para os créditos quem já tem loja.
   const target = !session
-    ? withNext("/cadastro", firstPurchaseHref(pack.key))
+    ? withNext("/comecar", firstPurchaseHref(pack.key))
     : session.store
       ? chosenPackHref(pack.key)
       : firstPurchaseHref(pack.key);

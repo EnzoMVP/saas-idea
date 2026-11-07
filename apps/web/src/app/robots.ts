@@ -17,6 +17,7 @@ export default function robots(): MetadataRoute.Robots {
         "/pedido/",
         "/entrar",
         "/cadastro",
+        "/comecar",
       ],
     },
     sitemap: absoluteUrl("/sitemap.xml"),
