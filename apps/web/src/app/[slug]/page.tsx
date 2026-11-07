@@ -30,7 +30,10 @@ export default async function StoreHomePage({
   const page = await loadStorePage(slug, queryString(sp));
   if (page.kind === "suspended") return <StoreUnavailable name={page.name} />;
   const { store } = page;
-  const products = await getStoreProducts(store.id);
+  const [products, fonts] = await Promise.all([
+    getStoreProducts(store.id),
+    listFontsForStore(store.id),
+  ]);
   const q = products.length > 0 ? cleanSearchQuery(firstParam(sp.q)) : null;
   const contact = waMeLink(
     store.whatsapp,
@@ -119,6 +122,7 @@ export default async function StoreHomePage({
                     key={p.id}
                     product={p}
                     href={`/${store.slug}/${p.id}`}
+                    fonts={fonts}
                     priority={i < 2}
                   />
                 ))}
@@ -173,7 +177,12 @@ async function SearchResults({
           </h3>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
             {products.map((p) => (
-              <ProductCard key={p.id} product={p} href={`/${slug}/${p.id}`} />
+              <ProductCard
+                key={p.id}
+                product={p}
+                href={`/${slug}/${p.id}`}
+                fonts={fonts}
+              />
             ))}
           </div>
         </section>

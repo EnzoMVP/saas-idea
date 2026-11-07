@@ -32,6 +32,8 @@ export interface ProductCardView {
   aspect: number;
   minPriceCents: number | null;
   sizesCount: number;
+  /** Mini 3D do primeiro modelo pronto (só quando a vendedora não pôs uma foto do produto). */
+  mockup?: DesignMockupView;
 }
 
 /** Tudo para desenhar o mini 3D de um modelo pronto: capa com os textos e o arame escolhido. */

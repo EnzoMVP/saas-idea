@@ -283,19 +283,24 @@ export const getStoreProducts = cache(
       // Primeiro modelo visível de cada produto: foto de reserva e regra "pelo menos um modelo pronto".
       const covers = ids.length
         ? await tx
-            .selectDistinctOn([designs.productId], {
-              productId: designs.productId,
-              thumbKey: coverArts.thumbKey,
-              webKey: coverArts.webKey,
-            })
+            .selectDistinctOn([designs.productId], designCardCols)
             .from(designs)
             .innerJoin(coverArts, eq(coverArts.id, designs.coverArtId))
             .innerJoin(products, eq(products.id, designs.productId))
             .where(and(inArray(designs.productId, ids), visibleDesign(null)))
             .orderBy(designs.productId, ...designOrder)
         : [];
-      return { prods, sizes, covers };
+      const ctx = await mockupContexts(tx, ids);
+      return { prods, sizes, covers, ctx };
     });
+    // Mini 3D do card: o primeiro modelo pronto do produto (o mesmo da página do produto).
+    const productOf = new Map(data.covers.map((c) => [c.id, c.productId]));
+    const mockups = new Map(
+      toDesignCards(data.covers, data.ctx).map((c) => [
+        productOf.get(c.id),
+        c.mockup,
+      ]),
+    );
 
     return data.prods.flatMap((p) => {
       const sizes = data.sizes.filter((s) => s.productId === p.id);
@@ -315,6 +320,9 @@ export const getStoreProducts = cache(
           aspect: piece.width / piece.height,
           minPriceCents: Math.min(...sizes.map((s) => s.priceCents)),
           sizesCount: sizes.length,
+          ...(!p.photoKey && mockups.get(p.id)
+            ? { mockup: mockups.get(p.id) }
+            : {}),
         },
       ];
     });
