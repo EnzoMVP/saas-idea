@@ -55,9 +55,9 @@ export const TOUR_UI: Record<TourStepId, TourStepUi> = {
       items: [
         "A cara da sua loja: foto e banner (dá para deixar para depois)",
         "Seus materiais: tamanhos e tipos de capa",
-        "Suas capas (as artes, sem texto)",
+        "Suas capas (as artes, sem texto): a cliente pode montar do zero com qualquer uma",
         "Seu primeiro produto",
-        "Seu primeiro modelo pronto",
+        "Um modelo pronto (um só basta: não precisa montar um para cada capa)",
       ],
       cta: "Começar",
     },
@@ -120,7 +120,7 @@ export const TOUR_UI: Record<TourStepId, TourStepUi> = {
         when: is("/painel/capas"),
         targets: ["covers-upload"],
         title: "Suba suas capas",
-        body: "Toque em Enviar. Cada capa vira um modelo pronto em todos os seus produtos.",
+        body: "Toque em Enviar. Mande todas as suas capas: no “Faça você mesmo” a cliente escolhe qualquer uma e monta do zero. Você não precisa criar um modelo para cada capa.",
       },
       nav(
         ["nav-capas"],
@@ -167,7 +167,7 @@ export const TOUR_UI: Record<TourStepId, TourStepUi> = {
         targets: ["model-new"],
         reveal: "section-modelos",
         title: "Seu primeiro modelo pronto",
-        body: "Modelo pronto = um produto já montado por você (capa, arame e textos). É o que a cliente vê na loja. Toque em Criar novo modelo.",
+        body: "Modelo pronto = um produto já montado por você (capa, arame e textos), um atalho para a cliente. Um só basta: com as outras capas ela monta do zero no “Faça você mesmo”. Toque em Criar novo modelo.",
       },
       {
         when: is("/painel/produtos"),
@@ -222,7 +222,7 @@ export const TOUR_UI: Record<TourStepId, TourStepUi> = {
       body: "Você montou o mínimo para a loja funcionar. Agora termine de cadastrar o resto do que você tem, para a cliente ter todas as opções:",
       items: [
         "Os outros arames e cores, miolos, envelopes, marca-páginas e elásticos (em Materiais)",
-        "O resto das suas capas e mais modelos prontos",
+        "O resto das suas capas: a cliente já pode usar qualquer uma no “Faça você mesmo” (modelos prontos são opcionais, para destacar as que você quiser)",
         "Suas fontes, se as da plataforma não bastarem",
         "Imprimir a folha de teste e divulgar o link da loja",
       ],

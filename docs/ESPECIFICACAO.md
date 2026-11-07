@@ -432,7 +432,9 @@ a cliente personaliza (só os textos) → a vendedora recebe o arquivo pronto. C
 4. **Primeiro produto** montado com os materiais (sem materiais, manda voltar à etapa 2).
 5. **Modelos prontos**: exemplo visual "Seu nome aqui" → "Ana Clara"; aviso de que o que a cliente muda segue as
    especificações do produto (§4.2, §6.6) e que existe o "Faça você mesmo"; botão para o produto, onde fica
-   "Criar novo modelo". Feita quando existe um modelo pronto ativo.
+   "Criar novo modelo". Feita quando existe um modelo pronto ativo. **Deixar claro desde o primeiro contato** (tutorial,
+   passo a passo, card de modelos): não é preciso um modelo por capa; basta subir todas as capas, porque no "Faça você
+   mesmo" a cliente monta do zero com qualquer uma. Modelos prontos são atalhos/destaques.
 6. **Fontes** (§6.7): a plataforma já traz as mais usadas; adicionar as próprias é opcional.
 7. Folha de teste de impressão (§3.6).
 8. Loja no ar: copiar link, compartilhar; resumo de como chega um pedido (crédito, WhatsApp).

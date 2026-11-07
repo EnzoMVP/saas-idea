@@ -23,7 +23,9 @@ export function ModelsCard({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="min-w-0 text-sm text-muted-foreground">
           A cliente escolhe um e personaliza dentro do que as especificações do
-          produto deixam.{models.length > 0 && ` ${visible} na loja.`}
+          produto deixam. Não precisa de um modelo por capa: no “Faça você
+          mesmo” ela monta do zero com qualquer capa sua.
+          {models.length > 0 && ` ${visible} na loja.`}
         </p>
         <Link
           href={`${base}/novo`}
