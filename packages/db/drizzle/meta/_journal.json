@@ -92,6 +92,13 @@
       "when": 1794006602843,
       "tag": "0012_renovacao_automatica",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1794042659495,
+      "tag": "0013_compra_antes_da_loja",
+      "breakpoints": true
     }
   ]
 }

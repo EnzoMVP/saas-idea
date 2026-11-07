@@ -6,13 +6,21 @@ import {
   index,
   integer,
   jsonb,
+  pgPolicy,
   pgTable,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { createdAt, id, storeId, tenantPolicy, updatedAt } from "./_shared";
+import {
+  createdAt,
+  id,
+  RUNTIME_ROLE,
+  storeId,
+  tenantPolicy,
+  updatedAt,
+} from "./_shared";
 
 export interface OnboardingState {
   storeDone: boolean;
@@ -156,12 +164,21 @@ export const creditLedger = pgTable(
   ],
 ).enableRLS();
 
-/** Compras de créditos via Mercado Pago. */
+/**
+ * Compras de créditos via Mercado Pago. A primeira compra acontece antes de existir a loja (§5.4.1):
+ * `store_id` nulo + `user_id` da compradora. Ao criar a loja, os pagamentos sem loja da usuária
+ * recebem o `store_id` e os aprovados são creditados (um lançamento `purchase` por pagamento).
+ */
 export const payments = pgTable(
   "payments",
   {
     id: id(),
-    storeId: storeId(() => stores.id),
+    /** null = compra antes da loja (ainda não usada para criar a loja). */
+    storeId: uuid("store_id").references(() => stores.id, {
+      onDelete: "cascade",
+    }),
+    /** Usuária (Better Auth) que comprou. Obrigatório quando não há loja. */
+    userId: text("user_id"),
     packKey: text("pack_key").notNull(),
     credits: integer("credits").notNull(),
     amountCents: integer("amount_cents").notNull(),
@@ -186,7 +203,25 @@ export const payments = pgTable(
   (t) => [
     uniqueIndex("payments_provider_payment_key").on(t.providerPaymentId),
     index("payments_store_idx").on(t.storeId, t.createdAt),
+    index("payments_unclaimed_user_idx")
+      .on(t.userId, t.createdAt)
+      .where(sql`${t.storeId} IS NULL`),
+    check(
+      "payments_owner_check",
+      sql`${t.storeId} IS NOT NULL OR ${t.userId} IS NOT NULL`,
+    ),
     tenantPolicy(),
+    // Compra sem loja: só a própria usuária vê (contexto `app.user_id`, ver `withUser`).
+    pgPolicy("user_unclaimed", {
+      for: "all",
+      to: RUNTIME_ROLE,
+      using: sql.raw(
+        "store_id IS NULL AND user_id = nullif(current_setting('app.user_id', true), '')",
+      ),
+      withCheck: sql.raw(
+        "store_id IS NULL AND user_id = nullif(current_setting('app.user_id', true), '')",
+      ),
+    }),
   ],
 ).enableRLS();
 

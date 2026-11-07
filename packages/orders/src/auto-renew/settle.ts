@@ -22,7 +22,13 @@ export async function applyCheckoutOptIn(
   tx: Tx,
   payment: PaymentRow,
 ): Promise<void> {
-  if (payment.source !== "checkout" || !payment.autoRenewOptIn) return;
+  // Compra antes da loja: aplicada quando a loja é criada (`createStoreFromPurchase`).
+  if (
+    payment.source !== "checkout" ||
+    !payment.autoRenewOptIn ||
+    !payment.storeId
+  )
+    return;
   await tx
     .insert(autoRenewSettings)
     .values({
@@ -43,7 +49,8 @@ export async function settleAutoRenewPayment(
   payment: PaymentRow,
   now: Date,
 ): Promise<QueuedJob[]> {
-  if (payment.source !== "auto_renewal") return [];
+  if (payment.source !== "auto_renewal" || !payment.storeId) return [];
+  const storeId = payment.storeId;
   const outcome = autoRenewCycleOutcome(payment.status);
   if (!outcome) return [];
   const [cycle] = await tx
@@ -65,10 +72,10 @@ export async function settleAutoRenewPayment(
     await tx
       .update(autoRenewSettings)
       .set({ enabled: false, disabledReason: "charge_failed", updatedAt: now })
-      .where(eq(autoRenewSettings.storeId, payment.storeId));
+      .where(eq(autoRenewSettings.storeId, storeId));
   return [
     job("notify.seller", {
-      storeId: payment.storeId,
+      storeId,
       kind:
         outcome === "succeeded" ? "auto_renew_succeeded" : "auto_renew_failed",
       autoRenewCycleId: cycle.id,

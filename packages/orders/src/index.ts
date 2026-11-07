@@ -14,4 +14,5 @@ export * from "./ledger";
 export * from "./operations";
 export * from "./payments";
 export * from "./place-order";
+export * from "./store-creation";
 export * from "./transitions";
