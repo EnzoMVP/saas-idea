@@ -117,8 +117,74 @@ function art(theme: "bear" | "flower" | "office", i: number): string {
   return frame(a, b, body);
 }
 
+// --- Loja da Capricha (SHOWCASE): capas, banner e foto com a marca (logo e ícone de public/brand) ---
+const brandFile = (name: string) =>
+  readFile(new URL(`../../../public/brand/${name}`, import.meta.url));
+const pngHref = (b: Buffer) => `data:image/png;base64,${b.toString("base64")}`;
+const LOGO_RATIO = 151 / 442; // capricha-logo.png
+const ICON_RATIO = 187 / 132; // capricha-icone.png
+const BRAND = {
+  raspberry: "#c04a62",
+  cream: "#fbf3ec",
+  blush: "#f6dfe4",
+  sage: "#d7e3d3",
+  butter: "#f6e7c1",
+  lilac: "#e6dcf0",
+} as const;
+const BRAND_BGS = [
+  BRAND.blush,
+  BRAND.cream,
+  BRAND.sage,
+  BRAND.butter,
+  BRAND.lilac,
+] as const;
+
+function sparkle(x: number, y: number, r: number, c: string): string {
+  const k = r * 0.28;
+  return `<path d="M${x} ${y - r} Q${x + k} ${y - k} ${x + r} ${y} Q${x + k} ${y + k} ${x} ${y + r} Q${x - k} ${y + k} ${x - r} ${y} Q${x - k} ${y - k} ${x} ${y - r}Z" fill="${c}"/>`;
+}
+
+function logoImage(logo: string, cx: number, cy: number, w: number): string {
+  const h = w * LOGO_RATIO;
+  return `<image xlink:href="${logo}" x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}"/>`;
+}
+
+/** Capa da Capricha: 0 = logo grande e brilhos, 1 = listras, 2 = bolinhas. Faixa clara embaixo para o nome. */
+function brandArt(theme: number, i: number, logo: string): string {
+  const bg = BRAND_BGS[i % BRAND_BGS.length] ?? BRAND.blush;
+  let body = "";
+  if (theme === 0) {
+    for (let k = 0; k < 7; k++)
+      body += sparkle(
+        40 + rnd() * 520,
+        // fora da faixa do logo (y 220–380) e da faixa do nome (560+)
+        k % 2 ? 40 + rnd() * 140 : 410 + rnd() * 120,
+        10 + rnd() * 18,
+        k % 2 ? BRAND.raspberry : "#ffffff",
+      );
+    body += logoImage(logo, W / 2, 300, 420);
+  } else if (theme === 1) {
+    const step = 36 + (i % 3) * 14;
+    const tone = i % 2 ? BRAND.raspberry : "#ffffff";
+    for (let x = -H; x < W + H; x += step * 2)
+      body += `<rect x="${x}" y="-200" width="${step}" height="${H + 400}" fill="${tone}" opacity="${i % 2 ? 0.16 : 0.7}" transform="rotate(${i % 2 ? 0 : 20} ${W / 2} ${H / 2})"/>`;
+    body += `<rect x="120" y="190" width="360" height="150" rx="75" fill="${BRAND.cream}"/>`;
+    body += logoImage(logo, W / 2, 265, 280);
+  } else {
+    const gap = 60 + (i % 3) * 16;
+    for (let y = gap / 2; y < H; y += gap)
+      for (let x = (y / gap) % 2 ? gap / 2 : gap; x < W; x += gap)
+        body += `<circle cx="${x}" cy="${y}" r="${8 + (i % 3) * 4}" fill="${i % 2 ? "#ffffff" : BRAND.raspberry}" opacity="${i % 2 ? 0.9 : 0.22}"/>`;
+    body += `<circle cx="${W / 2}" cy="290" r="150" fill="${BRAND.cream}"/>`;
+    body += logoImage(logo, W / 2, 290, 250);
+  }
+  body += `<rect x="40" y="560" width="520" height="150" rx="24" fill="#ffffff" opacity=".7"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${bg}"/>${body}</svg>`;
+}
+
 const db = getSystemDb();
 await ensureBucket();
+const logoHref = SHOWCASE ? pngHref(await brandFile("capricha-logo.png")) : "";
 const [store] = await db
   .select()
   .from(schema.stores)
@@ -138,14 +204,16 @@ const prods = await db
   .where(eq(schema.products.storeId, storeId))
   .orderBy(schema.products.position);
 const kinds = ["bear", "flower", "office"] as const;
-const names = ["ursinhos", "flores", "escritorio"] as const;
+const names = SHOWCASE
+  ? (["capricha", "listras", "bolinhas"] as const)
+  : (["ursinhos", "flores", "escritorio"] as const);
 
 let created = 0;
 for (const [ti, theme] of themes.entries()) {
   const kind = kinds[ti % kinds.length] ?? "flower";
   for (let i = 0; i < PER_THEME; i++) {
     const artId = crypto.randomUUID();
-    const svg = art(kind, i + ti);
+    const svg = SHOWCASE ? brandArt(ti % 3, i, logoHref) : art(kind, i + ti);
     const originalKey = keys.artOriginal(storeId, artId, "png");
     const webKey = keys.artWeb(storeId, artId);
     const thumbKey = keys.artThumb(storeId, artId);
@@ -209,19 +277,29 @@ await putObject(
   "image/webp",
 );
 if (SHOWCASE) {
-  // Foto da loja de demonstração: o ícone da Capricha.
-  const icon = await readFile(
-    new URL("../../../public/brand/capricha-icone.png", import.meta.url),
-  ).catch(() => null);
-  if (icon)
-    await putObject(
-      avatarKey,
-      await sharp(icon, { density: 72 })
-        .resize({ width: 400 })
-        .toFormat("webp")
-        .toBuffer(),
-      "image/webp",
-    );
+  // Foto: o ícone (caderno, retrato) centralizado num quadrado creme, para caber no círculo.
+  const icon = pngHref(await brandFile("capricha-icone.png"));
+  const ih = 290;
+  const iw = ih / ICON_RATIO;
+  await putObject(
+    avatarKey,
+    await raster(
+      `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 400" width="400" height="400"><rect width="400" height="400" fill="${BRAND.cream}"/><image xlink:href="${icon}" x="${200 - iw / 2}" y="${200 - ih / 2}" width="${iw}" height="${ih}"/></svg>`,
+      400,
+      "webp",
+    ),
+    "image/webp",
+  );
+  // Banner: só o nome, centralizado (a loja corta em cima e embaixo).
+  await putObject(
+    bannerKey,
+    await raster(
+      `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1500 500" width="1500" height="500"><defs><linearGradient id="b" x1="0" x2="1"><stop offset="0" stop-color="${BRAND.cream}"/><stop offset="1" stop-color="${BRAND.blush}"/></linearGradient></defs><rect width="1500" height="500" fill="url(#b)"/>${logoImage(logoHref, 750, 250, 560)}</svg>`,
+      1500,
+      "webp",
+    ),
+    "image/webp",
+  );
 }
 await db
   .update(schema.stores)

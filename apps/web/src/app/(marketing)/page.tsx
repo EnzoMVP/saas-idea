@@ -15,10 +15,6 @@ const TITLE = `${BRAND_NAME}: chega de refazer capa, você só imprime`;
 const DESCRIPTION =
   "Para quem vende papelaria personalizada: chega de montar cada pedido no WhatsApp e refazer capa. Você manda o link da sua loja e o pedido chega com a arte pronta e o PDF no tamanho certo. Sem mensalidade.";
 
-// Estática, refeita a cada 10 min: a vitrine da loja demo (§4.8) acompanha os produtos dela e aparece
-// mesmo quando o build roda sem banco.
-export const revalidate = 600;
-
 export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
@@ -38,7 +34,7 @@ export default function LandingPage() {
       </Suspense>
       {/* Logo depois do hero: a dor que o produto resolve (conversa longa, capa refeita). */}
       <Pain />
-      {/* Loja de demonstração da Capricha (§4.8): produtos de verdade; sem ela, o estúdio ilustrativo. */}
+      {/* Loja de demonstração da Capricha (§4.8); sem ela, o estúdio ilustrativo. */}
       <Suspense>
         <DemoStoreShowcase />
       </Suspense>

@@ -285,15 +285,14 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 ### 4.8 Loja de demonstração (Capricha)
 
 Uma loja de verdade da própria plataforma, `/capricha` (`NEXT_PUBLIC_DEMO_STORE_SLUG`; criada/recriada com
-`pnpm demo:capricha`: produtos, capas da Capricha, modelos prontos, foto e banner). Serve para a **vendedora** ver
-a loja como a cliente dela vê, antes de comprar.
+`pnpm demo:capricha`: Agenda 2027, Caderno e Planner semanal; capas da marca nos temas Capricha, Listras e
+Bolinhas; modelos prontos; banner só com o nome "Capricha"; foto com o ícone da Capricha centralizado). Serve
+para a **vendedora** ver a loja como a cliente dela vê, antes de comprar.
 
-- **Na landing**, a seção "Entre na loja como a sua cliente entraria" (no lugar do estúdio ilustrativo) mostra os
-  primeiros produtos dela com a prévia 3D e leva à loja ("Abrir a loja de demonstração") ou direto a criar a
-  loja ("Quero minha loja assim"). Sem a loja configurada (ou fora do ar), volta o estúdio ilustrativo. A landing é
-  estática, refeita a cada 10 min.
-- **Na loja**: faixa fixa "Loja de demonstração" com "Quero minha loja assim"; sem "Falar com a loja" (o WhatsApp
-  dela não é de ninguém). Tudo funciona como numa loja comum: modelos, faça você mesmo, editor, 3D, carrinho.
+- **Na landing**, a seção "Entre na loja como a sua cliente entraria" (no lugar do estúdio ilustrativo): título,
+  um texto curto e o botão **"Abrir a loja de demonstração"**. Sem a variável, volta o estúdio ilustrativo.
+- **Na loja**: é uma loja normal, só que da Capricha (sem faixa de aviso); só não tem "Falar com a loja" (o WhatsApp
+  dela não é de ninguém). Modelos, faça você mesmo, editor, 3D e carrinho funcionam como em qualquer loja.
 - **Sem pedido real**: no carrinho, no lugar de nome, WhatsApp e "Enviar pedido", aparece "Aqui a sua cliente
   enviaria o pedido" e o botão **"Quero minha loja assim"**. O servidor também recusa qualquer envio para essa loja
   (nada é gravado, nenhum crédito sai).

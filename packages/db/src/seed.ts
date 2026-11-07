@@ -21,6 +21,8 @@ export const DEMO_STORE_SLUG =
 export const DEMO_OWNER_USER_ID =
   process.env.SEED_OWNER_ID?.trim() || "demo-user";
 const DEMO_STORE_NAME = process.env.SEED_STORE_NAME?.trim() || "Ana Papelaria";
+/** Loja da Capricha (landing, §4.8): ganha também um planner e temas da marca. */
+const SHOWCASE = DEMO_STORE_SLUG !== "ana-papelaria";
 
 const db = getSystemDb();
 
@@ -86,6 +88,49 @@ const [agenda, caderno] = await db
   .returning();
 if (!agenda || !caderno) throw new Error("falha ao criar produtos demo");
 
+const planner = SHOWCASE
+  ? (
+      await db
+        .insert(products)
+        .values({
+          storeId,
+          name: "Planner semanal",
+          kind: "planner",
+          position: 2,
+          defaultTextLayout: [
+            {
+              id: "nome",
+              text: "Seu nome",
+              fontId: "platform:great-vibes",
+              colorHex: "#3b2f2f",
+              fontSize: 16,
+              x: 30,
+              y: 150,
+              width: 115,
+              align: "center",
+            },
+          ],
+        })
+        .returning()
+    )[0]
+  : undefined;
+if (planner)
+  await db.insert(productSizes).values({
+    storeId,
+    productId: planner.id,
+    label: "A5",
+    presetKey: "a5",
+    printSpec: {
+      ...DEFAULT_SPEC,
+      trimWidth: 155,
+      trimHeight: 215,
+      coverType: "hard_wrap",
+    },
+    priceCents: 5500,
+    isDefault: true,
+    position: 0,
+  });
+
 await db.insert(productSizes).values([
   {
     storeId,
@@ -134,7 +179,9 @@ await db.insert(productSizes).values([
   },
 ]);
 
-for (const product of [agenda, caderno]) {
+for (const product of planner
+  ? [agenda, caderno, planner]
+  : [agenda, caderno]) {
   const [wire, back, interior, calendar] = await db
     .insert(optionGroups)
     .values([
@@ -329,11 +376,19 @@ for (const product of [agenda, caderno]) {
   }
 }
 
-await db.insert(themes).values([
-  { storeId, name: "Ursinhos", position: 0 },
-  { storeId, name: "Flores", position: 1 },
-  { storeId, name: "Escritório", position: 2 },
-]);
+await db.insert(themes).values(
+  SHOWCASE
+    ? [
+        { storeId, name: "Capricha", position: 0 },
+        { storeId, name: "Listras", position: 1 },
+        { storeId, name: "Bolinhas", position: 2 },
+      ]
+    : [
+        { storeId, name: "Ursinhos", position: 0 },
+        { storeId, name: "Flores", position: 1 },
+        { storeId, name: "Escritório", position: 2 },
+      ],
+);
 
 // "Meus materiais" com o que os produtos demo usam: sem isso o primeiro uso fica parado em "Seus materiais"
 // e "Novo produto" pede para cadastrar materiais, mesmo com produtos no ar.
