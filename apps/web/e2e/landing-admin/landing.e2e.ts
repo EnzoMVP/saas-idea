@@ -10,10 +10,10 @@ test.describe("landing", () => {
         name: /Sua cliente monta o produto/,
       }),
     ).toBeVisible();
-    const cta = page
-      .getByRole("link", { name: /Criar minha loja grátis/ })
-      .first();
-    await expect(cta).toHaveAttribute("href", "/cadastro");
+    const cta = page.getByRole("link", { name: /Criar minha loja/ }).first();
+    // A loja só existe depois do primeiro pacote pago (§5.4.1): "Criar loja" leva aos pacotes.
+    await expect(cta).toHaveAttribute("href", "/#precos");
+    expect(await page.getByText(/grátis|sem cartão/i).count()).toBe(0);
 
     // Sem rolagem horizontal (360px+).
     const overflow = await page.evaluate(

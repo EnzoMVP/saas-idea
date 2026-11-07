@@ -2,7 +2,7 @@ import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import { HeroScene } from "./hero-scene";
 import { ctaClass, Scribble } from "./primitives";
-import { DEMO_STORE_HREF, SIGNUP_HREF } from "./site";
+import { CREATE_STORE_HREF, DEMO_STORE_HREF } from "./site";
 
 export function Hero() {
   return (
@@ -31,8 +31,8 @@ export function Hero() {
             e vem de mensagens.
           </p>
           <div className="order-1 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:justify-self-start lg:order-none">
-            <Link href={SIGNUP_HREF} className={ctaClass("lg")}>
-              Criar minha loja grátis
+            <Link href={CREATE_STORE_HREF} className={ctaClass("lg")}>
+              Criar minha loja
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             {DEMO_STORE_HREF ? (
@@ -167,12 +167,13 @@ export function FinalCta() {
           Crie a loja agora, cadastre seus materiais e mande o link para as suas
           clientes ainda hoje.
         </p>
-        <Link href={SIGNUP_HREF} className={ctaClass("lg")}>
-          Criar minha loja grátis
+        <Link href={CREATE_STORE_HREF} className={ctaClass("lg")}>
+          Criar minha loja
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
         <p className="text-xs text-muted-foreground">
-          Sem cartão no cadastro. Você só compra créditos quando quiser.
+          Escolha o pacote de créditos e monte sua loja logo depois do
+          pagamento.
         </p>
       </div>
     </section>
