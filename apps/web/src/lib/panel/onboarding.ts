@@ -1,5 +1,6 @@
 // Primeiro uso guiado (spec §6.2): tutorial de ponta a ponta, etapas que podem ser puladas; progresso em
-// `stores.onboarding`. A ordem segue a da plataforma: materiais → produto → capas → modelos prontos.
+// `stores.onboarding`. Mesma ordem e mesmos fatos do tutorial guiado (§6.2.1): materiais → capas → produto →
+// modelos prontos.
 import type { OnboardingState } from "@capaki/db/schema";
 
 export type OnboardingKey = Exclude<keyof OnboardingState, "optionsDone">;
@@ -16,32 +17,32 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     number: 1,
     key: "storeDone",
     title: "Sua loja",
-    description: "Nome, link, foto, banner e WhatsApp.",
+    description: "Nome, link, WhatsApp, foto e banner.",
   },
   {
     number: 2,
     key: "materialsDone",
     title: "Seus materiais",
-    description:
-      "Tamanhos, tipos de capa, arames, cores e miolos que você tem.",
+    description: "Tamanhos, tipos de capa, arames e cores que você tem.",
   },
   {
     number: 3,
+    key: "coversDone",
+    title: "Capas e categorias",
+    description: "Suba as artes de capa (sem texto) e organize em categorias.",
+  },
+  {
+    number: 4,
     key: "productDone",
     title: "Seu primeiro produto",
     description: "Monte o produto marcando os materiais que ele leva.",
   },
   {
-    number: 4,
-    key: "coversDone",
-    title: "Capas e temas",
-    description: "Suba as artes de capa e organize em temas.",
-  },
-  {
     number: 5,
     key: "layoutDone",
     title: "Modelos prontos",
-    description: "Coloque os textos que a cliente vai trocar.",
+    description:
+      "Monte o primeiro modelo pronto: capa, arame e os textos que a cliente troca.",
   },
   {
     number: 6,
@@ -63,6 +64,11 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
   },
 ];
 
+/** Número da etapa (a ordem pode mudar; o wizard navega pela chave). */
+export function onboardingStepNumber(key: OnboardingKey): number {
+  return ONBOARDING_STEPS.find((s) => s.key === key)?.number ?? LAST_STEP;
+}
+
 export const LAST_STEP = ONBOARDING_STEPS.length;
 
 export const EMPTY_ONBOARDING: OnboardingState = {
@@ -83,8 +89,8 @@ export interface OnboardingFacts {
   hasMaterials: boolean;
   hasProduct: boolean;
   hasCovers: boolean;
-  /** Algum produto já tem textos no layout dos modelos prontos. */
-  hasLayout: boolean;
+  /** Algum modelo pronto ativo montado pela vendedora (§6.6). */
+  hasDesign: boolean;
 }
 
 export const NO_FACTS: OnboardingFacts = {
@@ -92,7 +98,7 @@ export const NO_FACTS: OnboardingFacts = {
   hasMaterials: false,
   hasProduct: false,
   hasCovers: false,
-  hasLayout: false,
+  hasDesign: false,
 };
 
 export function mergeOnboarding(
@@ -106,7 +112,7 @@ export function mergeOnboarding(
     materialsDone: base.materialsDone || facts.hasMaterials,
     productDone: base.productDone || facts.hasProduct,
     coversDone: base.coversDone || facts.hasCovers,
-    layoutDone: base.layoutDone || facts.hasLayout,
+    layoutDone: base.layoutDone || facts.hasDesign,
   };
 }
 

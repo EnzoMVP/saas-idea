@@ -33,6 +33,7 @@ import {
   LAST_STEP,
   ONBOARDING_STEPS,
   onboardingDoneCount,
+  onboardingStepNumber,
   resolveStep,
 } from "@/lib/panel/onboarding";
 import { COVER_TYPE_OPTIONS } from "@/lib/panel/size-spec";
@@ -220,6 +221,9 @@ export default async function OnboardingPage({
   const state = await getOnboardingState(store);
   const step = resolveStep(passo, state);
   const next = (n: number) => `/painel/comecar?passo=${n}`;
+  /** Link para a etapa pela chave (a ordem segue a do tutorial guiado). */
+  const go = (key: Parameters<typeof onboardingStepNumber>[0]) =>
+    next(onboardingStepNumber(key));
   const info = ONBOARDING_STEPS[step - 1] ?? ONBOARDING_STEPS[0];
   if (!info) return null;
   const done = onboardingDoneCount(state);
@@ -241,7 +245,7 @@ export default async function OnboardingPage({
       return { product, size };
     }),
     loadMaterials(store.id),
-    step === 6 ? listFontsForPanel(store.id) : null,
+    info.key === "fontsDone" ? listFontsForPanel(store.id) : null,
   ]);
   const hasBaseMaterials =
     materials.some((m) => m.kind === "size") &&
@@ -251,8 +255,8 @@ export default async function OnboardingPage({
   let skipHref: string | undefined =
     step < LAST_STEP ? next(step + 1) : undefined;
 
-  switch (step) {
-    case 1:
+  switch (info.key) {
+    case "storeDone":
       body = (
         <div className="grid gap-6">
           <div className="flex items-center gap-3 rounded-2xl bg-emerald-50 p-3 text-sm text-emerald-900">
@@ -269,13 +273,13 @@ export default async function OnboardingPage({
           <StoreImagesForm
             avatarUrl={await imageUrl(store.avatarKey)}
             bannerUrl={await imageUrl(store.bannerKey)}
-            continueHref={next(2)}
+            continueHref={go("materialsDone")}
           />
         </div>
       );
       skipHref = undefined;
       break;
-    case 2: {
+    case "materialsDone": {
       const counts = MATERIAL_SECTIONS.map((sec) => ({
         ...sec,
         n: materials.filter((m) => m.kind === sec.kind).length,
@@ -315,7 +319,7 @@ export default async function OnboardingPage({
           {hasBaseMaterials ? (
             <MarkDoneButton
               step="materialsDone"
-              next={next(3)}
+              next={go("coversDone")}
               label="Continuar"
             />
           ) : (
@@ -329,7 +333,7 @@ export default async function OnboardingPage({
       if (hasBaseMaterials) skipHref = undefined;
       break;
     }
-    case 3: {
+    case "productDone": {
       const explain = (
         <Explain
           items={[
@@ -343,7 +347,7 @@ export default async function OnboardingPage({
         body = (
           <AlreadyDone
             text={`Você já criou “${firstProduct.product.name}”.`}
-            next={next(4)}
+            next={go("layoutDone")}
             extra={
               <Link
                 href="/painel/produtos/novo"
@@ -361,7 +365,7 @@ export default async function OnboardingPage({
             {explain}
             <AlreadyDone
               text="Para montar um produto, cadastre antes pelo menos um tamanho e um tipo de capa em “Meus materiais”."
-              next={next(2)}
+              next={go("materialsDone")}
               cta="Voltar para os materiais"
               muted
             />
@@ -371,20 +375,23 @@ export default async function OnboardingPage({
         body = (
           <div className="grid gap-6">
             {explain}
-            <MaterialsProductForm materials={materials} nextHref={next(4)} />
+            <MaterialsProductForm
+              materials={materials}
+              nextHref={go("layoutDone")}
+            />
           </div>
         );
       }
       break;
     }
-    case 4:
+    case "coversDone":
       body = (
         <div className="grid gap-4">
           <Explain
             items={[
-              "Suba as artes de capa sem texto: os textos você coloca na próxima etapa.",
+              "Suba as artes de capa sem texto: os textos entram depois, no modelo pronto.",
               "Dá para enviar várias de uma vez, até um arquivo .zip.",
-              "Organize em temas (ex.: “Ursinhos”, “Flores”): é assim que a cliente navega na loja.",
+              "Organize em categorias (ex.: “Ursinhos”, “Flores”): é assim que a cliente navega na loja.",
               "Cada capa aparece em todos os seus produtos; se quiser, você escolhe em quais.",
             ]}
           />
@@ -394,14 +401,14 @@ export default async function OnboardingPage({
           </Link>
           <MarkDoneButton
             step="coversDone"
-            next={next(5)}
+            next={go("productDone")}
             label="Já subi minhas capas"
             variant="outline"
           />
         </div>
       );
       break;
-    case 5:
+    case "layoutDone":
       body = (
         <div className="grid gap-4">
           <TextSwapExample />
@@ -423,23 +430,31 @@ export default async function OnboardingPage({
           {firstProduct ? (
             <>
               <Link
-                href={`/painel/produtos/${firstProduct.product.id}/layout`}
+                href={`/painel/produtos/${firstProduct.product.id}`}
                 className={linkButton(state.layoutDone ? "outline" : "default")}
               >
                 <PencilLineIcon />
-                Colocar os textos de “{firstProduct.product.name}”
+                {state.layoutDone
+                  ? `Ver os modelos de “${firstProduct.product.name}”`
+                  : `Criar o primeiro modelo de “${firstProduct.product.name}”`}
               </Link>
-              <MarkDoneButton
-                step="layoutDone"
-                next={next(6)}
-                label={state.layoutDone ? "Continuar" : "Já coloquei os textos"}
-                variant={state.layoutDone ? "default" : "outline"}
-              />
+              {state.layoutDone ? (
+                <MarkDoneButton
+                  step="layoutDone"
+                  next={go("fontsDone")}
+                  label="Continuar"
+                />
+              ) : (
+                <p className="text-center text-xs text-muted-foreground">
+                  No produto, toque em “Criar novo modelo”. Assim que o primeiro
+                  modelo for criado, esta etapa fica feita.
+                </p>
+              )}
             </>
           ) : (
             <AlreadyDone
-              text="Os textos ficam no produto. Crie o primeiro produto antes."
-              next={next(3)}
+              text="O modelo pronto é montado num produto. Crie o primeiro produto antes."
+              next={go("productDone")}
               cta="Criar produto"
               muted
             />
@@ -447,7 +462,7 @@ export default async function OnboardingPage({
         </div>
       );
       break;
-    case 6: {
+    case "fontsDone": {
       const platformCount = fonts?.platform.filter((f) => !f.hidden).length;
       body = (
         <div className="grid gap-4">
@@ -469,7 +484,7 @@ export default async function OnboardingPage({
           />
           <MarkDoneButton
             step="fontsDone"
-            next={next(7)}
+            next={go("testSheetDone")}
             label="As fontes da plataforma me atendem"
           />
           <Link href="/painel/loja/fontes" className={linkButton("outline")}>
@@ -481,7 +496,7 @@ export default async function OnboardingPage({
       skipHref = undefined;
       break;
     }
-    case 7:
+    case "testSheetDone":
       body = firstProduct?.size ? (
         <div className="grid gap-4">
           <ol className="grid gap-2 text-sm">
@@ -514,7 +529,7 @@ export default async function OnboardingPage({
           </p>
           <MarkDoneButton
             step="testSheetDone"
-            next={next(8)}
+            next={go("publishedDone")}
             label="Imprimi e as medidas bateram"
             variant="outline"
           />
@@ -522,7 +537,7 @@ export default async function OnboardingPage({
       ) : (
         <AlreadyDone
           text="A folha de teste usa as medidas de um produto. Crie o primeiro produto antes."
-          next={next(3)}
+          next={go("productDone")}
           cta="Criar produto"
           muted
         />

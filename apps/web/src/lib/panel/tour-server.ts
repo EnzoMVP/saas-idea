@@ -18,7 +18,10 @@ import {
 
 type Tx = Parameters<Parameters<typeof withStore>[1]>[0];
 
-async function loadFacts(tx: Tx, storeId: string): Promise<TourFacts> {
+export async function loadTourFacts(
+  tx: Tx,
+  storeId: string,
+): Promise<TourFacts> {
   const kinds = await tx
     .selectDistinct({ kind: schema.materials.kind })
     .from(schema.materials)
@@ -74,7 +77,7 @@ export async function getTourStatus(
   return withStore(storeId, async (tx) => {
     const state = await loadState(tx, storeId);
     if (!isTourActive(state)) return null;
-    return tourStatus(state, await loadFacts(tx, storeId));
+    return tourStatus(state, await loadTourFacts(tx, storeId));
   });
 }
 
@@ -103,7 +106,7 @@ export async function changeTour(
     );
     const state = await loadState(tx, storeId);
     if (!state || !isTourActive(state)) return { ok: true, status: null };
-    const facts = await loadFacts(tx, storeId);
+    const facts = await loadTourFacts(tx, storeId);
     const change: TourChange =
       action === "exit"
         ? exitTour(state, new Date())

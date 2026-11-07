@@ -139,12 +139,12 @@ describe("money", () => {
 });
 
 describe("onboarding", () => {
-  it("segue a ordem da plataforma: loja, materiais, produto, capas, modelos prontos, fontes...", () => {
+  it("segue a ordem do tutorial guiado: loja, materiais, capas, produto, modelos prontos, fontes...", () => {
     expect(ONBOARDING_STEPS.map((s) => s.key)).toEqual([
       "storeDone",
       "materialsDone",
-      "productDone",
       "coversDone",
+      "productDone",
       "layoutDone",
       "fontsDone",
       "testSheetDone",
@@ -165,7 +165,8 @@ describe("onboarding", () => {
     expect(state.testSheetDone).toBe(true);
     expect(onboardingDoneCount(state)).toBe(4);
     expect(isOnboardingComplete(state)).toBe(false);
-    expect(firstPendingStep(state)).toBe(4);
+    // Falta "Capas e categorias", que vem antes do produto (como no tutorial).
+    expect(firstPendingStep(state)).toBe(3);
   });
   it("progresso salvo no formato antigo (sem as etapas novas) continua valendo", () => {
     const old = {
@@ -181,8 +182,8 @@ describe("onboarding", () => {
     expect(state.coversDone).toBe(true);
     expect(firstPendingStep(state)).toBe(2);
   });
-  it("modelos prontos com textos contam como etapa feita", () => {
-    const state = mergeOnboarding(null, { ...NO_FACTS, hasLayout: true });
+  it("um modelo pronto criado conta como etapa feita", () => {
+    const state = mergeOnboarding(null, { ...NO_FACTS, hasDesign: true });
     expect(state.layoutDone).toBe(true);
   });
   it("sem loja, sempre começa na etapa 1", () => {

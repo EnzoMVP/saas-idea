@@ -38,8 +38,12 @@ import {
 
 const POLL_MS = 1500;
 const POLL_SLOW_MS = 5000;
-/** Sem achar o alvo por este tempo: oferece "Ir para ..." (ou dica solta, se já está na tela certa). */
-const MISSING_MS = 1500;
+/**
+ * Sem achar o alvo por este tempo (depois que a tela terminou de carregar): oferece "Ir para ..." (ou dica solta,
+ * se já está na tela certa). A tela carregando (`data-page-loading`) não conta: em desenvolvimento a primeira
+ * abertura de cada tela demora vários segundos.
+ */
+const MISSING_MS = 2500;
 const PAD = 6;
 const GUTTER = 16;
 /** Distância entre o recorte e o balão. */
@@ -384,7 +388,7 @@ function Spotlight({
   // Acompanha o alvo a cada quadro (rolagem, teclado do celular, conteúdo que carrega depois).
   useEffect(() => {
     if (phase.passive) return;
-    const since = performance.now();
+    let since = performance.now();
     let frame = 0;
     let last: View = { kind: "searching" };
     let revealed = false;
@@ -402,7 +406,11 @@ function Spotlight({
       }
       let next: View;
       const dialog = openDialog();
-      if (el && dialog && !dialog.contains(el)) {
+      const loading = !el && document.querySelector("[data-page-loading]");
+      if (loading) {
+        since = performance.now();
+        next = { kind: "searching" };
+      } else if (el && dialog && !dialog.contains(el)) {
         next = { kind: "hidden" };
       } else if (!el) {
         next =

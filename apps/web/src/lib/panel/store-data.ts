@@ -4,45 +4,26 @@ import { getSystemDb, schema, withStore } from "@capaki/db";
 import type { OnboardingState } from "@capaki/db/schema";
 import type { OrderStatus } from "@capaki/domain";
 import { signedGetUrl } from "@capaki/storage";
-import { count, eq, inArray, sql } from "drizzle-orm";
+import { count, eq, inArray } from "drizzle-orm";
 import { cache } from "react";
 import type { Store } from "@/lib/auth/session";
 import { mergeOnboarding, NO_FACTS } from "./onboarding";
+import { loadTourFacts } from "./tour-server";
 
 export type { OnboardingState };
 
 /** Etapas do primeiro uso: o que foi marcado + o que já existe na loja. Memorizado por requisição. */
 export const getOnboardingState = cache(
   async (store: Store): Promise<OnboardingState> => {
-    const facts = await withStore(store.id, async (tx) => {
-      const [products] = await tx
-        .select({ n: count() })
-        .from(schema.products)
-        .where(eq(schema.products.storeId, store.id));
-      const [layouts] = await tx
-        .select({ n: count() })
-        .from(schema.products)
-        .where(
-          sql`${schema.products.storeId} = ${store.id} and jsonb_array_length(${schema.products.defaultTextLayout}) > 0`,
-        );
-      const kinds = await tx
-        .selectDistinct({ kind: schema.materials.kind })
-        .from(schema.materials)
-        .where(eq(schema.materials.storeId, store.id));
-      const [arts] = await tx
-        .select({ n: count() })
-        .from(schema.coverArts)
-        .where(eq(schema.coverArts.storeId, store.id));
-      return {
-        hasStore: true,
-        hasMaterials:
-          kinds.some((k) => k.kind === "size") &&
-          kinds.some((k) => k.kind === "cover_type"),
-        hasProduct: (products?.n ?? 0) > 0,
-        hasCovers: (arts?.n ?? 0) > 0,
-        hasLayout: (layouts?.n ?? 0) > 0,
-      };
-    });
+    // Mesmos fatos do tutorial guiado (§6.2.1): a faixa e o passo a passo nunca discordam dele.
+    const t = await withStore(store.id, (tx) => loadTourFacts(tx, store.id));
+    const facts = {
+      hasStore: true,
+      hasMaterials: t.hasSize && t.hasCoverType,
+      hasCovers: t.hasCovers,
+      hasProduct: t.hasProduct,
+      hasDesign: t.hasDesign,
+    };
     return mergeOnboarding(store.onboarding, facts);
   },
 );

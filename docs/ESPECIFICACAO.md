@@ -414,14 +414,15 @@ a cliente personaliza (só os textos) → a vendedora recebe o arquivo pronto. C
 
 1. Loja: nome, link (`slug`), foto de perfil, banner, WhatsApp. Só depois do primeiro pacote pago (§5.4.1). Criada a loja, começa o tutorial guiado
    obrigatório (§6.2.1), que cobre materiais, capas, produto e modelo pronto; esta lista continua como o
-   passo a passo completo (com fontes, folha de teste e divulgação) no Início.
+   passo a passo completo (com fontes, folha de teste e divulgação) no Início. **Mesma ordem e mesmas regras do
+   tutorial**: as etapas 2 a 5 contam como feitas pelos mesmos dados no banco que o tutorial confere.
 2. **Materiais** (§6.4.1). Aviso: produtos só podem ser montados com os materiais cadastrados (mínimo: um tamanho e
    um tipo de capa). Feita quando existem os dois.
-3. **Primeiro produto** montado com os materiais (sem materiais, manda voltar à etapa 2).
-4. Capas e temas.
+3. **Capas e categorias**. Feita quando existe uma capa (frente) recebida: em preparo ou pronta.
+4. **Primeiro produto** montado com os materiais (sem materiais, manda voltar à etapa 2).
 5. **Modelos prontos**: exemplo visual "Seu nome aqui" → "Ana Clara"; aviso de que o que a cliente muda segue as
-   especificações do produto (§4.2, §6.6) e que existe o "Faça você mesmo"; botão para o layout de textos do
-   produto. Feita quando há layout.
+   especificações do produto (§4.2, §6.6) e que existe o "Faça você mesmo"; botão para o produto, onde fica
+   "Criar novo modelo". Feita quando existe um modelo pronto ativo.
 6. **Fontes** (§6.7): a plataforma já traz as mais usadas; adicionar as próprias é opcional.
 7. Folha de teste de impressão (§3.6).
 8. Loja no ar: copiar link, compartilhar; resumo de como chega um pedido (crédito, WhatsApp).
