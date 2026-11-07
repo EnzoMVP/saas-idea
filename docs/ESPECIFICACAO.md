@@ -552,7 +552,9 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
   - Envelope, marca-página e elástico viram grupos `envelope`, `bookmark`, `elastic` (cor no 3D); envelopes
     lisos e estampados escolhidos viram **um** grupo de envelope (estampado leva a arte e o tema);
     os miolos viram um grupo "Miolo" (cada item leva a imagem e a categoria).
-  Contracapa e calendário continuam vindo das sugestões. **Sem materiais não se cria produto**: a tela manda
+  **Só o que vem dos materiais vira opção**: nada de grupos "sugeridos" (miolo, calendário, cores de contracapa) que
+  a vendedora não cadastrou. Sem grupo de contracapa, a contracapa é **igual à capa**. Ela pode criar grupos
+  (ex.: contracapa lisa, informativo) depois, no produto. **Sem materiais não se cria produto**: a tela manda
   cadastrar pelo menos um tamanho e um tipo de capa.
 - O produto guarda uma **cópia**: editar ou apagar um material não muda produtos já criados.
 

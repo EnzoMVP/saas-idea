@@ -26,7 +26,6 @@ import {
   type ProductFromMaterials,
 } from "@/lib/panel/materials";
 import { parseBrlToCents } from "@/lib/panel/money";
-import { suggestedGroups } from "@/lib/panel/option-suggestions";
 import { createProductFromMaterials } from "../actions";
 
 const pairKey = (sizeId: string, coverId: string) => `${sizeId}:${coverId}`;
@@ -221,18 +220,8 @@ export function MaterialsProductForm({
   );
   // Um tipo de arame por produto: a área dele vai para o gabarito (PDF).
   const [wireId, setWireId] = useState<string | null>(wires[0]?.id ?? null);
-  const [withExtras, setWithExtras] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-
-  // Sugestões que não vêm de materiais: contracapa, calendário (e miolo/arame se não houver materiais).
-  const extras = suggestedGroups(details.kind).filter(
-    (g) =>
-      g.kind === "back_cover" ||
-      g.kind === "info" ||
-      (g.kind === "interior" && interiors.length === 0) ||
-      (g.kind === "wire" && wires.length === 0),
-  );
 
   function togglePair(key: string, on: boolean) {
     setPrices((current) => {
@@ -304,7 +293,6 @@ export function MaterialsProductForm({
         interiorIds,
         printedEnvelopeIds: printedIds,
       } satisfies ProductFromMaterials,
-      extraGroups: withExtras ? extras.map(({ id: _id, ...g }) => g) : [],
     });
     if (!result.ok) {
       setError(result.error);
@@ -495,28 +483,6 @@ export function MaterialsProductForm({
           ) : null}
         </div>
       </Section>
-
-      {extras.length > 0 ? (
-        <label
-          htmlFor="materials-product-extras"
-          className="flex cursor-pointer items-start gap-3 rounded-2xl bg-card p-4 shadow-sm ring-1 ring-foreground/5"
-        >
-          <Checkbox
-            id="materials-product-extras"
-            checked={withExtras}
-            onCheckedChange={(v) => setWithExtras(v === true)}
-            className="mt-0.5 size-5"
-          />
-          <span className="text-sm">
-            <span className="block font-semibold">
-              Criar também opções sugeridas
-            </span>
-            <span className="text-muted-foreground">
-              {extras.map((g) => g.name).join(", ")}. Você edita tudo depois.
-            </span>
-          </span>
-        </label>
-      ) : null}
 
       <FormError message={error} />
       <Button
