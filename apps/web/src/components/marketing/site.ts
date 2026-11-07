@@ -10,10 +10,10 @@ export const PUBLIC_ROUTES = [
 
 export const SIGNUP_HREF = "/cadastro";
 /**
- * "Criar loja" de toda a landing: a loja não é grátis. A vendedora começa escolhendo um pacote de
- * créditos (seção de preços, com a calculadora) e o pacote a leva ao cadastro e ao pagamento.
+ * "Criar minha loja" de toda a landing: a primeira coisa é o contato (e-mail e WhatsApp, /comecar), mesmo que ela
+ * ainda não compre (§5.4.1). Depois vêm a conta, o pacote e o pagamento.
  */
-export const CREATE_STORE_HREF = "/#precos";
+export const CREATE_STORE_HREF = "/comecar";
 export const LOGIN_HREF = "/entrar";
 /** "Comprar" da landing: a rota guarda o pacote e leva ao cadastro (ou aos créditos, se logada). */
 export function choosePackHref(key: string): string {

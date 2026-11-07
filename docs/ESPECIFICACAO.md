@@ -336,15 +336,18 @@ envio ──► aguardando_creditos ──(recarga, FIFO)──► aguardando_ap
 ### 5.4.1 Loja só depois do primeiro pacote pago
 
 Decisão do dono: a vendedora **compra um pacote antes de criar/montar a loja** (quem já pagou termina a loja).
-Na landing, todo "Criar loja" leva aos pacotes (`/#precos`). Motivo: montar a loja dá trabalho, e quem já pagou
+Na landing, todo "Criar minha loja" pede primeiro o contato (e-mail e WhatsApp, `/comecar`) e segue para a conta e
+os pacotes. Motivo: montar a loja dá trabalho, e quem já pagou
 tem motivo para terminar.
 
-- **Fluxo**: escolhe o pacote (landing `#precos` → `/escolher-pacote?pacote=`) → **deixa e-mail e WhatsApp**
-  (`/comecar`) → cria conta / entra → paga no
+- **Fluxo**: "Criar minha loja" (ou um pacote em `#precos` → `/escolher-pacote?pacote=`) → **deixa e-mail e
+  WhatsApp** (`/comecar`) → cria conta → escolhe o pacote (se ainda não escolheu) e paga no
   Mercado Pago (mesmo checkout; em desenvolvimento o pagamento é simulado) → **só com pagamento aprovado** cria a
   loja (nome, link, WhatsApp) → os créditos do pacote entram no extrato da loja nova → tutorial obrigatório (§6.2.1).
-- **Contato primeiro (remarketing)**: antes da conta e do pagamento, quem escolheu um pacote informa só o e-mail e o
-  WhatsApp (`/comecar`; o `/cadastro` sem esse contato manda para lá). Fica na tabela `leads` (um por e-mail, o mais
+- **Contato primeiro (remarketing)**: a primeira coisa ao tocar em **"Criar minha loja"** (ou num pacote) é informar
+  só o e-mail e o WhatsApp (`/comecar`), antes da conta e de comprar créditos: quem desiste já demonstrou interesse.
+  O `/cadastro` sem esse contato manda para lá; tocar num pacote depois de já ter deixado o contato vai direto ao
+  cadastro. `leads.source`: `criar-loja` ou `pacote`. Fica na tabela `leads` (um por e-mail, o mais
   recente vale; pacote escolhido e origem), que só o sistema/admin lê. O cadastro já vem preenchido com esse e-mail e
   WhatsApp. Ao criar a conta com o mesmo e-mail, o contato é marcado como convertido (`leads.user_id`). Admin →
   **Contatos** lista quem ainda não criou conta (o público do remarketing) e baixa a planilha (CSV). O texto da tela

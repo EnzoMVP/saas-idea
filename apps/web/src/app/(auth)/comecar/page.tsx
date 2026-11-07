@@ -17,11 +17,11 @@ export default async function LeadPage({
 
   return (
     <div className="rounded-3xl bg-card p-6 shadow-sm ring-1 ring-foreground/5 sm:p-8">
-      <h1 className="text-2xl font-bold tracking-tight">Vamos começar</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Crie sua loja</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         {pack
           ? `Você escolheu o pacote ${pack.name}. Primeiro, seu e-mail e WhatsApp: é por eles que a gente fala com você.`
-          : "Primeiro, seu e-mail e WhatsApp: é por eles que a gente fala com você."}
+          : "Comece pelo seu e-mail e WhatsApp: é por eles que a gente fala com você. Depois você cria a conta e escolhe o pacote."}
       </p>
       <div className="mt-6">
         <LeadForm next={ctx.next} packKey={pack?.key ?? null} />

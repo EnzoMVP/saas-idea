@@ -34,7 +34,7 @@ export default async function AdminLeadsPage({
     <>
       <PageHeader
         title="Contatos"
-        description="E-mail e WhatsApp de quem escolheu um pacote. “Sem conta ainda” é quem parou antes de criar a conta: o público do remarketing."
+        description="E-mail e WhatsApp de quem tocou em “Criar minha loja” ou num pacote. “Sem conta ainda” é quem parou antes de criar a conta: o público do remarketing."
       >
         <a
           href={`/admin/contatos/planilha?filtro=${pending ? "pendentes" : "todos"}`}
@@ -70,6 +70,7 @@ export default async function AdminLeadsPage({
                 <TableHead>E-mail</TableHead>
                 <TableHead>WhatsApp</TableHead>
                 <TableHead>Pacote</TableHead>
+                <TableHead>Origem</TableHead>
                 <TableHead>Conta</TableHead>
                 <TableHead>Último contato</TableHead>
               </TableRow>
@@ -92,6 +93,9 @@ export default async function AdminLeadsPage({
                     {r.packKey
                       ? (findCreditPack(r.packKey)?.name ?? r.packKey)
                       : "—"}
+                  </TableCell>
+                  <TableCell>
+                    {r.source === "pacote" ? "Pacote" : "Criar minha loja"}
                   </TableCell>
                   <TableCell>
                     {r.converted ? "Criou conta" : "Ainda não"}

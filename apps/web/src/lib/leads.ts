@@ -1,4 +1,4 @@
-// Contato antes da compra (§5.4.1): quem toca em "comprar" um pacote deixa primeiro e-mail e WhatsApp, para o
+// Contato antes da compra (§5.4.1): quem toca em "Criar minha loja" ou num pacote deixa primeiro e-mail e WhatsApp, para o
 // remarketing de quem não termina. Guardado pela conexão de sistema (tabela sem acesso do papel de runtime).
 import "server-only";
 import { getSystemDb, schema } from "@capaki/db";

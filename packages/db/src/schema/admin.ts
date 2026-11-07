@@ -25,7 +25,7 @@ export const adminAuditLog = pgTable(
 ).enableRLS();
 
 /**
- * Contatos de quem tocou em "comprar" um pacote (landing ou outro lugar): a primeira coisa do caminho é o e-mail e
+ * Contatos de quem tocou em "Criar minha loja" ou num pacote: a primeira coisa do caminho é o e-mail e
  * o WhatsApp, antes da conta e do pagamento (§5.4.1), para remarketing de quem não terminou. Um por e-mail (o mais
  * recente vale). `userId` = a conta criada depois com o mesmo e-mail. Só o admin/sistema lê (sem política p/ app_rt).
  */
@@ -39,8 +39,8 @@ export const leads = pgTable(
     whatsapp: text("whatsapp").notNull(),
     /** Pacote escolhido quando deixou o contato (pode ser nulo). */
     packKey: text("pack_key"),
-    /** De onde veio (ex.: "landing"). */
-    source: text("source").notNull().default("landing"),
+    /** De onde veio: "criar-loja" (botão "Criar minha loja") ou "pacote" (tocou num pacote). */
+    source: text("source").notNull().default("criar-loja"),
     userId: text("user_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

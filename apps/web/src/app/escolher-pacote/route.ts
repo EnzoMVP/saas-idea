@@ -11,6 +11,7 @@ import {
   firstPurchaseHref,
   parseChosenPack,
 } from "@/lib/credits/chosen-pack";
+import { readLead } from "@/lib/leads";
 
 export async function GET(request: NextRequest) {
   const pack = parseChosenPack(request.nextUrl.searchParams.get("pacote"));
@@ -19,8 +20,12 @@ export async function GET(request: NextRequest) {
   const session = await getSellerSession();
   // Depois do cadastro/login o destino precisa ser uma página (o router do cliente não segue rota de API):
   // o primeiro uso manda para os créditos quem já tem loja.
+  // Contato já deixado neste navegador ("Criar minha loja"): não pede de novo, vai ao cadastro.
   const target = !session
-    ? withNext("/comecar", firstPurchaseHref(pack.key))
+    ? withNext(
+        (await readLead()) ? "/cadastro" : "/comecar",
+        firstPurchaseHref(pack.key),
+      )
     : session.store
       ? chosenPackHref(pack.key)
       : firstPurchaseHref(pack.key);
