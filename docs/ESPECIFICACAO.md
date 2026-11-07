@@ -464,7 +464,7 @@ recebe toques); só o recorte responde.
   | 7  | Primeiro produto          | sim         | existe um produto                                      |
   | 8  | Primeiro modelo pronto    | sim         | existe um modelo pronto ativo montado por ela (§6.6)   |
   | 9  | Ver a loja como a cliente | não         | toca em "Ver loja" no Início (abre aba nova) ou "Deixar para depois" |
-  | 10 | Loja pronta               | sim         | toca em "Concluir" (grava `completedAt`)               |
+  | 10 | Tutorial encerrado        | sim         | toca em "Continuar" (grava `completedAt`)              |
 
 - Cada etapa leva até a tela certa: se a vendedora está em outra tela, o recorte mostra o item da navegação (barra
   lateral no computador; aba inferior no celular, "Mais" para Minha loja). Formulários grandes (enviar capas, novo

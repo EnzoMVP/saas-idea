@@ -4,12 +4,7 @@
 // recorte recebe toques.
 // A etapa avança quando o dado existe no banco (consulta /api/painel/tour) ou pelo clique (etapas de clique).
 import { cn } from "cn";
-import {
-  CheckIcon,
-  Loader2Icon,
-  PartyPopperIcon,
-  SparklesIcon,
-} from "lucide-react";
+import { Loader2Icon, PartyPopperIcon, SparklesIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   type CSSProperties,
@@ -313,7 +308,7 @@ function ModalStep({
             {modal.items.map((item, i) => (
               <li key={item} className="flex items-center gap-3">
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                  {finish ? <CheckIcon className="size-3.5" /> : i + 1}
+                  {i + 1}
                 </span>
                 {item}
               </li>

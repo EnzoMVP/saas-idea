@@ -218,13 +218,15 @@ export const TOUR_UI: Record<TourStepId, TourStepUi> = {
   finish: {
     home: { href: "/painel", label: "Início" },
     modal: {
-      title: "Sua loja está pronta!",
-      body: "Você já tem materiais, capas, um produto e o primeiro modelo pronto. Agora é mandar o link para as clientes.",
+      title: "Tutorial encerrado",
+      body: "Você montou o mínimo para a loja funcionar. Agora termine de cadastrar o resto do que você tem, para a cliente ter todas as opções:",
       items: [
-        "Cada pedido chega com o arquivo pronto para imprimir",
-        "No Início ficam os próximos passos: fontes, folha de teste e divulgar o link",
+        "Os outros arames e cores, miolos, envelopes, marca-páginas e elásticos (em Materiais)",
+        "O resto das suas capas e mais modelos prontos",
+        "Suas fontes, se as da plataforma não bastarem",
+        "Imprimir a folha de teste e divulgar o link da loja",
       ],
-      cta: "Concluir",
+      cta: "Continuar",
     },
     phases: [],
   },

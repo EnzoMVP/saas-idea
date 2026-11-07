@@ -179,10 +179,10 @@ test("tutorial guiado do primeiro acesso", async ({ page }) => {
   await page.locator(tour("view-store")).click();
   await (await popup).close();
 
-  // 10. Concluir: o painel fica livre.
-  await expectStep(page, "Sua loja está pronta!");
+  // 10. Tutorial encerrado: o painel fica livre.
+  await expectStep(page, "Tutorial encerrado");
   await shot(page, "14-pronta");
-  await page.getByRole("button", { name: "Concluir" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.locator("[data-tour-ui]")).toHaveCount(0);
   await page.locator(tour("nav-pedidos")).click();
   await slow(page).toHaveURL(/\/painel\/pedidos/);
