@@ -22,3 +22,8 @@ export async function readChosenPack(
 export function chosenPackHref(key: string): string {
   return `/painel/creditos?pacote=${key}#pacote-${key}`;
 }
+
+/** Primeira compra, antes da loja (§5.4.1). */
+export function firstPurchaseHref(key: string): string {
+  return `/painel/comecar?pacote=${key}#pacote-${key}`;
+}

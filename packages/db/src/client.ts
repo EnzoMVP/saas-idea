@@ -47,3 +47,23 @@ export async function withStore<T>(
     return fn(tx);
   });
 }
+
+/**
+ * Transação em nome de uma usuária ainda sem loja (compra do primeiro pacote, §5.4.1): o RLS só deixa
+ * ver/alterar os pagamentos sem loja dela. Com `storeId`, também abre o contexto da loja (criação da
+ * loja: os pagamentos dela passam para a loja nova na mesma transação).
+ */
+export async function withUser<T>(
+  userId: string,
+  fn: (tx: Tx) => Promise<T>,
+  options: { storeId?: string } = {},
+): Promise<T> {
+  return getRuntimeDb().transaction(async (tx) => {
+    await tx.execute(sql`select set_config('app.user_id', ${userId}, true)`);
+    if (options.storeId)
+      await tx.execute(
+        sql`select set_config('app.store_id', ${options.storeId}, true)`,
+      );
+    return fn(tx);
+  });
+}

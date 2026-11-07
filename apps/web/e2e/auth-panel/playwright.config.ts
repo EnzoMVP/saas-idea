@@ -22,7 +22,7 @@ export default defineConfig({
     {
       name: "mobile",
       use: {
-        viewport: { width: 390, height: 844 },
+        viewport: { width: 360, height: 740 },
         isMobile: true,
         hasTouch: true,
         deviceScaleFactor: 2,

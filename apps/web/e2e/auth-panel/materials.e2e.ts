@@ -1,6 +1,7 @@
 // Meus materiais → novo produto montado em cima deles. Cada execução cria uma vendedora nova.
 import { tmpdir } from "node:os";
 import { expect, type Page, test } from "@playwright/test";
+import { buyFirstPack, disableTour } from "./tour-helpers";
 
 const shots = process.env.SCREENSHOT_DIR ?? `${tmpdir()}/pw-auth-panel`;
 
@@ -22,11 +23,14 @@ test("materiais e produto a partir deles", async ({ page }) => {
   await page.getByLabel("Senha", { exact: true }).fill("senha-segura-1");
   await page.getByRole("button", { name: "Criar minha conta" }).click();
   await expect(page).toHaveURL(/\/painel\/comecar/);
+  await buyFirstPack(page);
   await page.getByLabel("Nome da loja").fill("Loja Materiais");
   await page.getByLabel("Link da loja").fill(`loja-mat-${id}`);
   await expect(page.getByText("Link disponível!")).toBeVisible();
   await page.getByRole("button", { name: "Criar minha loja" }).click();
-  await expect(page.getByText("criada em")).toBeVisible();
+  // O tutorial guiado é coberto em tour.e2e.ts; aqui ele fica desligado.
+  await expect(page).toHaveURL(/\/painel$/);
+  await disableTour(`loja-mat-${id}`);
 
   // Sem materiais, não dá para criar produto: a tela manda cadastrá-los.
   await page.goto("/painel/produtos/novo");

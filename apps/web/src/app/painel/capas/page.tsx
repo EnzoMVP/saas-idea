@@ -44,6 +44,7 @@ export default async function CoversPage(props: PageProps<"/painel/capas">) {
         <Link
           href={`/painel/capas/enviar${tab === "contracapas" ? "?tipo=contracapa" : ""}`}
           className={buttonVariants({ className: "h-11 px-5" })}
+          data-tour="covers-upload"
         >
           <UploadIcon /> Enviar
         </Link>

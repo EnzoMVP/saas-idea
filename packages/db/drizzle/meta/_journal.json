@@ -64,6 +64,41 @@
       "when": 1793969810123,
       "tag": "0008_remove_arquivos_da_cliente",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793974798360,
+      "tag": "0009_modelos_prontos_da_vendedora",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793993033416,
+      "tag": "0010_modelos_herdam_regras_do_produto",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794005298781,
+      "tag": "0011_tutorial_guiado",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1794006602843,
+      "tag": "0012_renovacao_automatica",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1794042659495,
+      "tag": "0013_compra_antes_da_loja",
+      "breakpoints": true
     }
   ]
 }

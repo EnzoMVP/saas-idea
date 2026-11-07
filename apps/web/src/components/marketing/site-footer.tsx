@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BRAND_NAME } from "@/lib/brand";
 import { Logo } from "./logo";
-import { LOGIN_HREF, SIGNUP_HREF } from "./site";
+import { CREATE_STORE_HREF, LOGIN_HREF } from "./site";
 
 const COLUMNS = [
   {
@@ -16,7 +16,7 @@ const COLUMNS = [
   {
     title: "Sua conta",
     links: [
-      { href: SIGNUP_HREF, label: "Criar minha loja" },
+      { href: CREATE_STORE_HREF, label: "Criar minha loja" },
       { href: LOGIN_HREF, label: "Entrar" },
     ],
   },
@@ -49,7 +49,7 @@ export function SiteFooter() {
                   <Link
                     href={link.href}
                     // Rodapé: só carrega a página ao tocar (poupa os dados de quem só lê).
-                    prefetch={link.href === SIGNUP_HREF ? undefined : false}
+                    prefetch={false}
                     className="inline-flex min-h-11 items-center hover:text-foreground"
                   >
                     {link.label}

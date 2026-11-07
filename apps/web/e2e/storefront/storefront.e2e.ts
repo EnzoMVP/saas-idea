@@ -73,12 +73,13 @@ test("fluxo completo: modelo pronto → carrinho → pedido → acompanhamento �
   await shot(page, "02-produto");
 
   // filtro por tema
-  await page.getByRole("link", { name: "Flores", exact: true }).click();
+  const themes = page.getByRole("navigation", { name: "Temas" });
+  await themes.getByRole("link", { name: /^Flores/ }).click();
   await expect(page).toHaveURL(/tema=/);
   await expect(
     page.getByTestId("design-grid").getByTestId("design-card"),
   ).toHaveCount(10);
-  await page.getByRole("link", { name: "Todos", exact: true }).click();
+  await themes.getByRole("link", { name: /^Todos/ }).click();
   await expect(page).not.toHaveURL(/tema=/);
 
   await page.getByTestId("design-card").first().click();
@@ -160,6 +161,36 @@ test("fluxo completo: modelo pronto → carrinho → pedido → acompanhamento �
   await expect(page.getByTestId("cart-total")).toHaveText("R$ 120,00");
 });
 
+test("busca: na loja inteira e dentro do produto", async ({ page }) => {
+  await page.goto(`/${SLUG}`);
+  const storeSearch = page.getByRole("searchbox", { name: "Buscar na loja" });
+  await storeSearch.fill("agenda flores");
+  await storeSearch.press("Enter");
+  await expect(page).toHaveURL(/\?q=agenda\+flores/);
+  await expect(page.getByText("Resultados para “agenda flores”")).toBeVisible();
+  await expect(page.getByTestId("design-card").first()).toContainText(
+    "Agenda 2027",
+  );
+
+  await storeSearch.fill("zzzz");
+  await storeSearch.press("Enter");
+  await expect(page.getByText("Nada encontrado para “zzzz”")).toBeVisible();
+
+  // dentro do produto: "urso" acha o tema Ursinhos
+  await page.goto(`/${SLUG}`);
+  await page.getByRole("link", { name: /Agenda 2027/ }).click();
+  const productSearch = page.getByRole("searchbox", { name: "Buscar modelos" });
+  await productSearch.fill("urso");
+  await productSearch.press("Enter");
+  await expect(page).toHaveURL(/q=urso/);
+  await expect(page.getByText("Resultados para “urso”")).toBeVisible();
+  await expect(
+    page.getByTestId("design-grid").getByTestId("design-card").first(),
+  ).toContainText(/Ursinho/);
+  await page.getByRole("button", { name: "Limpar busca" }).click();
+  await expect(page).not.toHaveURL(/q=/);
+});
+
 test("faça você mesmo: imagem própria com aviso de DPI que não bloqueia", async ({
   page,
 }) => {
@@ -169,7 +200,9 @@ test("faça você mesmo: imagem própria com aviso de DPI que não bloqueia", as
   await expect(page).toHaveURL(/modo=diy/);
   await page.getByTestId("add-to-cart").click();
   await expect(
-    page.getByText("Envie a imagem da sua capa para continuar."),
+    page.getByText(
+      "Escolha uma capa da loja ou envie a sua foto para continuar.",
+    ),
   ).toBeVisible();
 
   // sem confirmar direitos não dá para escolher a foto

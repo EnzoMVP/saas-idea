@@ -1,3 +1,4 @@
+import type { DesignRules } from "@capaki/domain";
 import type {
   BackCover,
   BackgroundAdjust,
@@ -48,6 +49,14 @@ export const products = pgTable(
       .$type<TextBox[]>()
       .notNull()
       .default([]),
+    /**
+     * O que a cliente pode mudar nos modelos prontos do produto (textos, enquadramento, opções fixas).
+     * Todos os modelos herdam; ler com `normalizeDesignRules` (@capaki/domain). `{}` = tudo liberado.
+     */
+    designRules: jsonb("design_rules")
+      .$type<Partial<DesignRules>>()
+      .notNull()
+      .default({}),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -245,7 +254,21 @@ export const designs = pgTable(
     coverArtId: uuid("cover_art_id")
       .notNull()
       .references(() => coverArts.id, { onDelete: "cascade" }),
-    /** null = usa o layout padrão do produto. */
+    /** Nome dado pela vendedora ("Ursinhos rosa"). null = nome do arquivo da capa (modelos antigos). */
+    name: text("name"),
+    /** Categoria do modelo no produto. null = temas da capa (modelos antigos). */
+    themeId: uuid("theme_id").references(() => themes.id, {
+      onDelete: "set null",
+    }),
+    /** Opções escolhidas pela vendedora para o modelo (arame...): { [optionGroupId]: optionId }. */
+    optionDefaults: jsonb("option_defaults")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default({}),
+    /**
+     * null = usa o layout padrão do produto. As regras do que a cliente muda vêm do produto
+     * (`products.designRules`); aqui só dá para deixar mais caixas fixas (`TextBox.locked`).
+     */
     textLayout: jsonb("text_layout").$type<TextBox[]>(),
     /** Enquadramento manual por tamanho: { [productSizeId]: BackgroundAdjust }. */
     adjustBySize: jsonb("adjust_by_size")
@@ -259,7 +282,8 @@ export const designs = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
-    uniqueIndex("designs_product_art_key").on(t.productId, t.coverArtId),
+    // A mesma capa pode virar mais de um modelo no produto (ex.: arames diferentes).
+    index("designs_product_art_idx").on(t.productId, t.coverArtId),
     index("designs_featured_idx").on(t.productId, t.featuredPosition),
     tenantPolicy(),
   ],

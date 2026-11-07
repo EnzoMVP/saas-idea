@@ -1,38 +1,51 @@
-// Editar produto: dados, tamanhos (gabarito + preço) e grupos de opções.
+// Página do produto: primeiro as especificações (tamanhos, opções, dados e o que a cliente muda nos
+// modelos prontos), depois os modelos prontos, que herdam tudo isso (§6.4, §6.6). As duas seções
+// minimizam independentemente.
 import { schema, withStore } from "@capaki/db";
+import { normalizeDesignRules } from "@capaki/domain";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { ArchiveIcon, ArrowLeftIcon, TypeIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { CollapsibleSection } from "@/components/panel/products/collapsible-section";
+import { DesignRulesCard } from "@/components/panel/products/design-rules-card";
 import { DetailsCard } from "@/components/panel/products/details-card";
+import { ModelsCard } from "@/components/panel/products/models-card";
 import { OptionGroupsCard } from "@/components/panel/products/option-groups-card";
 import { SizesCard } from "@/components/panel/products/sizes-card";
 import type { BackArt, EditorGroup } from "@/components/panel/products/types";
 import { requireSeller } from "@/lib/auth/session";
+import { listFontsForStore } from "@/lib/fonts/server";
 import { imageUrl } from "@/lib/panel/store-data";
+import { listPanelModels } from "@/lib/storefront/catalog";
 
 export const metadata: Metadata = { title: "Editar produto" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function Card({
+  id,
   title,
   description,
   action,
   children,
 }: {
+  id?: string;
   title: string;
   description?: string;
   action?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className="min-w-0 rounded-3xl bg-card p-4 shadow-sm ring-1 ring-foreground/5 sm:p-6">
+    <section
+      id={id}
+      className="min-w-0 scroll-mt-20 rounded-3xl bg-card p-4 shadow-sm ring-1 ring-foreground/5 sm:p-6"
+    >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h3 className="text-lg font-semibold">{title}</h3>
           {description ? (
             <p className="text-sm text-muted-foreground">{description}</p>
           ) : null}
@@ -107,6 +120,12 @@ export default async function ProductPage({
   });
   if (!data) notFound();
   const { product, sizes, groups, options, backArts, themes } = data;
+  const rules = normalizeDesignRules(product.designRules);
+  const models = await listPanelModels(store.id, product.id);
+  const modelFonts = await listFontsForStore(
+    store.id,
+    models.flatMap((m) => m.mockup?.textBoxes.map((b) => b.fontId) ?? []),
+  );
 
   const editorGroups: EditorGroup[] = await Promise.all(
     groups.map(async (group) => ({
@@ -150,13 +169,6 @@ export default async function ProductPage({
           <ArrowLeftIcon className="size-4" />
           Produtos
         </Link>
-        <Link
-          href={`/painel/produtos/${product.id}/layout`}
-          className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-primary hover:bg-primary/5"
-        >
-          <TypeIcon className="size-4" />
-          Layout padrão do texto
-        </Link>
       </div>
       <header>
         <h1 className="text-2xl font-bold tracking-tight">{product.name}</h1>
@@ -168,49 +180,96 @@ export default async function ProductPage({
         ) : null}
       </header>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
+      <CollapsibleSection
+        id="especificacoes"
+        title="Especificações do produto"
+        description="Tamanhos, opções e o que a cliente pode mudar. Todos os modelos prontos seguem estas regras."
+      >
         <div className="grid grid-cols-1 gap-5">
           <Card
-            title="Tamanhos e preços"
-            description="Cada tamanho tem seu gabarito, tipo de capa e preço."
+            id="o-que-a-cliente-muda"
+            title="O que a cliente muda nos modelos prontos"
+            description="Vale para todos os modelos deste produto. No “Faça você mesmo” ela continua livre."
           >
-            <SizesCard
+            <DesignRulesCard
               productId={product.id}
-              sizes={sizes.map((s) => ({
-                id: s.id,
-                label: s.label,
-                presetKey: s.presetKey,
-                priceCents: s.priceCents,
-                printSpec: s.printSpec,
-                isDefault: s.isDefault,
-              }))}
+              rules={rules}
+              groups={editorGroups}
+              lockedTexts={product.defaultTextLayout
+                .filter((b) => b.locked)
+                .map((b) => b.text)}
             />
           </Card>
-          <Card title="Dados do produto">
-            <DetailsCard
-              product={{
-                id: product.id,
-                name: product.name,
-                kind: product.kind,
-                description: product.description,
-                active: product.active,
-                photoUrl: await imageUrl(product.photoKey),
-              }}
-            />
-          </Card>
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
+            <div className="grid grid-cols-1 gap-5">
+              <Card
+                title="Tamanhos e preços"
+                description="Cada tamanho tem seu gabarito, tipo de capa e preço."
+              >
+                <SizesCard
+                  productId={product.id}
+                  sizes={sizes.map((s) => ({
+                    id: s.id,
+                    label: s.label,
+                    presetKey: s.presetKey,
+                    priceCents: s.priceCents,
+                    printSpec: s.printSpec,
+                    isDefault: s.isDefault,
+                  }))}
+                />
+              </Card>
+              <Card
+                title="Layout padrão do texto"
+                description="Onde ficam o nome, o ano e as outras frases em todas as capas. Os modelos começam com ele."
+              >
+                <Link
+                  href={`/painel/produtos/${product.id}/layout`}
+                  className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-primary/5 px-4 text-sm font-medium text-primary hover:bg-primary/10"
+                >
+                  <TypeIcon className="size-4" />
+                  Editar layout padrão do texto
+                </Link>
+              </Card>
+              <Card title="Dados do produto">
+                <DetailsCard
+                  product={{
+                    id: product.id,
+                    name: product.name,
+                    kind: product.kind,
+                    description: product.description,
+                    active: product.active,
+                    photoUrl: await imageUrl(product.photoKey),
+                  }}
+                />
+              </Card>
+            </div>
+            <Card
+              title="Opções"
+              description="O que a cliente escolhe além da capa. A estrela marca a opção que já vem escolhida."
+            >
+              <OptionGroupsCard
+                productId={product.id}
+                groups={editorGroups}
+                backArts={arts}
+                themes={themes}
+              />
+            </Card>
+          </div>
         </div>
-        <Card
-          title="Opções"
-          description="O que a cliente escolhe além da capa. A estrela marca a opção que já vem escolhida."
-        >
-          <OptionGroupsCard
-            productId={product.id}
-            groups={editorGroups}
-            backArts={arts}
-            themes={themes}
-          />
-        </Card>
-      </div>
+      </CollapsibleSection>
+
+      <CollapsibleSection
+        id="modelos"
+        title="Modelos prontos"
+        badge={
+          <span className="rounded-full bg-muted px-2 py-0.5 text-sm font-medium text-muted-foreground tabular-nums">
+            {models.length}
+          </span>
+        }
+        description="Montados por você. Herdam as especificações acima: a cliente muda só o que elas deixam."
+      >
+        <ModelsCard productId={product.id} models={models} fonts={modelFonts} />
+      </CollapsibleSection>
     </div>
   );
 }

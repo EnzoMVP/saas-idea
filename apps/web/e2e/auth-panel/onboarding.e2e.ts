@@ -1,6 +1,7 @@
 // Cadastro → primeiro uso completo → painel. Cada execução cria uma vendedora nova.
 import { tmpdir } from "node:os";
 import { expect, type Page, test } from "@playwright/test";
+import { buyFirstPack, disableTour } from "./tour-helpers";
 
 const shots = process.env.SCREENSHOT_DIR ?? `${tmpdir()}/pw-auth-panel`;
 
@@ -33,6 +34,7 @@ test("cadastro e primeiro uso", async ({ page }) => {
   // Etapa 1: loja, com o caminho todo da plataforma explicado
   await expect(page).toHaveURL(/\/painel\/comecar/);
   await expect(page.getByText("Como a sua loja funciona")).toBeVisible();
+  await buyFirstPack(page);
   await expect(page.getByLabel("WhatsApp")).toHaveValue("(11) 98888-7777");
   await page.getByLabel("Nome da loja").fill("Loja E2E Ateliê");
   await expect(page.getByLabel("Link da loja")).toHaveValue("loja-e2e-atelie");
@@ -42,6 +44,10 @@ test("cadastro e primeiro uso", async ({ page }) => {
   await expect(page.getByText("Link disponível!")).toBeVisible();
   await shot(page, "03-etapa1");
   await page.getByRole("button", { name: "Criar minha loja" }).click();
+  // Loja criada: o tutorial guiado começa no Início (coberto em tour.e2e.ts); aqui ele fica desligado.
+  await expect(page).toHaveURL(/\/painel$/);
+  await disableTour(slug);
+  await page.goto("/painel/comecar?passo=1");
   await expect(page.getByText("criada em")).toBeVisible();
   await shot(page, "04-etapa1-imagens");
   await page.getByRole("link", { name: "Continuar" }).click();

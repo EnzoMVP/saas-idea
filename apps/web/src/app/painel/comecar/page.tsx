@@ -1,5 +1,7 @@
-// Primeiro uso guiado (spec §6.2): tutorial de ponta a ponta, etapas que podem ser puladas. ?passo=N escolhe a etapa.
+// Primeiro uso guiado (spec §6.2). Sem loja: primeiro o pacote pago (§5.4.1). Tutorial de ponta a ponta, etapas que podem ser puladas. ?passo=N escolhe a etapa.
 import { schema, withStore } from "@capaki/db";
+import { storeCreationGate } from "@capaki/domain";
+import { listUnclaimedPayments } from "@capaki/orders";
 import { formatMm } from "@capaki/print-engine";
 import { cn } from "cn";
 import { asc, eq } from "drizzle-orm";
@@ -19,11 +21,15 @@ import { redirect } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
 import { getSellerSession } from "@/lib/auth/session";
 import { APP_URL } from "@/lib/brand";
+import {
+  chosenPackHref,
+  parseChosenPack,
+  readChosenPack,
+} from "@/lib/credits/chosen-pack";
 import { listFontsForPanel } from "@/lib/fonts/server";
 import { MATERIAL_SECTIONS } from "@/lib/panel/materials";
 import { loadMaterials } from "@/lib/panel/materials-server";
 import {
-  EMPTY_ONBOARDING,
   LAST_STEP,
   ONBOARDING_STEPS,
   onboardingDoneCount,
@@ -35,8 +41,15 @@ import {
   imageUrl,
   signupWhatsapp,
 } from "@/lib/panel/store-data";
+import { paymentSimulationEnabled } from "@/lib/payments";
 import { MaterialsProductForm } from "../produtos/novo/materials-product-form";
 import { Explain, HowItWorks, TextSwapExample } from "./_steps/explain";
+import {
+  AwaitingPayment,
+  ChoosePack,
+  PurchaseNotice,
+  PurchaseSteps,
+} from "./_steps/first-purchase";
 import { MarkDoneButton, PublishStep } from "./_steps/simple-steps";
 import { CreateStoreForm, StoreImagesForm } from "./_steps/store-step";
 
@@ -118,33 +131,88 @@ export default async function OnboardingPage({
 }: PageProps<"/painel/comecar">) {
   const session = await getSellerSession();
   if (!session) redirect("/entrar");
-  const { passo } = await searchParams;
+  const { passo, pacote } = await searchParams;
   const store = session.store;
+  // Veio da landing com um pacote e já tem loja (entrou numa conta antiga): compra pelos créditos.
+  const packFromLanding = parseChosenPack(
+    Array.isArray(pacote) ? pacote[0] : pacote,
+  );
+  if (store && packFromLanding) redirect(chosenPackHref(packFromLanding.key));
 
-  // Sem loja: a etapa 1 é obrigatória. Antes, o caminho todo da plataforma.
+  // Sem loja: primeiro o pacote pago (§5.4.1), depois a etapa 1 (criar a loja).
   if (!store) {
+    const sp = await searchParams;
+    const purchases = await listUnclaimedPayments(session.userId);
+    const gate = storeCreationGate(purchases);
+    const result = typeof sp.pagamento === "string" ? sp.pagamento : null;
+    const greeting = (
+      <div>
+        <p className="text-sm text-muted-foreground">
+          Olá, {session.name.split(" ")[0]}! 👋
+        </p>
+        <p className="text-lg font-semibold">
+          {gate.state === "ready"
+            ? "Pagamento aprovado. Agora é a sua loja!"
+            : "Vamos montar sua loja juntas, passo a passo."}
+        </p>
+      </div>
+    );
+
+    if (gate.state === "ready")
+      return (
+        <div className="mx-auto grid max-w-2xl grid-cols-1 gap-5">
+          {greeting}
+          <PurchaseSteps current={3} />
+          <section className="min-w-0 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-foreground/5 sm:p-7">
+            <h1 className="text-2xl font-bold tracking-tight">Sua loja</h1>
+            <p className="mt-1 mb-6 text-sm text-muted-foreground">
+              Escolha o nome e o link que você vai mandar para as clientes.
+            </p>
+            <div className="mb-6 flex items-center gap-3 rounded-2xl bg-emerald-50 p-3 text-sm text-emerald-900">
+              <CheckIcon className="size-5 shrink-0" />
+              <p data-testid="credits-waiting">
+                <strong>{gate.credits.toLocaleString("pt-BR")} créditos</strong>{" "}
+                vão entrar na sua loja assim que você criar.
+              </p>
+            </div>
+            <CreateStoreForm
+              host={host}
+              defaultWhatsapp={await signupWhatsapp(session.userId)}
+            />
+          </section>
+          <HowItWorks />
+        </div>
+      );
+
+    const pending =
+      gate.state === "pending"
+        ? purchases.find((p) => p.status === "pending")
+        : undefined;
+    const choosing = !pending || sp.trocar === "1";
+    const chosen = await readChosenPack(sp.pacote);
     return (
       <div className="mx-auto grid max-w-2xl grid-cols-1 gap-5">
-        <div>
-          <p className="text-sm text-muted-foreground">
-            Olá, {session.name.split(" ")[0]}! 👋
-          </p>
-          <p className="text-lg font-semibold">
-            Vamos montar sua loja juntas, passo a passo.
-          </p>
-        </div>
-        <HowItWorks open />
-        <Stepper current={1} done={{ ...EMPTY_ONBOARDING }} />
-        <StepShell
-          number={1}
-          title="Sua loja"
-          description="Escolha o nome e o link que você vai mandar para as clientes."
-        >
-          <CreateStoreForm
-            host={host}
-            defaultWhatsapp={await signupWhatsapp(session.userId)}
+        {greeting}
+        <PurchaseSteps current={choosing ? 1 : 2} />
+        {result === "erro" ? (
+          <PurchaseNotice tone="error">
+            Não conseguimos abrir o pagamento agora. Tente de novo em instantes.
+          </PurchaseNotice>
+        ) : gate.state === "failed" || (result === "falha" && choosing) ? (
+          <PurchaseNotice tone="error">
+            <strong>O pagamento não foi concluído.</strong> Nenhum valor foi
+            cobrado. Escolha o pacote e tente de novo.
+          </PurchaseNotice>
+        ) : null}
+        {choosing ? (
+          <ChoosePack chosenKey={chosen?.key ?? pending?.packKey ?? null} />
+        ) : (
+          <AwaitingPayment
+            payment={pending}
+            simulate={paymentSimulationEnabled()}
           />
-        </StepShell>
+        )}
+        <HowItWorks />
       </div>
     );
   }
@@ -341,9 +409,9 @@ export default async function OnboardingPage({
             tone="important"
             title="Modelo pronto × Faça você mesmo"
             items={[
-              "Cada capa vira um modelo pronto em cada produto, com as caixas de texto que você colocar (ex.: “Seu nome aqui” e “2027”). É o ponto de partida que a cliente vê.",
+              "Em cada produto, “Criar novo modelo” monta um modelo pronto: nome, categoria, capa, arame e as caixas de texto (ex.: “Seu nome aqui” e “2027”). É o ponto de partida que a cliente vê, em 3D.",
               "No modelo pronto, a cliente pode mudar tudo: trocar e mover os textos, adicionar textos, mudar fonte, cor e tamanho, escolher o arame, o miolo, o envelope...",
-              "A única diferença do “Faça você mesmo”: lá ela sobe a própria imagem como capa. No modelo pronto, a capa é a sua.",
+              "No “Faça você mesmo” (ou em “Explorar todas as capas da categoria”) ela monta do zero: escolhe qualquer capa sua ou sobe a própria imagem.",
             ]}
           />
           <Explain

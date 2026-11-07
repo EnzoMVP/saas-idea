@@ -1,7 +1,8 @@
 "use server";
 // Server Actions da loja: criar (primeiro uso), perfil (nome, WhatsApp, imagens), mensagem do WhatsApp e troca de link.
-import { schema, withStore } from "@capaki/db";
+import { getSystemDb, schema, withStore } from "@capaki/db";
 import type { OnboardingState } from "@capaki/db/schema";
+import { createStoreFromPurchase, isOrdersError } from "@capaki/orders";
 import { deleteObject } from "@capaki/storage";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -14,6 +15,7 @@ import { nextSlugChangeAt, oldSlugRedirectExpiry } from "@/lib/panel/slug";
 import { checkSlug, type SlugCheck } from "@/lib/panel/slug-availability";
 import { isStoreImageKey } from "@/lib/panel/storage-keys";
 import { markOnboarding } from "@/lib/panel/store-data";
+import { EMPTY_TOUR } from "@/lib/panel/tour";
 import { normalizeWhatsapp } from "@/lib/panel/whatsapp";
 import {
   CUSTOMER_CONTACT_TEMPLATE_MAX,
@@ -54,24 +56,41 @@ export async function createStore(input: {
   const id = crypto.randomUUID();
   const onboarding: OnboardingState = { ...EMPTY_ONBOARDING, storeDone: true };
   try {
-    // RLS de `stores` usa a própria id: com o contexto da nova loja o insert passa.
-    await withStore(id, (tx) =>
-      tx.insert(stores).values({
-        id,
-        ownerUserId: session.userId,
+    // Só com pacote pago (§5.4.1): recusa sem pagamento aprovado não usado; os créditos aprovados
+    // entram no extrato da loja nova na mesma transação.
+    await createStoreFromPurchase({
+      userId: session.userId,
+      storeId: id,
+      store: {
         name: name.data,
         slug,
         whatsapp,
         onboarding,
-      }),
-    );
+        // Loja nova = primeiro contato: o tutorial guiado é obrigatório (§6.2.1).
+        tour: EMPTY_TOUR,
+      },
+    });
   } catch (err) {
-    // Corrida: outra pessoa pegou o link, ou a loja já foi criada em outra aba.
+    if (isOrdersError(err)) {
+      // Outra aba criou a loja primeiro (e usou o pagamento): segue para o painel.
+      if (err.code === "store_exists" || (await userHasStore(session.userId)))
+        return { ok: true };
+      return fail(err.message);
+    }
     console.error("[loja] criar", err);
-    return fail("Este link acabou de ser usado. Tente outro.");
+    return fail("Não conseguimos criar a loja agora. Tente de novo.");
   }
   revalidatePath("/painel", "layout");
   return { ok: true };
+}
+
+/** A loja ainda não é conhecida para o RLS: conexão de sistema, só para saber se existe. */
+async function userHasStore(userId: string): Promise<boolean> {
+  const [row] = await getSystemDb()
+    .select({ id: stores.id })
+    .from(stores)
+    .where(eq(stores.ownerUserId, userId));
+  return Boolean(row);
 }
 
 export async function updateStoreProfile(input: {

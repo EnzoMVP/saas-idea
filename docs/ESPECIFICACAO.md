@@ -29,6 +29,7 @@ O pagamento da cliente final **não passa** pela plataforma. A plataforma só ve
 | Capa (arte)         | `CoverArt`          | Imagem de fundo da biblioteca da vendedora (sem texto)          |
 | Tema                | `Theme`             | Categoria de capas (ursinho, flores, escritório)                |
 | Modelo pronto       | `Design`            | Capa + produto + layout de textos + opções padrão               |
+| Regras do modelo    | `DesignRules`       | O que a cliente muda nos modelos prontos (do produto, herdadas) |
 | Layout de texto     | `TextLayout`        | Conjunto de caixas de texto (até 5)                             |
 | Caixa de texto      | `TextBox`           | Texto, fonte, cor, tamanho, posição, tarja                      |
 | Tarja               | `TextBox.plate`     | Fundo opcional atrás do texto                                   |
@@ -41,6 +42,8 @@ O pagamento da cliente final **não passa** pela plataforma. A plataforma só ve
 | Item                | `OrderItem`         | Uma configuração única de produto + quantidade                  |
 | Crédito             | `Credit`            | 1 crédito = 1 produto personalizado (configuração única)        |
 | Extrato             | `CreditLedgerEntry` | Movimentação de crédito (auditoria)                             |
+| Renovação automática | `AutoRenewSettings` | Recompra automática do pacote quando os créditos acabam (§5.5) |
+| Ciclo de renovação  | `AutoRenewCycle`    | Um aviso + (24 h) + uma cobrança da renovação automática        |
 | Folha               | `Sheet`             | A4 ou A3, onde as peças são impostas                            |
 | Sangria             | `bleed`             | Excesso impresso além do corte                                  |
 | Dobra               | `wrap`              | Excesso que dobra em volta do papelão (capa dura com dobra)     |
@@ -146,15 +149,31 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 
 ### 4.2 Fluxo
 
-1. Escolhe o **produto** (agenda, caderno, planner...).
-2. Escolhe entre **Explorar modelos prontos** (customizáveis) ou **Faça você mesmo**.
+1. Escolhe o **produto** (agenda, caderno, planner...). **Busca na loja inteira** (`/{slug}?q=`): acha
+   produtos (nome/descrição) e modelos prontos de **todos** os produtos ("minimalista" traz de cadernos a
+   banners; "agenda minimalista" só os da agenda). Cada termo precisa aparecer no nome do produto, no nome da
+   capa ou num tema dela; sem acento/caixa, com radical simples (plural, diminutivo: "urso" acha "Ursinhos").
+2. Escolhe entre **Explorar modelos prontos** (customizáveis) ou **Faça você mesmo**. O cartão do "Faça você
+   mesmo" lista o que a cliente escolhe naquele produto: qualquer uma das N capas da loja ou a foto dela, os
+   tamanhos e cada grupo de opções ("4 cores de arame", "3 elásticos", "Calendário: 2 opções"...).
 3. **Modelos prontos**: catálogo da vendedora por **temas**, com **destaques** do produto no topo.
+   Temas (categorias) aparecem como blocos com miniatura (primeiro modelo do tema) e quantidade. Cada modelo
+   aparece como **mini 3D** (capa com os textos do modelo, bloco de folhas e o arame escolhido pela vendedora, em
+   perspectiva; sem WebGL). Antes dos modelos, o card **"Explorar todas as capas da categoria"** (ou "todas as
+   capas" sem filtro) abre o "Faça você mesmo" com as capas daquela categoria (`?modo=diy&tema=`), com o
+   atalho "Todas as capas". **Busca dentro do
+   produto** (`?q=`, combina com o tema) pelos mesmos critérios da busca da loja.
    Cada modelo abre com textos já posicionados; selo/botão "Personalizar".
-   O modelo pronto é **ponto de partida, totalmente personalizável**: a cliente troca, move, adiciona e apaga
-   textos, muda fonte, cor, tamanho e tarja, ajusta o enquadramento e escolhe todas as opções (arame, miolo,
-   envelope canguru, contracapa...), sempre entre o que a vendedora cadastrou. A capa é a da vendedora (o
-   servidor confere que é a arte do modelo) e a cliente **não sobe arquivos próprios**. Painel e loja deixam
-   clara a diferença para o "Faça você mesmo".
+   O modelo pronto é **ponto de partida**: o quanto a cliente muda vem das **especificações do produto**
+   (§6.4, "O que a cliente muda nos modelos prontos"), que **todos os modelos do produto herdam**. Padrão:
+   totalmente personalizável — troca, move, adiciona e apaga textos, muda fonte, cor, tamanho e tarja, ajusta
+   o enquadramento e escolhe todas as opções (arame, miolo, envelope canguru, contracapa...), sempre entre o que
+   a vendedora cadastrou. A vendedora pode restringir: **só as palavras** (troca o texto das caixas, sem mover
+   nem mudar fonte/cor/tamanho, sem caixa nova), **textos fixos** (caixa com cadeado: a cliente vê e não
+   mexe), **enquadramento travado** e **opções fixas** (o grupo vai com o padrão da vendedora; a loja mostra
+   "Neste modelo a loja já escolheu esta opção"). O servidor confere tudo no envio. A capa é a da vendedora
+   (o servidor confere que é a arte do modelo) e a cliente **não sobe arquivos próprios**. Painel e loja deixam
+   clara a diferença para o "Faça você mesmo" (que não segue essas regras).
 4. **Faça você mesmo**: a cliente constrói o produto **do zero**. Para a capa, escolhe entre
    **todas as capas da biblioteca da vendedora** (sem layout pronto) ou **sobe a própria imagem de capa**
    (substitui a capa da vendedora; ajusta zoom/enquadramento). Adiciona textos livremente na capa.
@@ -310,7 +329,73 @@ envio ──► aguardando_creditos ──(recarga, FIFO)──► aguardando_ap
 - Pagamento via **Mercado Pago Checkout Pro** (Pix + cartão), conta no CPF. Créditos liberados
   automaticamente pelo webhook. A plataforma nunca toca em dados de cartão. Sem boleto.
 - **Extrato** de toda movimentação: compra, reserva, liberação, consumo, ajuste manual (com motivo).
-- Créditos grátis no cadastro: **pendente** (ver §11). Até decidir, o admin concede manualmente.
+- **Sem créditos de cortesia no cadastro.** A loja só é criada depois do primeiro pacote pago (§5.4.1).
+  O admin pode conceder créditos por ajuste manual (§9).
+- **Renovação automática** opcional (cartão salvo): ver §5.5.
+
+### 5.4.1 Loja só depois do primeiro pacote pago
+
+Decisão do dono: a vendedora **compra um pacote antes de criar/montar a loja** (quem já pagou termina a loja).
+Na landing, todo "Criar loja" leva aos pacotes (`/#precos`).
+
+- **Fluxo**: escolhe o pacote (landing `#precos` → `/escolher-pacote?pacote=`) → cria conta / entra → paga no
+  Mercado Pago (mesmo checkout; em desenvolvimento o pagamento é simulado) → **só com pagamento aprovado** cria a
+  loja (nome, link, WhatsApp) → os créditos do pacote entram no extrato da loja nova → tutorial obrigatório (§6.2.1).
+- **Tudo em `/painel/comecar`** enquanto não há loja (o `/painel` sem loja leva para lá):
+  - sem compra: pacotes (o escolhido na landing marcado) + "Renovar automaticamente quando os créditos estiverem
+    acabando" **já marcada** (§5.5);
+  - pagamento pendente: "Aguardando pagamento", com atualização automática (a tela consulta a cada poucos segundos);
+    dá para escolher outro pacote;
+  - recusado/cancelado: aviso e os pacotes de novo para tentar outra vez (estornado volta a pedir o pacote);
+  - aprovado: o formulário da loja, com "X créditos vão entrar na sua loja".
+- **Modelagem**: o pagamento da primeira compra fica com a **usuária** (`payments.store_id` nulo, `payments.user_id`
+  preenchido; RLS própria: só a usuária vê os pagamentos sem loja dela, contexto `app.user_id`). Webhook aprovado
+  de pagamento sem loja só marca `approved` (nenhum crédito ainda). **Criar a loja**, numa transação: trava os
+  pagamentos sem loja da usuária, exige ao menos um aprovado (senão recusa: `payment_required`), cria a loja, passa
+  **todos** os pagamentos sem loja dela para a loja nova e credita cada aprovado com um lançamento `purchase` (o
+  índice único por pagamento no extrato impede duplicar). Pendentes passam para a loja e são creditados pelo webhook
+  normalmente. Dois pagamentos aprovados antes da loja = os dois entram. Pagamento aprovado e "não usado" =
+  aprovado com `store_id` nulo. Regra pura em `packages/domain` (`storeCreationGate`).
+- **Renovação automática**: marcada na primeira compra e aprovada → ligada para a loja criada, com o pacote comprado
+  (mesma regra de §5.5).
+- **No servidor**: a criação da loja é recusada sem pagamento aprovado não usado (não é só a tela que esconde).
+  Uma loja por usuária (índice único).
+- **Lojas existentes e de teste/seed** continuam como estão (nada retroativo).
+
+### 5.5 Renovação automática
+
+A vendedora pode deixar o pacote ser recomprado sozinho quando os créditos estiverem acabando.
+
+- **Onde liga/desliga.** Na **primeira compra** (nenhum pagamento aprovado ainda) a tela de compra mostra
+  "Renovar automaticamente quando os créditos estiverem acabando", **já marcada**; ela pode desmarcar ali.
+  Quando essa compra é aprovada com a opção marcada, a renovação fica ligada com o pacote comprado (se ela já
+  tinha mexido na configuração, vale a escolha dela). Depois, em **Créditos → Renovação automática**
+  (`/painel/creditos#renovacao`), liga/desliga a qualquer momento, troca o pacote e cadastra/troca/remove o cartão.
+- **Cartão.** A cobrança é no cartão (crédito ou débito) salvo no Mercado Pago — Pix não serve para cobrança
+  sem a vendedora presente. O cartão é digitado nos campos seguros do Mercado Pago (MercadoPago.js); a plataforma
+  só guarda os ids do cliente/perfil de pagamento, a bandeira e os 4 últimos dígitos. Ligada sem cartão = não
+  renova (o painel pede o cartão). Cadastrar o cartão liga a renovação.
+- **"Perto do fim" (limiar).** Disponível (saldo − reservado) **≤ 10% dos créditos do pacote da renovação,
+  arredondado para cima, mínimo 5**: Inicial 5, Popular 8, Escala 40 (`autoRenewThreshold`).
+- **Aviso sempre antes da cobrança.** Ao chegar no limiar abre-se um ciclo e a vendedora recebe **push + e-mail**
+  ("Seus créditos estão acabando… em DD/MM às HH:MM vamos renovar o pacote X no cartão •••• 1234") e um
+  **aviso no painel** (Início e Créditos) com o botão "Não renovar agora". A cobrança só sai **24 horas depois do
+  aviso entregue** (push/e-mail enviados); aviso que não saiu em 1 h é reenviado e o prazo recomeça. Sem aviso
+  entregue, não há cobrança.
+- **Conferência na hora de cobrar.** Passadas as 24 h, só cobra se a renovação continua ligada, com cartão,
+  a loja ativa (não suspensa nem encerrada) e o disponível ainda ≤ limiar. Senão o ciclo é encerrado sem cobrança
+  (`skipped`: desligada, sem cartão ou saldo recuperado — ex. comprou um pacote na mão). O valor é o do pacote
+  escolhido no momento da cobrança.
+- **Um ciclo por vez, uma cobrança por ciclo.** No máximo um ciclo aberto por loja (avisado ou cobrando) e no
+  máximo um pagamento por ciclo (índices únicos); o id do pagamento é a chave de idempotência no Mercado Pago;
+  os créditos entram pelo mesmo caminho da compra (pagamento travado + um lançamento `purchase` por pagamento no
+  extrato). O extrato mostra "Renovação automática".
+- **Recusada.** Cobrança recusada/cancelada: o ciclo termina `failed`, a renovação é **desligada** (não tenta de
+  novo sozinha) e a vendedora recebe push + e-mail "Não conseguimos renovar seus créditos". Ela religa ou troca o
+  cartão no painel. Desligar depois de a cobrança já ter sido enviada não desfaz a cobrança.
+- **Worker.** `cron.auto-renew` a cada 15 min: abre ciclos (aviso), cobra os vencidos e concilia cobranças sem
+  resposta há 30 min (consulta a order; sem order, reenvia com a mesma chave de idempotência).
+- Com a renovação pronta (ligada + cartão), o aviso de saldo baixo (§6.9) é substituído pelo aviso da renovação.
 
 ## 6. Área da vendedora
 
@@ -326,16 +411,69 @@ envio ──► aguardando_creditos ──(recarga, FIFO)──► aguardando_ap
 No topo, "Como a sua loja funciona" (aberto no primeiro acesso): materiais → produtos → capas e modelos prontos →
 a cliente personaliza (só os textos) → a vendedora recebe o arquivo pronto. Cada etapa explica a regra que importa.
 
-1. Loja: nome, link (`slug`), foto de perfil, banner, WhatsApp.
+1. Loja: nome, link (`slug`), foto de perfil, banner, WhatsApp. Só depois do primeiro pacote pago (§5.4.1). Criada a loja, começa o tutorial guiado
+   obrigatório (§6.2.1), que cobre materiais, capas, produto e modelo pronto; esta lista continua como o
+   passo a passo completo (com fontes, folha de teste e divulgação) no Início.
 2. **Materiais** (§6.4.1). Aviso: produtos só podem ser montados com os materiais cadastrados (mínimo: um tamanho e
    um tipo de capa). Feita quando existem os dois.
 3. **Primeiro produto** montado com os materiais (sem materiais, manda voltar à etapa 2).
 4. Capas e temas.
-5. **Modelos prontos**: exemplo visual "Seu nome aqui" → "Ana Clara"; aviso de que a cliente só troca as palavras
-   (§4.2) e que existe o "Faça você mesmo"; botão para o layout de textos do produto. Feita quando há layout.
+5. **Modelos prontos**: exemplo visual "Seu nome aqui" → "Ana Clara"; aviso de que o que a cliente muda segue as
+   especificações do produto (§4.2, §6.6) e que existe o "Faça você mesmo"; botão para o layout de textos do
+   produto. Feita quando há layout.
 6. **Fontes** (§6.7): a plataforma já traz as mais usadas; adicionar as próprias é opcional.
 7. Folha de teste de impressão (§3.6).
 8. Loja no ar: copiar link, compartilhar; resumo de como chega um pedido (crédito, WhatsApp).
+
+### 6.2.1 Tutorial guiado obrigatório (primeiro acesso ao painel)
+
+Logo depois de criar a loja (§6.2 etapa 1), o painel abre um tutorial no estilo **"coach marks"**: a tela escurece,
+o botão certo fica num recorte com uma **seta grande** e um balão curto ("Passo 3 de 10"). A vendedora toca no
+botão, faz a ação e o tutorial segue. Enquanto ele não termina, **o resto do painel fica bloqueado** (o escuro não
+recebe toques); só o recorte responde.
+
+- **Só no primeiro contato**: vale para lojas criadas a partir dele (`stores.tour`; `null` = sem tutorial, como as
+  lojas antigas e as de teste). Progresso no banco, por loja: sair no meio e voltar (outro aparelho, outro dia)
+  **retoma de onde parou**.
+- **Cada etapa valida de verdade**: as etapas de dado só avançam quando o dado existe no banco (o navegador consulta
+  `GET /api/painel/tour` ao trocar de tela e a cada 1,5 s); clicar não basta. Etapas de clique e "pular" são
+  conferidas no servidor (só a etapa atual; obrigatória não pula).
+- Etapas, nesta ordem:
+
+  | #  | Etapa                     | Obrigatória | Termina quando                                         |
+  | -- | ------------------------- | ----------- | ------------------------------------------------------ |
+  | 1  | Boas-vindas               | sim         | toca em "Começar"                                      |
+  | 2  | Tamanho (Meus materiais)  | sim         | existe um material `size`                              |
+  | 3  | Tipo de capa              | sim         | existe um material `cover_type`                        |
+  | 4  | Arame e cores             | não         | existe um material `wire` (ou "Pular")                 |
+  | 5  | Capas                     | sim         | existe uma capa (frente) recebida: em preparo ou pronta |
+  | 6  | Primeiro produto          | sim         | existe um produto                                      |
+  | 7  | Primeiro modelo pronto    | sim         | existe um modelo pronto ativo montado por ela (§6.6)   |
+  | 8  | Foto da loja              | não         | a loja tem foto (ou "Pular")                           |
+  | 9  | Ver a loja como a cliente | não         | toca em "Ver loja" no Início (abre aba nova) ou "Pular" |
+  | 10 | Loja pronta               | sim         | toca em "Concluir" (grava `completedAt`)               |
+
+- Cada etapa leva até a tela certa: se a vendedora está em outra tela, a seta aponta o item da navegação (barra
+  lateral no computador; aba inferior no celular, "Mais" para Minha loja). Formulários grandes (enviar capas, novo
+  produto, criar novo modelo) ficam inteiros no recorte e o balão vai fixo no topo, com "Esconder".
+- Modelo pronto: no produto, o tutorial **abre a seção "Modelos prontos"** se ela estiver minimizada e aponta
+  "Criar novo modelo"; no editor do modelo, o recorte é o editor inteiro até "Criar modelo". A capa precisa estar
+  pronta (processada) para aparecer na escolha; enquanto ela é preparada, o editor mostra "Sua capa está sendo
+  preparada…" e atualiza sozinho (capa que falhou aponta para Capas, com o motivo).
+- Diálogo aberto (ex.: "Adicionar tamanho"): o tutorial sai da frente até ele fechar.
+- **Celular primeiro**: a 360 px a seta e o balão vão para o lado com mais espaço (acima ou abaixo do alvo), o balão
+  ocupa a largura menos 16 px de cada lado, a tela rola até o alvo e acompanha rolagem e teclado.
+- Alvo que não aparece: na tela errada, botão "Ir para ..."; na tela certa, a dica fica solta sem bloquear (nunca
+  trava a vendedora).
+- **Rever tutorial** (Minha loja → Ajuda): recomeça o tutorial do início como **passeio opcional**
+  (`stores.tour.replay = true`). Nada é revalidado no banco: toda etapa avança por "Próximo", e "Sair do tutorial"
+  aparece em todas as etapas (grava `completedAt`). Serve para quem já concluiu e para lojas sem tutorial; nunca
+  prende o painel.
+- Durante o tutorial a faixa "Sua loja está N/8 pronta" some; ao concluir, ela volta com o que falta do primeiro uso
+  (fontes, folha de teste, divulgar).
+- Âncoras: atributos `data-tour="..."` nos botões (`nav-materiais`, `material-add-size`, `covers-upload`,
+  `product-new`, `section-modelos`, `model-new`, `model-editor`, `view-store`...). Textos e alvos em
+  `components/panel/tour/tour-steps.ts`; regras puras em `lib/panel/tour.ts`.
 
 ### 6.3 Slug da loja
 
@@ -344,6 +482,15 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 
 ### 6.4 Produtos
 
+- **Página do produto** (`/painel/produtos/{id}`): primeiro a seção **"Especificações do produto"** (o que a
+  cliente muda nos modelos prontos, tamanhos e preços, layout padrão do texto, dados, opções); abaixo, a seção
+  **"Modelos prontos"** (§6.6: mini 3D de cada um e "Criar novo modelo"). As duas **minimizam independentemente**; o aparelho lembra o estado (localStorage) e um link para algo
+  dentro da seção a abre.
+- **O que a cliente muda nos modelos prontos** (`products.designRules`, herdado por todos os modelos do produto):
+  textos **"Muda tudo"** (padrão) ou **"Só as palavras"**; **ajustar o enquadramento da capa** (padrão: sim);
+  **opções que a cliente escolhe** (cada grupo pode ficar **fixo** no padrão da vendedora, a estrela; sem
+  padrão, a primeira opção). **Textos fixos** são marcados no layout padrão do texto ("A cliente pode trocar
+  este texto", `TextBox.locked`). Não vale para o "Faça você mesmo".
 - Produto → tamanhos (cada um com gabarito, `coverType` fixo e preço).
 - Grupos de opções por produto; cada item com nome e foto opcional.
   - Grupo **arame**: itens com cor (hex) e desenho do arame (tipo, diâmetro, passo) usados no 3D.
@@ -418,11 +565,30 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 
 ### 6.6 Modelos prontos
 
-- Só da vendedora (sem modelos da plataforma no MVP).
-- Cada capa vira modelo automaticamente com o **layout padrão do produto** (ex.: "Seu nome", "2027").
-- A vendedora ajusta o layout de um modelo específico quando precisar, usando o mesmo editor da cliente.
-- O layout do modelo é o **ponto de partida**: a cliente personaliza tudo, menos a capa (§4.2). O painel do
-  layout e o primeiro uso explicam a diferença para o "Faça você mesmo" (que só acrescenta subir a própria capa).
+- Só da vendedora (sem modelos da plataforma no MVP). **Capas não viram modelo sozinhas**: o modelo pronto é um
+  produto que a vendedora monta (ex.: um que ela já vendeu) e deixa em destaque na loja.
+- No produto do painel, seção **"Modelos prontos"** (mini 3D de cada um, "Fora da loja") e **"Criar novo modelo"**
+  (`/painel/produtos/{id}/modelos/novo`): **nome**, **categoria** (um tema da loja, ou "Nova categoria" na hora),
+  **capa** (da biblioteca, disponível no produto, filtrável por categoria), **arame** (cor do grupo de arame do
+  produto; vem marcado para a cliente) e **onde ficam os textos** (nome da cliente, ano, outros), no mesmo editor
+  da cliente, no tamanho padrão do produto (os outros se ajustam sozinhos). Prévia "Como a cliente vê" ao lado.
+  Editar, tirar/pôr na loja e apagar ficam na mesma tela. Ao salvar com categoria, a capa entra nesse tema.
+- `designs`: `name`, `theme_id` (categoria) e `option_defaults` (`{ [optionGroupId]: optionId }`); a mesma capa
+  pode virar mais de um modelo no produto. Modelos antigos (sem nome/categoria) usam o nome do arquivo e os temas
+  da capa. Visível na loja = `active` + capa pronta e ainda disponível no produto.
+- **Cada produto precisa de pelo menos um modelo pronto visível** para aparecer na página da loja e na busca;
+  o painel avisa ("sem modelo, este produto não aparece na sua loja").
+- **Herança**: o modelo não tem regras próprias; o que a cliente muda vem do produto (§6.4, "O que a cliente
+  muda nos modelos prontos"), tanto no editor da vendedora (aba **"Ver como a cliente"**, que abre o editor da loja
+  com as regras; texto fixo no produto aparece travado) quanto na loja e no servidor. **Exceção por modelo só
+  restringe**: no layout próprio do modelo a vendedora pode deixar mais textos fixos; um texto fixo no produto
+  continua fixo (não destrava). Grupo de opção fixo usa a escolha do modelo (`option_defaults`, ex.: o arame
+  dele); sem ela, o padrão do produto. Mudar as regras do produto vale na hora para todos os modelos: rascunho
+  fora das novas regras recomeça do modelo (opções fixas e enquadramento são corrigidos sozinhos); item já no
+  carrinho com textos fora das regras é recusado no envio com aviso.
+- O layout do modelo é o **ponto de partida**: a cliente personaliza dentro das regras, nunca a capa (§4.2). O
+  painel do layout e o primeiro uso explicam a diferença para o "Faça você mesmo" (que só acrescenta subir a
+  própria capa e não segue essas regras).
 
 ### 6.7 Fontes
 
@@ -450,7 +616,8 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 ### 6.9 Notificações à vendedora (sem WhatsApp automático)
 
 - **Push (PWA) + e-mail** para: pedido novo, pedido em espera por falta de crédito, saldo baixo
-  (≤ 5 disponíveis), pedido perto de expirar.
+  (≤ 5 disponíveis; não sai quando a renovação automática está pronta), pedido perto de expirar, e na renovação
+  automática (§5.5): aviso de renovação agendada (24 h antes), créditos renovados, cobrança recusada.
 - **Aviso no Início do painel**: sempre que chegaram pedidos desde a última vez que a vendedora viu a lista, um bloco
   destacado no topo do Início — "3 pedidos novos desde sua última visita" — lista os mais recentes (nº, cliente,
   hora; até 5, "e mais N") com link para cada um, botão "Ver todos os pedidos" e "Já vi, dispensar".
@@ -463,6 +630,9 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 ### 6.10 Compra de créditos
 
 Tela de vendas: o que é um crédito, pacotes, destaque no de 100, calculadora de horas economizadas (§8).
+A primeira compra acontece antes da loja, em `/painel/comecar` (§5.4.1). Na primeira compra, a opção "Renovar automaticamente quando os créditos estiverem acabando" (marcada) fica acima dos
+botões de compra; depois, o bloco "Renovação automática" (liga/desliga, pacote, cartão, aviso pendente) fica na
+mesma tela (§5.5).
 
 ## 7. Retenção de dados (LGPD e custo)
 
@@ -518,7 +688,7 @@ produtos gerados, receita do mês). Fora do MVP: entrar como a vendedora.
 
 ## 11. Pendências do dono
 
-1. Créditos grátis no cadastro (quantos, ou se haverá).
+1. ~~Créditos de cortesia no cadastro~~: decidido, não há; a loja exige o primeiro pacote pago (§5.4.1).
 2. Domínio da plataforma. O nome está decidido: **Capricha** (`NEXT_PUBLIC_BRAND_NAME`; identidade em `DESIGN.md`).
 3. Validar presets de tamanho (A6, colegial, universitário, A4) com fornecedores.
 4. Texto final dos Termos de Uso e da Política de Privacidade.

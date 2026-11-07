@@ -1,7 +1,7 @@
 "use server";
 
-import { findCreditPack } from "@capaki/domain";
-import { isOrdersError } from "@capaki/orders";
+import { findCreditPack, showAutoRenewOptInAtCheckout } from "@capaki/domain";
+import { getAutoRenewStatus, isOrdersError } from "@capaki/orders";
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -17,7 +17,13 @@ export async function purchaseAction(formData: FormData): Promise<void> {
   if (!findCreditPack(packKey)) redirect("/painel/creditos?pagamento=falha");
   let url: string;
   try {
-    url = (await startPurchase(store.id, packKey)).redirectUrl;
+    // A opção só existe na primeira compra (§5.5); depois, a renovação se configura no painel.
+    const optIn =
+      formData.get("autoRenew") === "on" &&
+      showAutoRenewOptInAtCheckout(
+        (await getAutoRenewStatus(store.id)).approvedPurchases,
+      );
+    url = (await startPurchase(store.id, packKey, optIn)).redirectUrl;
     (await cookies()).delete(CHOSEN_PACK_COOKIE);
   } catch (err) {
     console.error("[créditos] falha ao iniciar compra", err);

@@ -40,7 +40,7 @@ export default async function LoginPage({
           href={withNext("/cadastro", ctx.next)}
           className="font-semibold text-primary underline-offset-4 hover:underline"
         >
-          Criar conta grátis
+          Criar conta
         </Link>
       </p>
     </div>

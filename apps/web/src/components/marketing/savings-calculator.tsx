@@ -8,7 +8,7 @@ import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 import { formatBRL, formatBRLShort, formatNumber } from "./money";
 import { ctaClass } from "./primitives";
-import { SIGNUP_HREF } from "./site";
+import { CREATE_STORE_HREF } from "./site";
 
 const MIN_PRODUCTS = 10;
 const MAX_PRODUCTS = 500;
@@ -236,7 +236,7 @@ export function SavingsCalculator() {
           </dl>
 
           <Link
-            href={SIGNUP_HREF}
+            href={CREATE_STORE_HREF}
             className={cn(
               ctaClass("lg"),
               "h-auto min-h-13 w-full py-3 text-center whitespace-normal",

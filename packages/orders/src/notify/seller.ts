@@ -2,13 +2,41 @@
 // Push (PWA) + e-mail. Sem WhatsApp automático.
 
 import { getSystemDb, schema } from "@capaki/db";
-import { availableCredits, formatBrl } from "@capaki/domain";
+import {
+  autoRenewChargeAfter,
+  availableCredits,
+  findCreditPack,
+  formatBrl,
+  isAutoRenewReady,
+} from "@capaki/domain";
 import type { JobPayloads } from "@capaki/queue";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { sendEmail, simpleEmailHtml } from "./email";
 import { absoluteUrl, type PushMessage, sendPush } from "./push";
 
-const { stores, orders } = schema;
+const { stores, orders, autoRenewSettings, autoRenewCycles } = schema;
+
+/** "07/11 às 15:10" no horário de Brasília. */
+export function formatChargeDate(d: Date): string {
+  const parts = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("day")}/${get("month")} às ${get("hour")}:${get("minute")}`;
+}
+
+export interface AutoRenewNotificationContext {
+  packName: string;
+  credits: number;
+  amountCents: number;
+  chargeAfter: Date;
+  /** "Visa •••• 4242" (null = sem cartão cadastrado). */
+  card: string | null;
+}
 
 export type SellerNotificationKind = JobPayloads["notify.seller"]["kind"];
 
@@ -25,6 +53,7 @@ export function buildSellerNotification(
     customerName?: string | null;
     totalCents?: number;
     available: number;
+    autoRenew?: AutoRenewNotificationContext;
   },
 ): SellerNotification {
   const n = ctx.orderNumber !== undefined ? `#${ctx.orderNumber}` : "";
@@ -34,7 +63,43 @@ export function buildSellerNotification(
   const orderUrl = ctx.orderId
     ? `/painel/pedidos/${ctx.orderId}`
     : "/painel/pedidos";
+  const r = ctx.autoRenew;
+  const renewal = r
+    ? `pacote ${r.packName} (${r.credits} créditos, ${formatBrl(r.amountCents)})`
+    : "pacote escolhido";
+  const card = r?.card ? ` no cartão ${r.card}` : "";
+  const left =
+    ctx.available === 1
+      ? "Resta 1 crédito disponível"
+      : `Restam ${ctx.available} créditos disponíveis`;
   switch (kind) {
+    case "auto_renew_notice":
+      return {
+        title: "Seus créditos estão acabando",
+        subject: "Seus créditos estão acabando: renovação automática agendada",
+        body: `${left}. Em ${r ? formatChargeDate(r.chargeAfter) : "24 horas"} vamos renovar o ${renewal}${card}. Não quer renovar agora? Desative em Créditos antes disso.`,
+        url: "/painel/creditos#renovacao",
+        tag: "auto-renew",
+        actionLabel: "Ver renovação automática",
+      };
+    case "auto_renew_succeeded":
+      return {
+        title: "Créditos renovados",
+        subject: `Créditos renovados: +${r?.credits ?? ""} créditos`.trim(),
+        body: `A renovação automática cobrou o ${renewal}${card}. Os créditos já estão no seu saldo.`,
+        url: "/painel/creditos",
+        tag: "auto-renew",
+        actionLabel: "Ver créditos",
+      };
+    case "auto_renew_failed":
+      return {
+        title: "Não conseguimos renovar seus créditos",
+        subject: "Não conseguimos renovar seus créditos",
+        body: `A cobrança do ${renewal}${card} foi recusada e a renovação automática foi desativada. Confira o cartão ou compre um pacote para não deixar pedidos em espera.`,
+        url: "/painel/creditos#renovacao",
+        tag: "auto-renew",
+        actionLabel: "Resolver agora",
+      };
     case "order_new":
       return {
         title: `Pedido novo ${n}`,
@@ -109,6 +174,56 @@ export async function notifySeller(
   )
     return { push: 0, email: false };
 
+  // Renovação automática: contexto do ciclo; aviso velho (ciclo já encerrado) não sai.
+  let autoRenew: AutoRenewNotificationContext | undefined;
+  if (data.kind.startsWith("auto_renew_")) {
+    if (!data.autoRenewCycleId) return { push: 0, email: false };
+    const [cycle] = await db
+      .select()
+      .from(autoRenewCycles)
+      .where(eq(autoRenewCycles.id, data.autoRenewCycleId));
+    if (!cycle) return { push: 0, email: false };
+    if (data.kind === "auto_renew_notice" && cycle.status !== "notified")
+      return { push: 0, email: false };
+    const [settings] = await db
+      .select()
+      .from(autoRenewSettings)
+      .where(eq(autoRenewSettings.storeId, store.id));
+    autoRenew = {
+      packName: findCreditPack(cycle.packKey)?.name ?? cycle.packKey,
+      credits: cycle.credits,
+      amountCents: cycle.amountCents,
+      chargeAfter: cycle.chargeAfter,
+      card: settings?.cardLast4
+        ? `${cardBrandLabel(settings.cardBrand)} •••• ${settings.cardLast4}`
+        : null,
+    };
+  }
+  // Com a renovação automática pronta, o aviso dela substitui o de saldo baixo.
+  if (data.kind === "low_balance") {
+    const [settings] = await db
+      .select()
+      .from(autoRenewSettings)
+      .where(eq(autoRenewSettings.storeId, store.id));
+    if (
+      settings &&
+      isAutoRenewReady({
+        enabled: settings.enabled,
+        hasCard: Boolean(settings.providerPaymentProfileId),
+        pack: findCreditPack(settings.packKey) ?? null,
+      })
+    )
+      return { push: 0, email: false };
+  }
+
+  const sentAt = new Date();
+  if (data.kind === "auto_renew_notice" && autoRenew)
+    autoRenew.chargeAfter = new Date(
+      Math.max(
+        autoRenew.chargeAfter.getTime(),
+        autoRenewChargeAfter(sentAt).getTime(),
+      ),
+    );
   const message = buildSellerNotification(data.kind, {
     orderId: order?.id,
     orderNumber: order?.number,
@@ -118,6 +233,7 @@ export async function notifySeller(
       balance: store.creditBalance,
       reserved: store.creditReserved,
     }),
+    autoRenew,
   });
   const push = await sendPush(store.id, message);
   const email = await ownerEmail(store.ownerUserId);
@@ -138,5 +254,32 @@ export async function notifySeller(
       `[notify] loja ${store.slug} sem e-mail cadastrado · ${message.subject}`,
     );
   }
+  // Aviso entregue: a cobrança só sai 24 h depois daqui (o mesmo horário que foi escrito no aviso).
+  if (data.kind === "auto_renew_notice" && data.autoRenewCycleId && autoRenew)
+    await db
+      .update(autoRenewCycles)
+      .set({ noticeSentAt: sentAt, chargeAfter: autoRenew.chargeAfter })
+      .where(
+        and(
+          eq(autoRenewCycles.id, data.autoRenewCycleId),
+          eq(autoRenewCycles.status, "notified"),
+        ),
+      );
   return { push: push.sent, email: Boolean(email) };
+}
+
+const CARD_BRANDS: Record<string, string> = {
+  visa: "Visa",
+  master: "Mastercard",
+  elo: "Elo",
+  amex: "Amex",
+  hipercard: "Hipercard",
+  debvisa: "Visa Débito",
+  debmaster: "Mastercard Débito",
+  debelo: "Elo Débito",
+};
+
+export function cardBrandLabel(brand: string | null): string {
+  if (!brand) return "Cartão";
+  return CARD_BRANDS[brand] ?? brand.charAt(0).toUpperCase() + brand.slice(1);
 }

@@ -80,7 +80,7 @@ describe.skipIf(!enabled)("tarefas de capas (integração)", () => {
     await db.delete(stores).where(eq(stores.id, storeId));
   });
 
-  it("processa uma capa enviada e cria o modelo pronto", async () => {
+  it("processa uma capa enviada sem criar modelo pronto sozinha", async () => {
     const png = await readFile(fx.loose[0] ?? "");
     const [art] = await db
       .insert(coverArts)
@@ -115,7 +115,8 @@ describe.skipIf(!enabled)("tarefas de capas (integração)", () => {
       .select()
       .from(designs)
       .where(eq(designs.coverArtId, art.id));
-    expect(ds).toHaveLength(1);
+    // A vendedora monta os modelos prontos no painel (spec §4.2): a capa só entra na biblioteca.
+    expect(ds).toHaveLength(0);
     // Repetir não refaz nada.
     expect(await processCoverArt(storeId, art.id)).toBe("skipped");
   });

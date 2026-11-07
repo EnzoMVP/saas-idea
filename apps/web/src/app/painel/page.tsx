@@ -13,11 +13,13 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AutoRenewNotice } from "@/components/panel/auto-renew-notice";
 import { NewOrdersNotice } from "@/components/panel/new-orders-notice";
 import { ShareActions } from "@/components/panel/share-actions";
 import { buttonVariants } from "@/components/ui/button";
 import { requireSeller } from "@/lib/auth/session";
 import { APP_URL } from "@/lib/brand";
+import { getAutoRenewView } from "@/lib/credits/auto-renew";
 import { chosenPackHref, readChosenPack } from "@/lib/credits/chosen-pack";
 import { getNewOrders } from "@/lib/panel/new-orders-server";
 import {
@@ -93,7 +95,7 @@ export default async function PanelHome() {
   const chosen = await readChosenPack();
   // Antes das consultas: pedido que chegar enquanto a tela monta não some ao dispensar o aviso.
   const renderedAt = new Date();
-  const [state, counts, newOrders] = await Promise.all([
+  const [state, counts, newOrders, autoRenew] = await Promise.all([
     getOnboardingState(store),
     orderCounts(store.id, [
       "awaiting_approval",
@@ -102,6 +104,7 @@ export default async function PanelHome() {
       "in_production",
     ]),
     getNewOrders(store),
+    getAutoRenewView(store.id),
   ]);
   const credits = availableCredits(store);
   const firstName = session.name.split(" ")[0] || session.name;
@@ -118,6 +121,8 @@ export default async function PanelHome() {
       </header>
 
       <NewOrdersNotice newOrders={newOrders} renderedAt={renderedAt} />
+
+      <AutoRenewNotice view={autoRenew} />
 
       <section
         className={cn(
@@ -144,7 +149,7 @@ export default async function PanelHome() {
         >
           {chosen ? `Comprar o pacote ${chosen.name}` : "Comprar créditos"}
         </Link>
-        {credits <= LOW_BALANCE_THRESHOLD ? (
+        {credits <= LOW_BALANCE_THRESHOLD && autoRenew.state !== "on" ? (
           <p className="w-full rounded-xl bg-white/15 px-3 py-2 text-sm">
             {credits === 0
               ? "Sem créditos, os pedidos novos ficam em espera até você recarregar."
@@ -251,6 +256,7 @@ export default async function PanelHome() {
             href={`/${store.slug}`}
             target="_blank"
             rel="noreferrer"
+            data-tour="view-store"
             className={cn(
               buttonVariants({ variant: "ghost" }),
               "h-10 rounded-xl text-primary",

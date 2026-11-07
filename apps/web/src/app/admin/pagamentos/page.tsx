@@ -99,12 +99,19 @@ export default async function AdminPaymentsPage({
                     {formatDateTime(p.createdAt)}
                   </TableCell>
                   <TableCell>
-                    <Link
-                      href={`/admin/lojas/${p.storeId}`}
-                      className="hover:underline"
-                    >
-                      {p.storeName ?? "Loja removida"}
-                    </Link>
+                    {p.storeId ? (
+                      <Link
+                        href={`/admin/lojas/${p.storeId}`}
+                        className="hover:underline"
+                      >
+                        {p.storeName ?? "Loja removida"}
+                      </Link>
+                    ) : (
+                      // Primeira compra (§5.4.1): a loja ainda não foi criada.
+                      <span className="text-muted-foreground">
+                        Loja ainda não criada
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell>{formatInt(p.credits)} créditos</TableCell>
                   <TableCell className="text-right tabular-nums">

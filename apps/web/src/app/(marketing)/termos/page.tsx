@@ -168,9 +168,10 @@ const sections: LegalSection[] = [
         <h3>Como os créditos funcionam</h3>
         <ul>
           <li>
-            Criar a loja é gratuito e não há mensalidade. A Vendedora compra
-            pacotes de créditos (a partir de {minPack} créditos) pelos preços
-            exibidos na Plataforma no momento da compra.
+            Não há mensalidade. A loja é criada depois da compra do primeiro
+            pacote de créditos, e a Vendedora compra pacotes de créditos (a
+            partir de {minPack} créditos) pelos preços exibidos na Plataforma no
+            momento da compra.
           </li>
           <li>
             Quando a Cliente envia um pedido, os créditos necessários ficam

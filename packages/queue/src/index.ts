@@ -19,8 +19,17 @@ export interface JobPayloads {
   /** Notifica a vendedora (push + e-mail). */
   "notify.seller": {
     storeId: string;
-    kind: "order_new" | "order_held" | "low_balance" | "order_expiring";
+    kind:
+      | "order_new"
+      | "order_held"
+      | "low_balance"
+      | "order_expiring"
+      | "auto_renew_notice"
+      | "auto_renew_succeeded"
+      | "auto_renew_failed";
     orderId?: string;
+    /** Ciclo da renovação automática (avisos auto_renew_*). */
+    autoRenewCycleId?: string;
   };
   /** Varredura periódica: expira pedidos pendentes há 7 dias. */
   "cron.expire-orders": Record<string, never>;
@@ -28,6 +37,8 @@ export interface JobPayloads {
   "cron.cleanup": Record<string, never>;
   /** Varredura diária: apaga as lojas encerradas há mais de 30 dias (banco, arquivos e usuária). */
   "cron.delete-closed-stores": Record<string, never>;
+  /** A cada 15 min: renovação automática de créditos — avisa, cobra e concilia (§5.5). */
+  "cron.auto-renew": Record<string, never>;
 }
 
 export type JobName = keyof JobPayloads;
@@ -43,6 +54,7 @@ export const JOB_NAMES = [
   "cron.expire-orders",
   "cron.cleanup",
   "cron.delete-closed-stores",
+  "cron.auto-renew",
 ] as const satisfies readonly JobName[];
 
 let boss: PgBoss | undefined;

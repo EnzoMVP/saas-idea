@@ -2,7 +2,12 @@
 // de cartão: a vendedora é redirecionada para o checkout_url e o crédito só sai pelo webhook aprovado.
 import "server-only";
 import { formatBrl } from "@capaki/domain";
-import type { PaymentRow, ProviderPaymentUpdate } from "@capaki/orders";
+import {
+  decimalToCents,
+  mapOrderStatus,
+  type PaymentRow,
+  type ProviderPaymentUpdate,
+} from "@capaki/orders";
 import {
   InvalidWebhookSignatureError,
   MercadoPagoConfig,
@@ -25,15 +30,18 @@ function client(): Order {
 
 const centsToDecimal = (cents: number) => (cents / 100).toFixed(2);
 
-export function decimalToCents(
-  value: string | undefined | null,
-): number | null {
-  if (value === undefined || value === null || value === "") return null;
-  const n = Number(value);
-  return Number.isFinite(n) ? Math.round(n * 100) : null;
-}
+// Mapeamento de status compartilhado com a cobrança da renovação automática (worker).
+export { decimalToCents, mapOrderStatus };
 
 export const PAYMENT_RETURN_PATH = "/painel/creditos";
+/** Primeira compra, antes da loja (§5.4.1): volta para o primeiro uso, que libera a criação da loja. */
+export const FIRST_PURCHASE_RETURN_PATH = "/painel/comecar";
+
+export function paymentReturnPath(
+  payment: Pick<PaymentRow, "storeId">,
+): string {
+  return payment.storeId ? PAYMENT_RETURN_PATH : FIRST_PURCHASE_RETURN_PATH;
+}
 export const WEBHOOK_PATH = "/api/webhooks/mercadopago";
 
 /** Cria a order no Mercado Pago; devolve o id e a URL do checkout. */
@@ -41,7 +49,7 @@ export async function createCheckout(
   payment: PaymentRow,
 ): Promise<{ providerOrderId: string; checkoutUrl: string }> {
   const back = (result: string) =>
-    `${APP_URL}${PAYMENT_RETURN_PATH}?pagamento=${result}&id=${payment.id}`;
+    `${APP_URL}${paymentReturnPath(payment)}?pagamento=${result}&id=${payment.id}`;
   const title = `${payment.credits} créditos ${BRAND_NAME}`;
   const res = await client().create({
     body: {
@@ -100,30 +108,6 @@ export function validateWebhookSignature(input: {
     if (err instanceof InvalidWebhookSignatureError)
       return { ok: false, reason: err.reason };
     throw err;
-  }
-}
-
-/** Status da order no Mercado Pago → nosso status de pagamento (null = ainda pendente). */
-export function mapOrderStatus(
-  status: string | undefined,
-  detail: string | undefined,
-): ProviderPaymentUpdate["status"] | null {
-  switch (status) {
-    case "processed":
-      return detail === undefined || detail === "accomplished"
-        ? "approved"
-        : null;
-    case "failed":
-      return "rejected";
-    case "canceled":
-    case "cancelled":
-    case "expired":
-      return "cancelled";
-    case "refunded":
-    case "charged_back":
-      return "refunded";
-    default:
-      return null;
   }
 }
 

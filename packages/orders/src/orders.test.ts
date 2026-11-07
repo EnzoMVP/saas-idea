@@ -162,8 +162,13 @@ describe("extrato de créditos", () => {
     ).rejects.toMatchObject({ code: "insufficient_credits" });
     const moved = await adjustCredits(s.storeId, -2, "estorno", "admin");
     expect(moved).toMatchObject({ balance: 1, reserved: 1, available: 0 });
-    const ledger = await f.ledgerOf(s.storeId);
-    expect(ledger.at(-1)).toMatchObject({
+    // Busca pelo tipo, não pela posição: a ordem por horário não é garantida entre conexões
+    // (relógio do Postgres no Docker pode ajustar), e só o ajuste aprovado deve virar linha.
+    const adjustments = (await f.ledgerOf(s.storeId)).filter(
+      (e) => e.kind === "manual_adjustment",
+    );
+    expect(adjustments).toHaveLength(1);
+    expect(adjustments[0]).toMatchObject({
       kind: "manual_adjustment",
       reason: "estorno",
       actor: "admin",
@@ -829,5 +834,104 @@ describe("prazos", () => {
       balance: 1,
       reserved: 0,
     });
+  });
+});
+
+describe("modelo pronto segue as regras do produto (§6.6)", () => {
+  async function setRules(s: TestStore, rules: object, layoutLocked = false) {
+    await db
+      .update(schema.products)
+      .set({
+        designRules: rules,
+        ...(layoutLocked
+          ? {
+              defaultTextLayout: f
+                .artDesign("layout")
+                .textBoxes.map((b) => ({ ...b, locked: true })),
+            }
+          : {}),
+      })
+      .where(eq(schema.products.id, s.productId));
+  }
+
+  it("padrão: a cliente muda tudo (cor, posição, caixa nova)", async () => {
+    const s = await f.createTestStore({ credits: 10 });
+    const base = f.artDesign(s.artId);
+    const [nome] = base.textBoxes;
+    if (!nome) throw new Error("caixa");
+    const design = {
+      ...base,
+      textBoxes: [
+        { ...nome, colorHex: "#ff0000", x: 10, fontSize: 20 },
+        { ...nome, id: "nova", text: "2027", y: 40 },
+      ],
+    };
+    await okOrder(s, [f.cartItem(s, { design })]);
+  });
+
+  it("só as palavras: troca o texto; caixa nova ou outra cor é recusada", async () => {
+    const s = await f.createTestStore({ credits: 10 });
+    await setRules(s, { texts: "words" });
+    await okOrder(s, [
+      f.cartItem(s, { design: f.artDesign(s.artId, "Maria") }),
+    ]);
+    const base = f.artDesign(s.artId);
+    const [nome] = base.textBoxes;
+    if (!nome) throw new Error("caixa");
+    const recolored = {
+      ...base,
+      textBoxes: [{ ...nome, colorHex: "#ff0000" }],
+    };
+    const r1 = await submit(s, [f.cartItem(s, { design: recolored })]);
+    expect(r1.result).toMatchObject({ ok: false, error: "invalid_input" });
+    const extra = {
+      ...base,
+      textBoxes: [nome, { ...nome, id: "nova", text: "oi" }],
+    };
+    const r2 = await submit(s, [f.cartItem(s, { design: extra })]);
+    expect(r2.result).toMatchObject({ ok: false, error: "invalid_input" });
+  });
+
+  it("texto fixo do produto não muda; o faça você mesmo continua livre", async () => {
+    const s = await f.createTestStore({ credits: 10 });
+    await setRules(s, {}, true);
+    const changed = await submit(s, [
+      f.cartItem(s, { design: f.artDesign(s.artId, "Outro nome") }),
+    ]);
+    expect(changed.result).toMatchObject({ ok: false, error: "invalid_input" });
+    await okOrder(s, [
+      f.cartItem(s, { design: f.artDesign(s.artId, "Ana Clara") }),
+    ]);
+    await okOrder(s, [
+      f.cartItem(s, {
+        mode: "diy",
+        designId: undefined,
+        design: f.artDesign(s.artId, "Outro nome"),
+      }),
+    ]);
+  });
+
+  it("opção fixa vai no padrão da vendedora e o enquadramento travado é o do modelo", async () => {
+    const s = await f.createTestStore({ credits: 10 });
+    await setRules(s, { coverAdjust: false, fixedGroupIds: [s.wireGroupId] });
+    const design = {
+      ...f.artDesign(s.artId),
+      background: {
+        kind: "art" as const,
+        artId: s.artId,
+        adjust: { zoom: 2, offsetX: 5, offsetY: 5 },
+      },
+    };
+    // A cliente pediu prata (cartItem) e zoom 2: vale o dourado (padrão) e o enquadramento automático.
+    const r = await okOrder(s, [f.cartItem(s, { design })]);
+    const [item] = await db
+      .select()
+      .from(schema.orderItems)
+      .where(eq(schema.orderItems.orderId, r.orderId));
+    expect(
+      item?.options.find((o) => o.groupId === s.wireGroupId)?.optionId,
+    ).toBe(s.wireOptionIds[0]);
+    const bg = item?.design.background;
+    expect(bg?.kind === "art" ? bg.adjust : undefined).toBeUndefined();
   });
 });

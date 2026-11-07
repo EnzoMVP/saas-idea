@@ -1,12 +1,12 @@
 import { DEFAULT_SPEC } from "@capaki/print-engine";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { listDpiSizes, syncDesigns } from "./catalog";
-import { getSystemDb, withStore } from "./client";
-import { coverArts, designs, productSizes, products, stores } from "./schema";
+import { listDpiSizes } from "./catalog";
+import { getSystemDb } from "./client";
+import { coverArts, productSizes, products, stores } from "./schema";
 
 // Requer o Postgres local (pnpm infra:up && pnpm db:migrate).
-describe("syncDesigns", () => {
+describe("listDpiSizes", () => {
   const sys = getSystemDb();
   const tag = `sync${Date.now()}`;
   let storeId = "";
@@ -15,7 +15,7 @@ describe("syncDesigns", () => {
     if (storeId) await sys.delete(stores).where(eq(stores.id, storeId));
   });
 
-  it("cria um modelo por capa pronta × produto disponível e acompanha mudanças", async () => {
+  it("lista só tamanhos ativos de produtos ativos", async () => {
     const [store] = await sys
       .insert(stores)
       .values({
@@ -65,71 +65,10 @@ describe("syncDesigns", () => {
       .returning();
     if (!all || !onlyCaderno || !processing || !back) throw new Error("capas");
 
-    // Pela transação da loja (RLS), como o painel faz.
-    const first = await withStore(storeId, (tx) => syncDesigns(tx, storeId));
-    expect(first).toEqual({ activated: 3, deactivated: 0 });
-
-    // Idempotente.
-    expect(await syncDesigns(sys, storeId)).toEqual({
-      activated: 0,
-      deactivated: 0,
-    });
-
-    const rows = await sys
-      .select({
-        productId: designs.productId,
-        artId: designs.coverArtId,
-        active: designs.active,
-      })
-      .from(designs)
-      .where(eq(designs.storeId, storeId));
-    const pairs = rows.map(
-      (r) => `${r.productId === agenda.id ? "agenda" : "caderno"}:${r.artId}`,
-    );
-    expect(pairs.sort()).toEqual(
-      [
-        `agenda:${all.id}`,
-        `caderno:${all.id}`,
-        `caderno:${onlyCaderno.id}`,
-      ].sort(),
-    );
-
-    // Tirar a capa "a" da agenda desativa o modelo (sem apagar).
-    await sys
-      .update(coverArts)
-      .set({ productIds: [caderno.id] })
-      .where(eq(coverArts.id, all.id));
-    expect(await syncDesigns(sys, storeId)).toEqual({
-      activated: 0,
-      deactivated: 1,
-    });
-    const [inactive] = await sys
-      .select()
-      .from(designs)
-      .where(
-        and(eq(designs.productId, agenda.id), eq(designs.coverArtId, all.id)),
-      );
-    expect(inactive?.active).toBe(false);
-
-    // Voltar a disponibilidade reativa a mesma linha.
-    await sys
-      .update(coverArts)
-      .set({ productIds: null })
-      .where(eq(coverArts.id, all.id));
-    expect(await syncDesigns(sys, storeId)).toEqual({
-      activated: 1,
-      deactivated: 0,
-    });
-
-    // Produto inativo desativa os modelos dele.
     await sys
       .update(products)
       .set({ active: false })
       .where(eq(products.id, caderno.id));
-    expect(await syncDesigns(sys, storeId)).toEqual({
-      activated: 0,
-      deactivated: 2,
-    });
 
     const dpiSizes = await listDpiSizes(sys, storeId);
     expect(dpiSizes.map((s) => [s.productName, s.sizeLabel])).toEqual([

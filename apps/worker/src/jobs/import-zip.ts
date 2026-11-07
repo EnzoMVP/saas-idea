@@ -9,7 +9,7 @@ import { pipeline } from "node:stream/promises";
 import type { ReadableStream as NodeWebStream } from "node:stream/web";
 import { getSystemDb, schema } from "@capaki/db";
 import type { ImportReport } from "@capaki/db/art-dpi";
-import { finalizeBatch, refreshBatch, syncDesigns } from "@capaki/db/catalog";
+import { finalizeBatch, refreshBatch } from "@capaki/db/catalog";
 import {
   classifyZipEntry,
   extForContentType,
@@ -187,16 +187,13 @@ export async function importZip(
       await processCoverArt(storeId, art.id, {
         bytes,
         finalizeBatch: false,
-        syncDesigns: false,
       });
       done++;
       if (done % PROGRESS_EVERY === 0) {
-        await syncDesigns(db, storeId);
         await refreshBatch(db, storeId, batchId, { finalize: false });
       }
     }
 
-    await syncDesigns(db, storeId);
     await db
       .update(importBatches)
       .set({ report: { skipped } })

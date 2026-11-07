@@ -9,6 +9,8 @@ export const PUBLIC_ROUTES = [
 ] as const;
 
 export const SIGNUP_HREF = "/cadastro";
+/** "Criar loja": a loja só existe depois do primeiro pacote pago (spec §5.4.1), então leva aos pacotes. */
+export const CREATE_STORE_HREF = "/#precos";
 export const LOGIN_HREF = "/entrar";
 /** "Comprar" da landing: a rota guarda o pacote e leva ao cadastro (ou aos créditos, se logada). */
 export function choosePackHref(key: string): string {

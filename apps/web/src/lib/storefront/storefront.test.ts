@@ -22,14 +22,17 @@ import { friendlySubmitError, validateCheckout } from "./checkout";
 import {
   accessoriesFor,
   adaptTextBoxes,
+  applyFixedOptions,
   backCoverFor,
   buildInitialDesign,
   changeDesignSize,
   DIY_PLACEHOLDER_COLOR,
   defaultOptionIds,
+  enforceReadyRules,
   insideLayersFor,
   optionSummary,
   optionsInDisplayOrder,
+  readyDesignOptionIds,
   reconcileOptionIds,
   wireColorFor,
 } from "./design";
@@ -589,5 +592,131 @@ describe("status para a cliente", () => {
       "upcoming",
       "upcoming",
     ]);
+  });
+});
+
+describe("modelo pronto herda as regras do produto", () => {
+  const art = {
+    kind: "art" as const,
+    artId: "a1",
+    pixelSize: { width: 2000, height: 3000 },
+  };
+  const ready = (
+    rules: Partial<import("@capaki/domain").DesignRules> = {},
+    locked: string[] = [],
+  ) => ({
+    rules: {
+      texts: "free" as const,
+      coverAdjust: true,
+      fixedGroupIds: [],
+      ...rules,
+    },
+    lockedTextIds: locked,
+    textLayout: [box],
+    adjustBySize: { s2: { zoom: 1.5, offsetX: 0, offsetY: 0 } },
+  });
+  const state = (textBoxes: TextBox[], optionIds = { gw: "w1", gb: "b1" }) => ({
+    optionIds,
+    design: {
+      background: { ...art, adjust: { zoom: 3, offsetX: 1, offsetY: 1 } },
+      textBoxes,
+      backCover: { kind: "same_as_front" as const },
+    },
+  });
+
+  it("grupo fixo vai para o padrão da vendedora; os outros ficam", () => {
+    expect(applyFixedOptions(groups, { gw: "w1", gb: "b1" }, ["gw"])).toEqual({
+      gw: "w2",
+      gb: "b1",
+    });
+    const same = { gw: "w1" };
+    expect(applyFixedOptions(groups, same, [])).toBe(same);
+  });
+
+  it("modelo abre com as opções dele; grupo fixo sem escolha do modelo usa o padrão do produto", () => {
+    // Mesma regra da loja e do 3D do painel.
+    expect(
+      readyDesignOptionIds(groups, {
+        optionDefaults: { gw: "w1", gb: "sumiu" },
+        themeIds: [],
+        fixedGroupIds: [],
+      }),
+    ).toEqual({ gw: "w1", gb: "b1" });
+    expect(
+      readyDesignOptionIds(groups, {
+        optionDefaults: { gw: "w1" },
+        themeIds: [],
+        fixedGroupIds: ["gw"],
+      }).gw,
+    ).toBe("w1");
+    expect(
+      readyDesignOptionIds(groups, {
+        optionDefaults: {},
+        themeIds: [],
+        fixedGroupIds: ["gw"],
+      }).gw,
+    ).toBe("w2");
+  });
+
+  it("livre: mantém o que a cliente fez", () => {
+    const s = state([{ ...box, text: "Ana", x: 5, colorHex: "#f00" }]);
+    expect(enforceReadyRules(ready(), groups, s, "s1", A5, A5)).toEqual(s);
+  });
+
+  it("só as palavras: rascunho com fonte trocada recomeça; outro tamanho escala o esperado", () => {
+    const words = ready({ texts: "words" });
+    expect(
+      enforceReadyRules(
+        words,
+        groups,
+        state([{ ...box, fontId: "x" }]),
+        "s1",
+        A5,
+        A5,
+      ),
+    ).toBeNull();
+    const scaled = adaptTextBoxes([{ ...box, text: "Ana" }], A5, A5x2);
+    expect(
+      enforceReadyRules(words, groups, state(scaled), "s2", A5x2, A5),
+    ).not.toBeNull();
+  });
+
+  it("texto fixo alterado recomeça", () => {
+    expect(
+      enforceReadyRules(
+        ready({}, ["nome"]),
+        groups,
+        state([{ ...box, text: "Ana" }]),
+        "s1",
+        A5,
+        A5,
+      ),
+    ).toBeNull();
+  });
+
+  it("enquadramento travado volta ao da vendedora no tamanho; opção fixa corrige a contracapa", () => {
+    const r = enforceReadyRules(
+      ready({ coverAdjust: false, fixedGroupIds: ["gw", "gb"] }),
+      groups,
+      state([box]),
+      "s2",
+      A5,
+      A5,
+    );
+    expect(r?.design.background).toEqual({
+      ...art,
+      adjust: { zoom: 1.5, offsetX: 0, offsetY: 0 },
+    });
+    expect(r?.optionIds).toEqual({ gw: "w2", gb: "b1" });
+    expect(r?.design.backCover).toEqual({ kind: "solid", colorHex: "#efe6d8" });
+    const noAdjust = enforceReadyRules(
+      ready({ coverAdjust: false }),
+      groups,
+      state([box]),
+      "s1",
+      A5,
+      A5,
+    );
+    expect(noAdjust?.design.background).toEqual(art);
   });
 });
