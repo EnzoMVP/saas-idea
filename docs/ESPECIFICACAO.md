@@ -329,8 +329,38 @@ envio ──► aguardando_creditos ──(recarga, FIFO)──► aguardando_ap
 - Pagamento via **Mercado Pago Checkout Pro** (Pix + cartão), conta no CPF. Créditos liberados
   automaticamente pelo webhook. A plataforma nunca toca em dados de cartão. Sem boleto.
 - **Extrato** de toda movimentação: compra, reserva, liberação, consumo, ajuste manual (com motivo).
-- Créditos grátis no cadastro: **pendente** (ver §11). Até decidir, o admin concede manualmente.
+- **Sem créditos de cortesia no cadastro.** A loja só é criada depois do primeiro pacote pago (§5.4.1).
+  O admin pode conceder créditos por ajuste manual (§9).
 - **Renovação automática** opcional (cartão salvo): ver §5.5.
+
+### 5.4.1 Loja só depois do primeiro pacote pago
+
+Decisão do dono: a vendedora **compra um pacote antes de criar/montar a loja** (quem já pagou termina a loja).
+Na landing, todo "Criar loja" leva aos pacotes (`/#precos`).
+
+- **Fluxo**: escolhe o pacote (landing `#precos` → `/escolher-pacote?pacote=`) → cria conta / entra → paga no
+  Mercado Pago (mesmo checkout; em desenvolvimento o pagamento é simulado) → **só com pagamento aprovado** cria a
+  loja (nome, link, WhatsApp) → os créditos do pacote entram no extrato da loja nova → tutorial obrigatório (§6.2.1).
+- **Tudo em `/painel/comecar`** enquanto não há loja (o `/painel` sem loja leva para lá):
+  - sem compra: pacotes (o escolhido na landing marcado) + "Renovar automaticamente quando os créditos estiverem
+    acabando" **já marcada** (§5.5);
+  - pagamento pendente: "Aguardando pagamento", com atualização automática (a tela consulta a cada poucos segundos);
+    dá para escolher outro pacote;
+  - recusado/cancelado: aviso e os pacotes de novo para tentar outra vez (estornado volta a pedir o pacote);
+  - aprovado: o formulário da loja, com "X créditos vão entrar na sua loja".
+- **Modelagem**: o pagamento da primeira compra fica com a **usuária** (`payments.store_id` nulo, `payments.user_id`
+  preenchido; RLS própria: só a usuária vê os pagamentos sem loja dela, contexto `app.user_id`). Webhook aprovado
+  de pagamento sem loja só marca `approved` (nenhum crédito ainda). **Criar a loja**, numa transação: trava os
+  pagamentos sem loja da usuária, exige ao menos um aprovado (senão recusa: `payment_required`), cria a loja, passa
+  **todos** os pagamentos sem loja dela para a loja nova e credita cada aprovado com um lançamento `purchase` (o
+  índice único por pagamento no extrato impede duplicar). Pendentes passam para a loja e são creditados pelo webhook
+  normalmente. Dois pagamentos aprovados antes da loja = os dois entram. Pagamento aprovado e "não usado" =
+  aprovado com `store_id` nulo. Regra pura em `packages/domain` (`storeCreationGate`).
+- **Renovação automática**: marcada na primeira compra e aprovada → ligada para a loja criada, com o pacote comprado
+  (mesma regra de §5.5).
+- **No servidor**: a criação da loja é recusada sem pagamento aprovado não usado (não é só a tela que esconde).
+  Uma loja por usuária (índice único).
+- **Lojas existentes e de teste/seed** continuam como estão (nada retroativo).
 
 ### 5.5 Renovação automática
 
@@ -381,7 +411,7 @@ A vendedora pode deixar o pacote ser recomprado sozinho quando os créditos esti
 No topo, "Como a sua loja funciona" (aberto no primeiro acesso): materiais → produtos → capas e modelos prontos →
 a cliente personaliza (só os textos) → a vendedora recebe o arquivo pronto. Cada etapa explica a regra que importa.
 
-1. Loja: nome, link (`slug`), foto de perfil, banner, WhatsApp. Criada a loja, começa o tutorial guiado
+1. Loja: nome, link (`slug`), foto de perfil, banner, WhatsApp. Só depois do primeiro pacote pago (§5.4.1). Criada a loja, começa o tutorial guiado
    obrigatório (§6.2.1), que cobre materiais, capas, produto e modelo pronto; esta lista continua como o
    passo a passo completo (com fontes, folha de teste e divulgação) no Início.
 2. **Materiais** (§6.4.1). Aviso: produtos só podem ser montados com os materiais cadastrados (mínimo: um tamanho e
@@ -600,7 +630,7 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 ### 6.10 Compra de créditos
 
 Tela de vendas: o que é um crédito, pacotes, destaque no de 100, calculadora de horas economizadas (§8).
-Na primeira compra, a opção "Renovar automaticamente quando os créditos estiverem acabando" (marcada) fica acima dos
+A primeira compra acontece antes da loja, em `/painel/comecar` (§5.4.1). Na primeira compra, a opção "Renovar automaticamente quando os créditos estiverem acabando" (marcada) fica acima dos
 botões de compra; depois, o bloco "Renovação automática" (liga/desliga, pacote, cartão, aviso pendente) fica na
 mesma tela (§5.5).
 
@@ -658,7 +688,7 @@ produtos gerados, receita do mês). Fora do MVP: entrar como a vendedora.
 
 ## 11. Pendências do dono
 
-1. Créditos grátis no cadastro (quantos, ou se haverá).
+1. ~~Créditos de cortesia no cadastro~~: decidido, não há; a loja exige o primeiro pacote pago (§5.4.1).
 2. Domínio da plataforma. O nome está decidido: **Capricha** (`NEXT_PUBLIC_BRAND_NAME`; identidade em `DESIGN.md`).
 3. Validar presets de tamanho (A6, colegial, universitário, A4) com fornecedores.
 4. Texto final dos Termos de Uso e da Política de Privacidade.

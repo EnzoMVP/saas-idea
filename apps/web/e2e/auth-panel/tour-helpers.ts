@@ -2,7 +2,29 @@
 // Testes que não são do tutorial desligam ele direto no banco (mesmo DATABASE_URL do servidor de teste).
 import { deflateSync } from "node:zlib";
 import { getSystemDb, schema } from "@capaki/db";
+import { expect, type Page } from "@playwright/test";
 import { and, eq } from "drizzle-orm";
+
+/**
+ * Primeira compra (spec §5.4.1): a loja só é criada depois do pacote pago. No servidor de teste o
+ * Mercado Pago não está configurado, então o pagamento é aprovado pelo botão de simulação.
+ */
+export async function buyFirstPack(
+  page: Page,
+  packName = "Popular",
+): Promise<void> {
+  await expect(page.getByText("Escolha seu pacote de créditos")).toBeVisible();
+  await page.getByRole("button", { name: `Comprar ${packName}` }).click();
+  await expect(
+    page.getByRole("heading", { name: "Aguardando pagamento" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Simular pagamento aprovado" })
+    .click();
+  await expect(page.getByLabel("Nome da loja")).toBeVisible({
+    timeout: 15_000,
+  });
+}
 
 /** Desliga o tutorial da loja (como uma loja antiga): o painel fica livre para o resto do teste. */
 export async function disableTour(slug: string): Promise<void> {

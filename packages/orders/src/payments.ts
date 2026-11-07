@@ -1,9 +1,9 @@
 // Compra de pacotes de créditos (§5.4, §6.10). O provedor (Mercado Pago) fica em apps/web/src/lib/payments;
 // aqui só o registro do pagamento e a liberação idempotente dos créditos.
 
-import { getSystemDb, schema, withStore } from "@capaki/db";
+import { getSystemDb, schema, withStore, withUser } from "@capaki/db";
 import { findCreditPack } from "@capaki/domain";
-import { eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import {
   applyCheckoutOptIn,
   settleAutoRenewPayment,
@@ -44,6 +44,82 @@ export async function createPendingPayment(
   });
 }
 
+/**
+ * Primeira compra, antes de existir a loja (§5.4.1): o pagamento fica com a usuária (`store_id` nulo)
+ * e só vira crédito quando ela cria a loja (`createStoreFromPurchase`).
+ */
+export async function createUserPendingPayment(
+  userId: string,
+  packKey: string,
+  autoRenewOptIn = false,
+): Promise<PaymentRow> {
+  const pack = findCreditPack(packKey);
+  if (!pack)
+    throw new OrdersError("invalid_input", "Pacote de créditos inválido.");
+  return withUser(userId, async (tx) => {
+    const [row] = await tx
+      .insert(payments)
+      .values({
+        storeId: null,
+        userId,
+        packKey: pack.key,
+        credits: pack.credits,
+        amountCents: pack.priceCents,
+        autoRenewOptIn,
+      })
+      .returning();
+    if (!row) throw new Error("falha ao criar pagamento");
+    return row;
+  });
+}
+
+/** Grava o id da order no provedor de um pagamento sem loja. */
+export async function setUserPaymentPreference(
+  userId: string,
+  paymentId: string,
+  providerPreferenceId: string,
+): Promise<void> {
+  await withUser(userId, (tx) =>
+    tx
+      .update(payments)
+      .set({ providerPreferenceId })
+      .where(eq(payments.id, paymentId)),
+  );
+}
+
+/** Pagamentos da usuária ainda sem loja, do mais novo ao mais antigo. */
+export async function listUnclaimedPayments(
+  userId: string,
+): Promise<PaymentRow[]> {
+  return withUser(userId, (tx) =>
+    tx
+      .select()
+      .from(payments)
+      .where(and(isNull(payments.storeId), eq(payments.userId, userId)))
+      .orderBy(desc(payments.createdAt)),
+  );
+}
+
+/** Um pagamento da usuária ainda sem loja (tela de retorno do checkout antes da loja). */
+export async function getUnclaimedPayment(
+  userId: string,
+  paymentId: string,
+): Promise<PaymentRow | null> {
+  const [row] = await withUser(userId, (tx) =>
+    tx
+      .select()
+      .from(payments)
+      .where(
+        and(
+          eq(payments.id, paymentId),
+          isNull(payments.storeId),
+          eq(payments.userId, userId),
+        ),
+      ),
+  );
+  return row ?? null;
+}
+
 export async function setPaymentPreference(
   storeId: string,
   paymentId: string,
@@ -73,6 +149,11 @@ export interface PaymentUpdateResult {
   payment: PaymentRow;
   /** Créditos liberados AGORA (falso se já tinham sido liberados antes: idempotente). */
   credited: boolean;
+  /**
+   * Compra antes da loja aprovada: os créditos entram quando a loja for criada (§5.4.1).
+   * Sempre falso para pagamento com loja.
+   */
+  awaitingStore?: boolean;
   promotedOrderIds: string[];
 }
 
@@ -174,6 +255,17 @@ export async function applyPaymentUpdate(
       })
       .where(eq(payments.id, payment.id))
       .returning();
+    // Compra antes da loja (§5.4.1): fica aprovada e "não usada"; vira crédito ao criar a loja.
+    if (!payment.storeId)
+      return {
+        result: {
+          payment: row ?? payment,
+          credited: false,
+          awaitingStore: true,
+          promotedOrderIds: [],
+        },
+        jobs,
+      };
     await addPurchasedCredits(tx, payment.storeId, payment.id, payment.credits);
     const promoted = await promoteHeldOrders(tx, payment.storeId, now);
     jobs.push(...promoted.jobs);

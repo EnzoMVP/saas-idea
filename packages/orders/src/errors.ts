@@ -8,7 +8,11 @@ export type OrdersErrorCode =
   | "reason_required"
   | "invalid_input"
   | "not_editable"
-  | "item_unavailable";
+  | "item_unavailable"
+  /** Criar loja sem pacote pago (§5.4.1). */
+  | "payment_required"
+  /** A usuária já tem loja. */
+  | "store_exists";
 
 /** Erro de regra de negócio (mensagem já em português, pode ir para a tela). */
 export class OrdersError extends Error {

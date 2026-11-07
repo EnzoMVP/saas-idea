@@ -33,7 +33,7 @@ export function faqItems(brand: string): FaqItem[] {
     },
     {
       q: "Quanto custa?",
-      a: `Criar a loja é grátis e não tem mensalidade. Você compra pacotes de créditos: cada produto personalizado aprovado usa 1 crédito, a partir de ${formatBRL(lowestUnitPriceCents())}. Os créditos não expiram.`,
+      a: `Não tem mensalidade. Você começa comprando um pacote de créditos e cria a loja logo depois do pagamento: cada produto personalizado aprovado usa 1 crédito, a partir de ${formatBRL(lowestUnitPriceCents())}. Os créditos não expiram.`,
     },
     {
       q: "O que acontece se meus créditos acabarem?",
