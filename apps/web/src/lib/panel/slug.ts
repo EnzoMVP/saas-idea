@@ -2,6 +2,7 @@
 // troca 1 vez a cada 30 dias; o slug antigo redireciona por 90 dias.
 import {
   OLD_SLUG_REDIRECT_DAYS,
+  PLATFORM_STORE_SLUGS,
   RESERVED_SLUGS,
   SLUG_CHANGE_COOLDOWN_DAYS,
 } from "@capaki/domain";
@@ -86,7 +87,8 @@ export function validateSlug(slug: string): SlugProblem | null {
   if (!/^[a-z0-9-]+$/.test(slug)) return "invalid_chars";
   if (slug.startsWith("-") || slug.endsWith("-")) return "hyphen_edges";
   if (slug.includes("--")) return "double_hyphen";
-  if (RESERVED_SLUGS.includes(slug)) return "reserved";
+  if (RESERVED_SLUGS.includes(slug) || PLATFORM_STORE_SLUGS.includes(slug))
+    return "reserved";
   if (isProfane(slug)) return "profanity";
   return null;
 }

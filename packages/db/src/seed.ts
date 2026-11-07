@@ -1,5 +1,7 @@
-// Dados de demonstração para desenvolvimento: loja "Ana Papelaria" com uma agenda e um caderno.
+// Dados de demonstração: loja "Ana Papelaria" (desenvolvimento) com uma agenda e um caderno.
 // Uso: pnpm db:seed (idempotente: apaga e recria a loja demo).
+// A loja de demonstração da landing (§4.8) usa o mesmo seed com outra loja: SEED_STORE_SLUG, SEED_STORE_NAME e
+// SEED_OWNER_ID (ver `pnpm demo:capricha`).
 import { DEFAULT_SPEC } from "@capaki/print-engine";
 import { deletePrefix, keys } from "@capaki/storage";
 import { eq } from "drizzle-orm";
@@ -14,8 +16,11 @@ import {
   themes,
 } from "./schema";
 
-export const DEMO_STORE_SLUG = "ana-papelaria";
-export const DEMO_OWNER_USER_ID = "demo-user";
+export const DEMO_STORE_SLUG =
+  process.env.SEED_STORE_SLUG?.trim() || "ana-papelaria";
+export const DEMO_OWNER_USER_ID =
+  process.env.SEED_OWNER_ID?.trim() || "demo-user";
+const DEMO_STORE_NAME = process.env.SEED_STORE_NAME?.trim() || "Ana Papelaria";
 
 const db = getSystemDb();
 
@@ -35,7 +40,7 @@ const [store] = await db
   .values({
     ownerUserId: DEMO_OWNER_USER_ID,
     slug: DEMO_STORE_SLUG,
-    name: "Ana Papelaria",
+    name: DEMO_STORE_NAME,
     whatsapp: "5511999998888",
     creditBalance: 100,
   })

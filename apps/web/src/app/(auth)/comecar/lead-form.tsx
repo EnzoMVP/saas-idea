@@ -9,9 +9,12 @@ import { type LeadFormState, saveLeadAction } from "./actions";
 export function LeadForm({
   next,
   packKey,
+  origin,
 }: {
   next: string;
   packKey: string | null;
+  /** "loja-demo" = veio do "Quero minha loja assim" da loja de demonstração. */
+  origin: string | null;
 }) {
   const [state, action, pending] = useActionState<LeadFormState, FormData>(
     saveLeadAction,
@@ -23,6 +26,7 @@ export function LeadForm({
       <FormError message={state.form ?? null} />
       <input type="hidden" name="voltar" value={next} />
       {packKey ? <input type="hidden" name="pacote" value={packKey} /> : null}
+      {origin ? <input type="hidden" name="origem" value={origin} /> : null}
       <TextField
         label="Seu e-mail"
         name="email"

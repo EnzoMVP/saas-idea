@@ -95,7 +95,11 @@ export default async function AdminLeadsPage({
                       : "—"}
                   </TableCell>
                   <TableCell>
-                    {r.source === "pacote" ? "Pacote" : "Criar minha loja"}
+                    {r.source === "pacote"
+                      ? "Pacote"
+                      : r.source === "loja-demo"
+                        ? "Loja demo"
+                        : "Criar minha loja"}
                   </TableCell>
                   <TableCell>
                     {r.converted ? "Criou conta" : "Ainda não"}

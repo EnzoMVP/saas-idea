@@ -3,6 +3,7 @@
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import {
   AlertCircle,
+  ArrowRight,
   Info,
   Loader2,
   Pencil,
@@ -44,6 +45,7 @@ import {
   friendlySubmitError,
   validateCheckout,
 } from "@/lib/storefront/checkout";
+import { DEMO_SIGNUP_HREF } from "@/lib/storefront/demo";
 import { formatBRL, pluralize } from "@/lib/storefront/format";
 import { rememberOrder } from "@/lib/storefront/my-orders-store";
 import type { CartEntry, CartEntryDisplay } from "@/lib/storefront/types";
@@ -302,6 +304,10 @@ export function CartView({
   }
 
   async function onSubmit(e: React.FormEvent) {
+    if (store.demo) {
+      e.preventDefault();
+      return;
+    }
     e.preventDefault();
     if (sending || !cart) return;
     setSubmitError(null);
@@ -397,107 +403,150 @@ export function CartView({
           </span>
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="customer-name">Seu nome</Label>
-          <Input
-            id="customer-name"
-            autoComplete="name"
-            value={name}
-            maxLength={80}
-            onChange={(e) => {
-              setName(e.target.value);
-              setFieldErrors((f) => ({ ...f, customerName: undefined }));
-            }}
-            aria-invalid={!!fieldErrors.customerName}
-            className="h-12 rounded-xl text-base"
-            placeholder="Como a vendedora vai te chamar"
-          />
-          {fieldErrors.customerName && (
-            <p className="text-sm text-destructive">
-              {fieldErrors.customerName}
-            </p>
-          )}
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="customer-whatsapp">Seu WhatsApp</Label>
-          <Input
-            id="customer-whatsapp"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel-national"
-            value={whatsapp}
-            onChange={(e) => {
-              setWhatsapp(maskBrazilPhoneInput(e.target.value));
-              setFieldErrors((f) => ({ ...f, customerWhatsapp: undefined }));
-            }}
-            aria-invalid={!!fieldErrors.customerWhatsapp}
-            className="h-12 rounded-xl text-base"
-            placeholder="(11) 99999-8888"
-          />
-          {fieldErrors.customerWhatsapp && (
-            <p className="text-sm text-destructive">
-              {fieldErrors.customerWhatsapp}
-            </p>
-          )}
-        </div>
+        {store.demo ? (
+          <DemoCheckout />
+        ) : (
+          <>
+            <div className="space-y-1.5">
+              <Label htmlFor="customer-name">Seu nome</Label>
+              <Input
+                id="customer-name"
+                autoComplete="name"
+                value={name}
+                maxLength={80}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setFieldErrors((f) => ({ ...f, customerName: undefined }));
+                }}
+                aria-invalid={!!fieldErrors.customerName}
+                className="h-12 rounded-xl text-base"
+                placeholder="Como a vendedora vai te chamar"
+              />
+              {fieldErrors.customerName && (
+                <p className="text-sm text-destructive">
+                  {fieldErrors.customerName}
+                </p>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="customer-whatsapp">Seu WhatsApp</Label>
+              <Input
+                id="customer-whatsapp"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel-national"
+                value={whatsapp}
+                onChange={(e) => {
+                  setWhatsapp(maskBrazilPhoneInput(e.target.value));
+                  setFieldErrors((f) => ({
+                    ...f,
+                    customerWhatsapp: undefined,
+                  }));
+                }}
+                aria-invalid={!!fieldErrors.customerWhatsapp}
+                className="h-12 rounded-xl text-base"
+                placeholder="(11) 99999-8888"
+              />
+              {fieldErrors.customerWhatsapp && (
+                <p className="text-sm text-destructive">
+                  {fieldErrors.customerWhatsapp}
+                </p>
+              )}
+            </div>
 
-        <p className="flex gap-2.5 rounded-xl bg-accent/70 p-3.5 text-sm text-accent-foreground">
-          <Info className="mt-0.5 size-4 shrink-0" />O pagamento e a entrega são
-          combinados diretamente com a vendedora.
-        </p>
-
-        {submitError && (
-          <div
-            role="alert"
-            className="space-y-3 rounded-xl bg-destructive/10 p-4 text-sm"
-            data-testid="submit-error"
-          >
-            <p className="font-semibold text-destructive">
-              {submitError.title}
+            <p className="flex gap-2.5 rounded-xl bg-accent/70 p-3.5 text-sm text-accent-foreground">
+              <Info className="mt-0.5 size-4 shrink-0" />O pagamento e a entrega
+              são combinados diretamente com a vendedora.
             </p>
-            <p className="text-foreground/80">{submitError.description}</p>
-            {submitError.showSellerWhatsapp && (
-              <WhatsappButton href={contactLink} size="md" className="w-full">
-                Falar com a vendedora
-              </WhatsappButton>
+
+            {submitError && (
+              <div
+                role="alert"
+                className="space-y-3 rounded-xl bg-destructive/10 p-4 text-sm"
+                data-testid="submit-error"
+              >
+                <p className="font-semibold text-destructive">
+                  {submitError.title}
+                </p>
+                <p className="text-foreground/80">{submitError.description}</p>
+                {submitError.showSellerWhatsapp && (
+                  <WhatsappButton
+                    href={contactLink}
+                    size="md"
+                    className="w-full"
+                  >
+                    Falar com a vendedora
+                  </WhatsappButton>
+                )}
+              </div>
             )}
-          </div>
-        )}
 
-        {TURNSTILE_SITE_KEY && (
-          <Turnstile
-            ref={turnstile}
-            siteKey={TURNSTILE_SITE_KEY}
-            onSuccess={(t) => {
-              token.current = t;
-            }}
-            onExpire={() => {
-              token.current = null;
-            }}
-            options={{
-              action: "checkout",
-              appearance: "interaction-only",
-              size: "flexible",
-              language: "pt-br",
-            }}
-          />
-        )}
+            {TURNSTILE_SITE_KEY && (
+              <Turnstile
+                ref={turnstile}
+                siteKey={TURNSTILE_SITE_KEY}
+                onSuccess={(t) => {
+                  token.current = t;
+                }}
+                onExpire={() => {
+                  token.current = null;
+                }}
+                options={{
+                  action: "checkout",
+                  appearance: "interaction-only",
+                  size: "flexible",
+                  language: "pt-br",
+                }}
+              />
+            )}
 
-        <button
-          type="submit"
-          disabled={sending || totals.items === 0}
-          className={cn(
-            buttonVariants(),
-            "h-13 w-full rounded-xl text-base font-semibold",
-          )}
-          data-testid="submit-order"
-        >
-          {sending ? <Loader2 className="size-5 animate-spin" /> : null}
-          {sending
-            ? "Enviando…"
-            : `Enviar pedido · ${formatBRL(totals.totalCents)}`}
-        </button>
+            <button
+              type="submit"
+              disabled={sending || totals.items === 0}
+              className={cn(
+                buttonVariants(),
+                "h-13 w-full rounded-xl text-base font-semibold",
+              )}
+              data-testid="submit-order"
+            >
+              {sending ? <Loader2 className="size-5 animate-spin" /> : null}
+              {sending
+                ? "Enviando…"
+                : `Enviar pedido · ${formatBRL(totals.totalCents)}`}
+            </button>
+          </>
+        )}
       </form>
+    </div>
+  );
+}
+
+/** Loja de demonstração (§4.8): no lugar do envio, o convite para criar a loja de verdade. */
+function DemoCheckout() {
+  return (
+    <div
+      className="space-y-3 rounded-2xl bg-primary/8 p-4"
+      data-testid="demo-checkout"
+    >
+      <p className="text-[15px] font-semibold">
+        Aqui a sua cliente enviaria o pedido
+      </p>
+      <p className="text-sm text-foreground/75">
+        Esta é a loja de demonstração da Capricha, então nada é enviado. Na sua
+        loja, o pedido chega no seu painel com a arte pronta e o PDF no tamanho
+        certo para imprimir.
+      </p>
+      <Link
+        href={DEMO_SIGNUP_HREF}
+        className={cn(
+          buttonVariants(),
+          "h-13 w-full rounded-xl text-base font-semibold",
+        )}
+        data-testid="demo-signup"
+      >
+        Quero minha loja assim
+        <ArrowRight className="size-4" aria-hidden />
+      </Link>
     </div>
   );
 }

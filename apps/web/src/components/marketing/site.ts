@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { APP_URL, BRAND_NAME } from "@/lib/brand";
+import { DEMO_STORE_SLUG } from "@/lib/storefront/demo";
 
 /** Rotas públicas indexáveis (landing + jurídico). Lojas nunca entram no sitemap. */
 export const PUBLIC_ROUTES = [
@@ -20,8 +21,7 @@ export function choosePackHref(key: string): string {
   return `/escolher-pacote?pacote=${key}`;
 }
 
-/** Loja de exemplo linkada no hero; sem a variável, o link não aparece (a loja pode não existir). */
-const DEMO_STORE_SLUG = process.env.NEXT_PUBLIC_DEMO_STORE_SLUG?.trim();
+/** Loja de demonstração da Capricha (§4.8); sem a variável, os links não aparecem (a loja pode não existir). */
 export const DEMO_STORE_HREF = DEMO_STORE_SLUG ? `/${DEMO_STORE_SLUG}` : null;
 
 /**

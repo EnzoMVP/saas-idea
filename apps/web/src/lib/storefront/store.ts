@@ -6,6 +6,7 @@ import { isStoreOnline, RESERVED_SLUGS } from "@capaki/domain";
 import { and, eq, gt } from "drizzle-orm";
 import { cache } from "react";
 import { mediaUrl } from "@/lib/media";
+import { isDemoStoreSlug } from "./demo";
 import type { PublicStore } from "./types";
 
 export type StoreRow = typeof schema.stores.$inferSelect;
@@ -69,6 +70,7 @@ export const toPublicStore = cache(
     whatsapp: store.whatsapp,
     avatarUrl: mediaUrl(store.avatarKey, store.updatedAt),
     bannerUrl: mediaUrl(store.bannerKey, store.updatedAt),
+    demo: isDemoStoreSlug(store.slug),
   }),
 );
 

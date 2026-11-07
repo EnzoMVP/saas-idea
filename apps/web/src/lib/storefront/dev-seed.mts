@@ -7,6 +7,7 @@
 // Uso (na raiz, depois de `pnpm db:seed`):
 //   DATABASE_URL=postgres://app:app@localhost:5432/w_store S3_BUCKET=capaki-store \
 //     pnpm --filter @capaki/db exec tsx ../../apps/web/src/lib/storefront/dev-seed.mts
+import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { getSystemDb, schema } from "@capaki/db";
 import { ensureBucket, keys, putObject } from "@capaki/storage";
@@ -28,12 +29,16 @@ const raster = (svg: string, width: number, format: "png" | "webp") =>
     .toFormat(format)
     .toBuffer();
 
-const SLUG = "ana-papelaria";
+// Com SEED_STORE_SLUG (loja de demonstração da landing, §4.8): só as capas, os modelos, a foto e o banner dessa
+// loja (sem slug antigo nem loja suspensa). Aí também roda em produção: é a vitrine pública da Capricha.
+const SLUG = process.env.SEED_STORE_SLUG?.trim() || "ana-papelaria";
+/** Loja de demonstração da landing: ícone da Capricha como foto e nada de dados de teste extras. */
+const SHOWCASE = SLUG !== "ana-papelaria";
 const PER_THEME = 10;
 const W = 600;
 const H = 800;
 
-if (process.env.NODE_ENV === "production")
+if (process.env.NODE_ENV === "production" && !SHOWCASE)
   throw new Error("dev-seed só em desenvolvimento");
 
 let seed = 7;
@@ -203,10 +208,30 @@ await putObject(
   ),
   "image/webp",
 );
+if (SHOWCASE) {
+  // Foto da loja de demonstração: o ícone da Capricha.
+  const icon = await readFile(
+    new URL("../../../public/brand/capricha-icone.png", import.meta.url),
+  ).catch(() => null);
+  if (icon)
+    await putObject(
+      avatarKey,
+      await sharp(icon, { density: 72 })
+        .resize({ width: 400 })
+        .toFormat("webp")
+        .toBuffer(),
+      "image/webp",
+    );
+}
 await db
   .update(schema.stores)
   .set({ avatarKey, bannerKey })
   .where(eq(schema.stores.id, storeId));
+
+if (SHOWCASE) {
+  console.log(`${created} capas criadas na loja de demonstração /${SLUG}`);
+  process.exit(0);
+}
 
 // slug antigo → redireciona (90 dias)
 await db

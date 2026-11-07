@@ -109,6 +109,9 @@ export const RESERVED_SLUGS = [
   "sobre",
 ];
 
+/** Lojas da própria plataforma (loja de demonstração da landing, §4.8): existem, mas nenhuma vendedora pode usar o link. */
+export const PLATFORM_STORE_SLUGS: readonly string[] = ["capricha"];
+
 export * from "./account";
 export * from "./auto-renew";
 export * from "./credits";

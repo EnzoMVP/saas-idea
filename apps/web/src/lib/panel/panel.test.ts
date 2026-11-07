@@ -83,6 +83,8 @@ describe("slug", () => {
       "dev",
     ])
       expect(validateSlug(route)).toBe("reserved");
+    // Loja de demonstração da plataforma (§4.8): existe, mas nenhuma vendedora pega o link.
+    expect(validateSlug("capricha")).toBe("reserved");
     expect(validateSlug("loja-porra")).toBe("profanity");
     expect(validateSlug("p-u-t-a-ria")).toBe("profanity");
     expect(validateSlug("cu-de-loja")).toBe("profanity");

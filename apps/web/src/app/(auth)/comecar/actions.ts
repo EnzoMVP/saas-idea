@@ -33,8 +33,14 @@ export async function saveLeadAction(
       email,
       whatsapp,
       packKey: pack?.key ?? null,
-      // "pacote" = tocou num pacote; "criar-loja" = tocou em "Criar minha loja" (ainda sem pacote).
-      source: pack ? "pacote" : "criar-loja",
+      // "loja-demo" = "Quero minha loja assim" na loja de demonstração; "pacote" = tocou num pacote;
+      // "criar-loja" = tocou em "Criar minha loja" (ainda sem pacote).
+      source:
+        data.get("origem") === "loja-demo"
+          ? "loja-demo"
+          : pack
+            ? "pacote"
+            : "criar-loja",
     });
   } catch (err) {
     console.error("[leads] falha ao salvar contato", err);

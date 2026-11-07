@@ -282,6 +282,25 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
   Recuperação automática por WhatsApp + número do pedido fica **fora do MVP** (exigiria verificação do
   número, p.ex. código por WhatsApp, que é serviço pago).
 
+### 4.8 Loja de demonstração (Capricha)
+
+Uma loja de verdade da própria plataforma, `/capricha` (`NEXT_PUBLIC_DEMO_STORE_SLUG`; criada/recriada com
+`pnpm demo:capricha`: produtos, capas da Capricha, modelos prontos, foto e banner). Serve para a **vendedora** ver
+a loja como a cliente dela vê, antes de comprar.
+
+- **Na landing**, a seção "Entre na loja como a sua cliente entraria" (no lugar do estúdio ilustrativo) mostra os
+  primeiros produtos dela com a prévia 3D e leva à loja ("Abrir a loja de demonstração") ou direto a criar a
+  loja ("Quero minha loja assim"). Sem a loja configurada (ou fora do ar), volta o estúdio ilustrativo. A landing é
+  estática, refeita a cada 10 min.
+- **Na loja**: faixa fixa "Loja de demonstração" com "Quero minha loja assim"; sem "Falar com a loja" (o WhatsApp
+  dela não é de ninguém). Tudo funciona como numa loja comum: modelos, faça você mesmo, editor, 3D, carrinho.
+- **Sem pedido real**: no carrinho, no lugar de nome, WhatsApp e "Enviar pedido", aparece "Aqui a sua cliente
+  enviaria o pedido" e o botão **"Quero minha loja assim"**. O servidor também recusa qualquer envio para essa loja
+  (nada é gravado, nenhum crédito sai).
+- "Quero minha loja assim" leva a `/comecar?origem=loja-demo`: contato primeiro (§5.4.1), com origem
+  **"Loja demo"** em Admin → Contatos.
+- O link `capricha` é reservado: nenhuma vendedora pode escolhê-lo.
+
 ## 5. Pedidos e créditos
 
 ### 5.1 Unidade de cobrança
@@ -347,7 +366,7 @@ tem motivo para terminar.
 - **Contato primeiro (remarketing)**: a primeira coisa ao tocar em **"Criar minha loja"** (ou num pacote) é informar
   só o e-mail e o WhatsApp (`/comecar`), antes da conta e de comprar créditos: quem desiste já demonstrou interesse.
   O `/cadastro` sem esse contato manda para lá; tocar num pacote depois de já ter deixado o contato vai direto ao
-  cadastro. `leads.source`: `criar-loja` ou `pacote`. Fica na tabela `leads` (um por e-mail, o mais
+  cadastro. `leads.source`: `criar-loja`, `pacote` ou `loja-demo` (§4.8). Fica na tabela `leads` (um por e-mail, o mais
   recente vale; pacote escolhido e origem), que só o sistema/admin lê. O cadastro já vem preenchido com esse e-mail e
   WhatsApp. Ao criar a conta com o mesmo e-mail, o contato é marcado como convertido (`leads.user_id`). Admin →
   **Contatos** lista quem ainda não criou conta (o público do remarketing) e baixa a planilha (CSV). O texto da tela

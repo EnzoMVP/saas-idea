@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CartBar } from "@/components/storefront/cart-button";
+import { DemoBanner } from "@/components/storefront/demo-banner";
 import { InAppBrowserPrompt } from "@/components/storefront/inapp-browser-prompt";
 import { StoreProvider } from "@/components/storefront/store-context";
 import { resolveStore, toPublicStore } from "@/lib/storefront/store";
@@ -38,6 +39,7 @@ export default async function StoreLayout({
   return (
     <StoreProvider store={store}>
       <div className="flex min-h-dvh flex-col bg-[oklch(0.985_0.004_40)]">
+        {store.demo ? <DemoBanner /> : null}
         {children}
         <CartBar />
       </div>

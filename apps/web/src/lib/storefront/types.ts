@@ -21,6 +21,8 @@ export interface PublicStore {
   whatsapp: string;
   avatarUrl: string | null;
   bannerUrl: string | null;
+  /** Loja de demonstração da Capricha (§4.8): sem pedido real. */
+  demo: boolean;
 }
 
 export interface ProductCardView {

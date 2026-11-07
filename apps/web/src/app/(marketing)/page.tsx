@@ -1,7 +1,7 @@
 import { CREDIT_PACKS } from "@capaki/domain";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { CustomerStudio } from "@/components/marketing/customer-studio";
+import { DemoStoreShowcase } from "@/components/marketing/demo-store-showcase";
 import { Faq, faqItems } from "@/components/marketing/faq";
 import { JsonLd } from "@/components/marketing/json-ld";
 import { Pain } from "@/components/marketing/pain";
@@ -14,6 +14,10 @@ import { BRAND_NAME } from "@/lib/brand";
 const TITLE = `${BRAND_NAME}: chega de refazer capa, você só imprime`;
 const DESCRIPTION =
   "Para quem vende papelaria personalizada: chega de montar cada pedido no WhatsApp e refazer capa. Você manda o link da sua loja e o pedido chega com a arte pronta e o PDF no tamanho certo. Sem mensalidade.";
+
+// Estática, refeita a cada 10 min: a vitrine da loja demo (§4.8) acompanha os produtos dela e aparece
+// mesmo quando o build roda sem banco.
+export const revalidate = 600;
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -34,8 +38,9 @@ export default function LandingPage() {
       </Suspense>
       {/* Logo depois do hero: a dor que o produto resolve (conversa longa, capa refeita). */}
       <Pain />
+      {/* Loja de demonstração da Capricha (§4.8): produtos de verdade; sem ela, o estúdio ilustrativo. */}
       <Suspense>
-        <CustomerStudio />
+        <DemoStoreShowcase />
       </Suspense>
       <Benefits />
       <Suspense>

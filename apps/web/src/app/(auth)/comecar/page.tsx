@@ -11,7 +11,8 @@ export const metadata: Metadata = { title: "Começar" };
 export default async function LeadPage({
   searchParams,
 }: PageProps<"/comecar">) {
-  const { voltar, pacote } = await searchParams;
+  const { voltar, pacote, origem } = await searchParams;
+  const fromDemo = origem === "loja-demo";
   const ctx = await authPageContext(voltar);
   const pack = await readChosenPack(pacote);
 
@@ -19,12 +20,18 @@ export default async function LeadPage({
     <div className="rounded-3xl bg-card p-6 shadow-sm ring-1 ring-foreground/5 sm:p-8">
       <h1 className="text-2xl font-bold tracking-tight">Crie sua loja</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        {pack
-          ? `Você escolheu o pacote ${pack.name}. Primeiro, seu e-mail e WhatsApp: é por eles que a gente fala com você.`
-          : "Comece pelo seu e-mail e WhatsApp: é por eles que a gente fala com você. Depois você cria a conta e escolhe o pacote."}
+        {fromDemo
+          ? "Sua loja fica assim, com as suas capas e os seus produtos. Comece pelo seu e-mail e WhatsApp: é por eles que a gente fala com você."
+          : pack
+            ? `Você escolheu o pacote ${pack.name}. Primeiro, seu e-mail e WhatsApp: é por eles que a gente fala com você.`
+            : "Comece pelo seu e-mail e WhatsApp: é por eles que a gente fala com você. Depois você cria a conta e escolhe o pacote."}
       </p>
       <div className="mt-6">
-        <LeadForm next={ctx.next} packKey={pack?.key ?? null} />
+        <LeadForm
+          next={ctx.next}
+          packKey={pack?.key ?? null}
+          origin={fromDemo ? "loja-demo" : null}
+        />
       </div>
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Já tem conta?{" "}

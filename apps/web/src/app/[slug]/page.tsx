@@ -80,15 +80,18 @@ export default async function StoreHomePage({
                 Você monta, a loja confirma pelo WhatsApp
               </p>
             </div>
-            <a
-              href={contact}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-background px-4 text-sm font-medium ring-1 ring-foreground/10 transition hover:bg-muted active:scale-[0.98]"
-            >
-              <WhatsappIcon className="size-4 text-[#25d366]" />
-              Falar com a loja
-            </a>
+            {/* Loja de demonstração (§4.8): o WhatsApp dela não é de ninguém. */}
+            {store.demo ? null : (
+              <a
+                href={contact}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-background px-4 text-sm font-medium ring-1 ring-foreground/10 transition hover:bg-muted active:scale-[0.98]"
+              >
+                <WhatsappIcon className="size-4 text-[#25d366]" />
+                Falar com a loja
+              </a>
+            )}
           </div>
         </div>
       </header>

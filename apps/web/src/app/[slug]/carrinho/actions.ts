@@ -9,6 +9,7 @@ import type {
 } from "@/lib/orders/contract";
 import { MAX_CART_ENTRIES } from "@/lib/storefront/cart";
 import { refreshCartDisplays } from "@/lib/storefront/cart-server";
+import { isDemoStoreSlug } from "@/lib/storefront/demo";
 import { submitOrder } from "@/lib/storefront/orders-api";
 import { resolveStore } from "@/lib/storefront/store";
 import type { CartEntryDisplay } from "@/lib/storefront/types";
@@ -34,6 +35,13 @@ export async function submitOrderAction(
     input.items.length > MAX_CART_ENTRIES
   )
     return { ok: false, error: "invalid_input", message: "Carrinho inválido." };
+  // Loja de demonstração (§4.8): nada é gravado, nenhum crédito sai. A tela nem oferece o envio.
+  if (isDemoStoreSlug(String(input.storeSlug ?? "")))
+    return {
+      ok: false,
+      error: "store_unavailable",
+      message: "Esta é uma loja de demonstração: pedidos não são enviados.",
+    };
   try {
     return await submitOrder(input, { ip: await clientIp() });
   } catch (e) {

@@ -17,6 +17,7 @@
     "db:seed": "pnpm --filter @capaki/db seed",
     "db:seed-fonts": "pnpm --filter @capaki/db seed-fonts",
     "demo:seed": "pnpm db:seed && pnpm db:seed-fonts && pnpm --filter @capaki/db exec tsx ../../apps/web/src/lib/storefront/dev-seed.mts && pnpm --filter @capaki/worker seed:orders",
+    "demo:capricha": "node scripts/demo-capricha.mjs",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down"
   },
