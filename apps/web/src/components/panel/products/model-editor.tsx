@@ -1,10 +1,11 @@
 "use client";
 
 // "Criar novo modelo" (§6.6): a vendedora monta um modelo pronto do produto — nome, categoria, capa,
-// arame e onde ficam os textos (nome da cliente, ano...) — vendo o mini 3D que a cliente verá na loja.
+// arame, o que a cliente pode trocar (materiais do produto, todos marcados; ela desmarca o que o modelo não
+// tem) e onde ficam os textos (nome da cliente, ano...) — vendo o mini 3D que a cliente verá na loja.
 // O que a cliente muda vem do produto (§6.6): textos fixos do produto ficam travados aqui, e "Testar como
 // a cliente" abre o editor da loja com as regras.
-import { lockedTextIds } from "@capaki/domain";
+import { isOptionalGroupKind, lockedTextIds } from "@capaki/domain";
 import type {
   BackgroundAdjust,
   CoverDesign,
@@ -112,6 +113,10 @@ export function ModelEditor({ data }: { data: ModelEditorData }) {
   const [wireOptionId, setWireOptionId] = useState<string | null>(
     m?.wireOptionId ?? wg?.defaultOptionId ?? wg?.options[0]?.id ?? null,
   );
+  // Opções do produto desmarcadas neste modelo (a cliente não escolhe). Começa com tudo marcado.
+  const [hidden, setHidden] = useState<Set<string>>(
+    () => new Set(m?.hiddenOptionIds ?? []),
+  );
   const [design, setDesign] = useState<CoverDesign>(() =>
     designFor(m?.cover ?? null, m?.textBoxes ?? data.defaultLayout, m?.adjust),
   );
@@ -146,6 +151,13 @@ export function ModelEditor({ data }: { data: ModelEditorData }) {
     [cover],
   );
   const wireOpt = wg?.options.find((o) => o.id === wireOptionId) ?? null;
+  const hasWireStep = !!wg && wg.options.length > 0;
+  const choosableGroups = data.optionGroups.filter((g) => !g.fixed);
+  const fixedOptionGroups = data.optionGroups
+    .filter((g) => g.fixed)
+    .map((g) => g.name);
+  const stepOptions = hasWireStep ? 4 : 3;
+  const stepTexts = stepOptions + (choosableGroups.length > 0 ? 1 : 0);
   const mockup: DesignMockupView | null = cover
     ? {
         spec: data.spec,
@@ -193,6 +205,7 @@ export function ModelEditor({ data }: { data: ModelEditorData }) {
         themeId,
         coverArtId: cover.artId,
         wireOptionId,
+        hiddenOptionIds: [...hidden],
         textBoxes: design.textBoxes,
       });
       if (!r.ok) {
@@ -392,7 +405,7 @@ export function ModelEditor({ data }: { data: ModelEditorData }) {
           ) : null}
         </Step>
 
-        {wg && wg.options.length > 0 && (
+        {hasWireStep && (
           <Step
             n={3}
             title="Arame"
@@ -404,7 +417,16 @@ export function ModelEditor({ data }: { data: ModelEditorData }) {
                   key={o.id}
                   type="button"
                   aria-pressed={wireOptionId === o.id}
-                  onClick={() => setWireOptionId(o.id)}
+                  onClick={() => {
+                    setWireOptionId(o.id);
+                    // O arame do modelo sempre fica entre os que a cliente pode escolher.
+                    setHidden((h) => {
+                      if (!h.has(o.id)) return h;
+                      const next = new Set(h);
+                      next.delete(o.id);
+                      return next;
+                    });
+                  }}
                   className={cn(
                     "inline-flex h-10 items-center gap-2 rounded-full pr-3.5 pl-1.5 text-sm font-medium transition active:scale-95",
                     wireOptionId === o.id
@@ -427,8 +449,24 @@ export function ModelEditor({ data }: { data: ModelEditorData }) {
           </Step>
         )}
 
+        {choosableGroups.length > 0 && (
+          <Step
+            n={stepOptions}
+            title="O que a cliente pode trocar"
+            hint="Já vem tudo marcado com os materiais do produto. Toque para tirar o que este modelo não tem."
+          >
+            <ModelOptions
+              groups={choosableGroups}
+              fixedNames={fixedOptionGroups}
+              hidden={hidden}
+              lockedId={wireOptionId}
+              onChange={setHidden}
+            />
+          </Step>
+        )}
+
         <Step
-          n={wg && wg.options.length > 0 ? 4 : 3}
+          n={stepTexts}
           title="Onde ficam os textos"
           hint={`Toque num texto para editar e arraste para posicionar: o nome da cliente, o ano e o que mais quiser. Mostrando no tamanho ${data.sizeLabel}; nos outros tamanhos os textos se ajustam sozinhos.`}
         >
@@ -731,5 +769,116 @@ function CoverPickerSheet({
         </div>
       </SheetContent>
     </Sheet>
+  );
+}
+
+type ModelOptionGroup = ModelEditorData["optionGroups"][number];
+
+/** Materiais do produto com as opções marcadas: a cliente escolhe entre elas neste modelo. */
+function ModelOptions({
+  groups,
+  fixedNames,
+  hidden,
+  lockedId,
+  onChange,
+}: {
+  groups: ModelOptionGroup[];
+  fixedNames: string[];
+  hidden: Set<string>;
+  /** Escolha da vendedora para o modelo (o arame): não pode ser desmarcada. */
+  lockedId: string | null;
+  onChange: (next: Set<string>) => void;
+}) {
+  const toggle = (id: string) => {
+    const next = new Set(hidden);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    onChange(next);
+  };
+  const markAll = (g: ModelOptionGroup) => {
+    const next = new Set(hidden);
+    for (const o of g.options) next.delete(o.id);
+    onChange(next);
+  };
+  return (
+    <div className="grid gap-4">
+      {groups.map((g) => {
+        const shown = g.options.filter((o) => !hidden.has(o.id));
+        const optional = isOptionalGroupKind(g.kind);
+        return (
+          <div key={g.id} data-testid={`model-group-${g.id}`}>
+            <div className="mb-2 flex items-baseline justify-between gap-2">
+              <p className="text-sm font-semibold">{g.name}</p>
+              {shown.length < g.options.length ? (
+                <button
+                  type="button"
+                  onClick={() => markAll(g)}
+                  className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Marcar todas
+                </button>
+              ) : null}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {g.options.map((o) => {
+                const on = !hidden.has(o.id);
+                const isModelChoice = o.id === lockedId;
+                // Grupo obrigatório não fica vazio; o arame do modelo não sai.
+                const locked =
+                  isModelChoice || (on && !optional && shown.length === 1);
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    aria-pressed={on}
+                    disabled={locked}
+                    onClick={() => toggle(o.id)}
+                    title={
+                      isModelChoice
+                        ? "É o arame do modelo"
+                        : locked
+                          ? "Deixe pelo menos uma marcada"
+                          : undefined
+                    }
+                    className={cn(
+                      "inline-flex h-10 items-center gap-2 rounded-full border bg-background pr-3 pl-1.5 text-sm transition active:scale-95 disabled:cursor-not-allowed",
+                      on
+                        ? "border-primary bg-primary/5 ring-2 ring-primary/30"
+                        : "text-muted-foreground line-through opacity-70",
+                    )}
+                  >
+                    {o.imageUrl ? (
+                      // biome-ignore lint/performance/noImgElement: miniatura servida por /m
+                      <img
+                        src={o.imageUrl}
+                        alt=""
+                        className="size-7 rounded-full object-cover ring-1 ring-black/10"
+                      />
+                    ) : (
+                      <span
+                        className="size-7 rounded-full ring-1 ring-black/10"
+                        style={{ background: o.colorHex ?? "var(--muted)" }}
+                      />
+                    )}
+                    {o.name}
+                    {on ? <CheckIcon className="size-4 text-primary" /> : null}
+                  </button>
+                );
+              })}
+            </div>
+            {shown.length === 0 && optional ? (
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                Este modelo vai sem {g.name.toLowerCase()}.
+              </p>
+            ) : null}
+          </div>
+        );
+      })}
+      {fixedNames.length > 0 ? (
+        <p className="text-xs text-muted-foreground">
+          Fixo pelo produto (a cliente não troca): {fixedNames.join(", ")}.
+        </p>
+      ) : null}
+    </div>
   );
 }

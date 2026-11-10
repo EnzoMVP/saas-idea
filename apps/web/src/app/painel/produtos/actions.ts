@@ -5,14 +5,20 @@ import { schema, type Tx, withStore } from "@capaki/db";
 import { type DesignRules, READY_TEXT_MODES } from "@capaki/domain";
 import { textBoxSchema } from "@capaki/orders";
 import { type BackCover, MAX_TEXT_BOXES } from "@capaki/print-engine";
-import { and, asc, eq, max } from "drizzle-orm";
+import { and, asc, eq, inArray, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireSeller } from "@/lib/auth/session";
 import { type ActionResult, fail } from "@/lib/panel/action-result";
 import {
+  isOptionMaterial,
+  type ProductGroupSnapshot,
+  planMaterialForProduct,
+} from "@/lib/panel/material-plan";
+import {
   type BuiltOption,
   buildProductFromMaterials,
+  type Material,
   productFromMaterialsSchema,
 } from "@/lib/panel/materials";
 import { selectMaterials } from "@/lib/panel/materials-server";
@@ -875,4 +881,146 @@ async function swapPositions(
   for (const [position, rowId] of ids.entries()) {
     await tx.update(table).set({ position }).where(eq(table.id, rowId));
   }
+}
+
+// ── Materiais em produtos que já existem (§6.4.1) ─────────────────────────────
+
+/** Grupos do produto como o planejador precisa (nome e desenho do arame de cada opção). */
+async function productSnapshot(
+  tx: Tx,
+  productId: string,
+): Promise<ProductGroupSnapshot[]> {
+  const groups = await tx
+    .select({ id: optionGroups.id, kind: optionGroups.kind })
+    .from(optionGroups)
+    .where(eq(optionGroups.productId, productId));
+  if (groups.length === 0) return [];
+  const opts = await tx
+    .select({
+      groupId: options.groupId,
+      name: options.name,
+      wire: options.wire,
+    })
+    .from(options)
+    .where(
+      inArray(
+        options.groupId,
+        groups.map((g) => g.id),
+      ),
+    );
+  return groups.map((g) => ({
+    id: g.id,
+    kind: g.kind,
+    options: opts
+      .filter((o) => o.groupId === g.id)
+      .map((o) => ({ name: o.name, wire: o.wire })),
+  }));
+}
+
+type MaterialApply =
+  | { status: "added" | "present" }
+  | { status: "blocked"; reason: string };
+
+/** Põe o material no produto: grupo novo com tudo, ou só as opções que faltam no grupo que já existe. */
+async function applyMaterial(
+  tx: Tx,
+  storeId: string,
+  productId: string,
+  material: Material,
+): Promise<MaterialApply> {
+  const groups = await productSnapshot(tx, productId);
+  const plan = planMaterialForProduct(material, groups);
+  if (plan.kind === "present") return { status: "present" };
+  if (plan.kind === "blocked")
+    return { status: "blocked", reason: plan.reason };
+  if (plan.kind === "new") {
+    if (groups.length >= 10)
+      return { status: "blocked", reason: "O produto já tem 10 grupos." };
+    const created = await insertGroups(tx, storeId, productId, [plan.group]);
+    if (!created.ok) throw new Error(created.error);
+    return { status: "added" };
+  }
+  const group = { id: plan.groupId, kind: material.kind as GroupInput["kind"] };
+  let position = await nextPosition(
+    tx,
+    options,
+    eq(options.groupId, plan.groupId),
+  );
+  for (const option of plan.options) {
+    const created = await insertOption(tx, storeId, group, option, position++);
+    if (!created.ok) throw new Error(created.error);
+  }
+  return { status: "added" };
+}
+
+const idsSchema = z.array(z.uuid()).min(1).max(100);
+
+/** Página do produto: "Adicionar material" (entra com todas as cores; ela tira o que não quiser). */
+export async function addMaterialsToProduct(
+  productId: string,
+  materialIds: string[],
+): Promise<ActionResult<{ added: number; skipped: string[] }>> {
+  const { store } = await requireSeller();
+  const ids = idsSchema.safeParse(materialIds);
+  if (!ids.success) return fail("Escolha pelo menos um material.");
+  const result = await withStore(store.id, async (tx) => {
+    if (!(await ownProduct(tx, productId)))
+      return fail("Produto não encontrado.");
+    const all = await selectMaterials(tx);
+    let added = 0;
+    const skipped: string[] = [];
+    for (const id of new Set(ids.data)) {
+      const material = all.find((m) => m.id === id);
+      if (!material || !isOptionMaterial(material)) {
+        skipped.push("Material não encontrado.");
+        continue;
+      }
+      const r = await applyMaterial(tx, store.id, productId, material);
+      if (r.status === "added") added++;
+      if (r.status === "blocked") skipped.push(`${material.name}: ${r.reason}`);
+    }
+    return { ok: true as const, added, skipped };
+  });
+  if (result.ok) {
+    await markOnboarding(store.id, { optionsDone: true });
+    refresh(productId);
+  }
+  return result;
+}
+
+/** Material novo: "Em quais produtos?" (padrão: todos). */
+export async function addMaterialToProducts(
+  materialId: string,
+  productIds: string[],
+): Promise<
+  ActionResult<{
+    added: number;
+    skipped: { product: string; reason: string }[];
+  }>
+> {
+  const { store } = await requireSeller();
+  const id = z.uuid().safeParse(materialId);
+  const ids = idsSchema.safeParse(productIds);
+  if (!id.success) return fail("Material não encontrado.");
+  if (!ids.success) return fail("Escolha pelo menos um produto.");
+  const result = await withStore(store.id, async (tx) => {
+    const material = (await selectMaterials(tx)).find((m) => m.id === id.data);
+    if (!material || !isOptionMaterial(material))
+      return fail("Material não encontrado.");
+    const rows = await tx
+      .select({ id: products.id, name: products.name })
+      .from(products)
+      .where(inArray(products.id, [...new Set(ids.data)]));
+    let added = 0;
+    const skipped: { product: string; reason: string }[] = [];
+    for (const product of rows) {
+      const r = await applyMaterial(tx, store.id, product.id, material);
+      if (r.status === "added") added++;
+      if (r.status === "blocked")
+        skipped.push({ product: product.name, reason: r.reason });
+    }
+    return { ok: true as const, added, skipped };
+  });
+  if (result.ok) refresh();
+  return result;
 }

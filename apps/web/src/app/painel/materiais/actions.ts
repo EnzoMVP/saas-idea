@@ -67,10 +67,13 @@ async function nextPosition(tx: Tx, kind: MaterialKind): Promise<number> {
 }
 
 /** Adiciona um ou vários materiais (ex.: A5 e A6 de uma vez). */
-export async function createMaterials(raw: unknown): Promise<ActionResult> {
+export async function createMaterials(
+  raw: unknown,
+): Promise<ActionResult<{ ids: string[] }>> {
   const { store } = await requireSeller();
   const parsed = materialInputsSchema.safeParse(raw);
   if (!parsed.success) return fail(firstIssue(parsed.error));
+  const ids: string[] = [];
   const error = await withStore(store.id, async (tx) => {
     for (const input of parsed.data) {
       const problem = await checkRefs(tx, store.id, input);
@@ -81,15 +84,17 @@ export async function createMaterials(raw: unknown): Promise<ActionResult> {
       const position =
         positions.get(input.kind) ?? (await nextPosition(tx, input.kind));
       positions.set(input.kind, position + 1);
-      await tx
+      const [row] = await tx
         .insert(materials)
-        .values({ storeId: store.id, position, ...columns(input) });
+        .values({ storeId: store.id, position, ...columns(input) })
+        .returning({ id: materials.id });
+      if (row) ids.push(row.id);
     }
     return null;
   });
   if (error) return fail(error);
   refresh();
-  return { ok: true };
+  return { ok: true, ids };
 }
 
 export async function updateMaterial(

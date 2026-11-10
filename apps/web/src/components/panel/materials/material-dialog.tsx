@@ -28,6 +28,7 @@ import {
   materialSection,
 } from "@/lib/panel/materials";
 import { COVER_TYPES } from "@/lib/panel/size-spec";
+import { AssignProductsDialog } from "./assign-products-dialog";
 import { ColorPicker } from "./color-picker";
 import {
   type EnvelopeDraft,
@@ -180,15 +181,27 @@ function customSizeInput(
 
 // ── Adicionar ──────────────────────────────────────────────────────────────────
 
+/** Materiais que viram opção da cliente (os que entram em produtos já criados). */
+const OPTION_KINDS: MaterialKind[] = [
+  "wire",
+  "envelope",
+  "bookmark",
+  "elastic",
+  "interior",
+];
+
 export function AddMaterialDialog({
   kind,
   existing,
   themes,
+  products = [],
   open,
   onOpenChange,
 }: {
   kind: MaterialKind;
   themes: Theme[];
+  /** Produtos da loja: ao terminar, o material novo pergunta em quais deles entra (§6.4.1). */
+  products?: { id: string; name: string }[];
   /** Materiais já cadastrados desta seção (sugestões repetidas ficam marcadas como "já tem"). */
   existing: Material[];
   open: boolean;
@@ -196,6 +209,10 @@ export function AddMaterialDialog({
 }) {
   const section = materialSection(kind);
   const { run, pending } = useRun();
+  // Material recém-criado esperando a resposta "Em quais produtos?".
+  const [assign, setAssign] = useState<{ id: string; name: string } | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   // Sugestões escolhidas (tamanho: presetKey; capa: coverType; miolo: nome).
   const [picked, setPicked] = useState<string[]>([]);
@@ -291,152 +308,174 @@ export function AddMaterialDialog({
     if (ok) {
       reset();
       onOpenChange(false);
+      // Material que vira opção da cliente: pergunta em quais produtos ele entra (todos marcados).
+      const [created] = ok.ids;
+      const [input] = list;
+      if (
+        created &&
+        input &&
+        ok.ids.length === 1 &&
+        OPTION_KINDS.includes(input.kind) &&
+        products.length > 0
+      )
+        setAssign({ id: created, name: input.name });
     }
   }
 
   const has = (match: (m: Material) => boolean) => existing.some(match);
 
   return (
-    <PanelDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) reset();
-        onOpenChange(next);
-      }}
-      title={section.addLabel}
-      description={
-        kind === "size" || kind === "cover_type"
-          ? "Pode escolher vários de uma vez."
-          : undefined
-      }
-      wide={isColoredKind(kind) || kind === "interior"}
-      footer={
-        <>
-          <Button
-            variant="outline"
-            className="h-11 rounded-xl"
-            onClick={() => onOpenChange(false)}
-          >
-            Cancelar
-          </Button>
-          <Button
-            className="h-11 rounded-xl font-semibold"
-            onClick={save}
-            disabled={pending}
-          >
-            {pending ? "Salvando..." : "Adicionar"}
-          </Button>
-        </>
-      }
-    >
-      <div className="grid gap-4">
-        <FormError message={error} />
-        {kind === "size" ? (
+    <>
+      {assign ? (
+        <AssignProductsDialog
+          key={assign.id}
+          materialId={assign.id}
+          materialName={assign.name}
+          products={products}
+          onDone={() => setAssign(null)}
+        />
+      ) : null}
+      <PanelDialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) reset();
+          onOpenChange(next);
+        }}
+        title={section.addLabel}
+        description={
+          kind === "size" || kind === "cover_type"
+            ? "Pode escolher vários de uma vez."
+            : undefined
+        }
+        wide={isColoredKind(kind) || kind === "interior"}
+        footer={
           <>
+            <Button
+              variant="outline"
+              className="h-11 rounded-xl"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              className="h-11 rounded-xl font-semibold"
+              onClick={save}
+              disabled={pending}
+            >
+              {pending ? "Salvando..." : "Adicionar"}
+            </Button>
+          </>
+        }
+      >
+        <div className="grid gap-4">
+          <FormError message={error} />
+          {kind === "size" ? (
+            <>
+              <ul className="grid gap-2">
+                {SIZE_PRESETS.map((preset) => {
+                  const already = has((m) => m.size?.presetKey === preset.key);
+                  return (
+                    <li key={preset.key}>
+                      <Pick
+                        selected={picked.includes(preset.key)}
+                        disabled={already}
+                        onClick={() => setPicked(toggle(picked, preset.key))}
+                      >
+                        <span className="block font-semibold">
+                          {preset.label}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          {already ? "Você já tem" : formatSizeCm(preset)}
+                        </span>
+                      </Pick>
+                    </li>
+                  );
+                })}
+                <li>
+                  <Pick
+                    selected={custom.on}
+                    onClick={() => setCustom({ ...custom, on: !custom.on })}
+                  >
+                    <span className="block font-semibold">Outro tamanho</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Digite as medidas
+                    </span>
+                  </Pick>
+                </li>
+              </ul>
+              {custom.on ? (
+                <CustomSize
+                  {...custom}
+                  onChange={(patch) => setCustom({ ...custom, ...patch })}
+                />
+              ) : null}
+            </>
+          ) : null}
+
+          {kind === "cover_type" ? (
             <ul className="grid gap-2">
-              {SIZE_PRESETS.map((preset) => {
-                const already = has((m) => m.size?.presetKey === preset.key);
+              {COVER_TYPES.map((type) => {
+                const already = has((m) => m.coverType === type);
                 return (
-                  <li key={preset.key}>
+                  <li key={type}>
                     <Pick
-                      selected={picked.includes(preset.key)}
+                      selected={picked.includes(type)}
                       disabled={already}
-                      onClick={() => setPicked(toggle(picked, preset.key))}
+                      onClick={() => setPicked(toggle(picked, type))}
                     >
                       <span className="block font-semibold">
-                        {preset.label}
+                        {COVER_TYPE_NAMES[type]}
                       </span>
                       <span className="block text-xs text-muted-foreground">
-                        {already ? "Você já tem" : formatSizeCm(preset)}
+                        {already ? "Você já tem" : COVER_TYPE_HINTS[type]}
                       </span>
                     </Pick>
                   </li>
                 );
               })}
-              <li>
-                <Pick
-                  selected={custom.on}
-                  onClick={() => setCustom({ ...custom, on: !custom.on })}
-                >
-                  <span className="block font-semibold">Outro tamanho</span>
-                  <span className="block text-xs text-muted-foreground">
-                    Digite as medidas
-                  </span>
-                </Pick>
-              </li>
             </ul>
-            {custom.on ? (
-              <CustomSize
-                {...custom}
-                onChange={(patch) => setCustom({ ...custom, ...patch })}
-              />
-            ) : null}
-          </>
-        ) : null}
+          ) : null}
 
-        {kind === "cover_type" ? (
-          <ul className="grid gap-2">
-            {COVER_TYPES.map((type) => {
-              const already = has((m) => m.coverType === type);
-              return (
-                <li key={type}>
-                  <Pick
-                    selected={picked.includes(type)}
-                    disabled={already}
-                    onClick={() => setPicked(toggle(picked, type))}
-                  >
-                    <span className="block font-semibold">
-                      {COVER_TYPE_NAMES[type]}
-                    </span>
-                    <span className="block text-xs text-muted-foreground">
-                      {already ? "Você já tem" : COVER_TYPE_HINTS[type]}
-                    </span>
-                  </Pick>
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
+          {kind === "interior" ? (
+            <InteriorFields
+              value={interior}
+              onChange={setInterior}
+              suggestNames
+            />
+          ) : null}
 
-        {kind === "interior" ? (
-          <InteriorFields
-            value={interior}
-            onChange={setInterior}
-            suggestNames
-          />
-        ) : null}
-
-        {kind === "envelope" ? (
-          <EnvelopeFields
-            value={envelope}
-            onChange={setEnvelope}
-            themes={themes}
-            placeholder={section.namePlaceholder}
-          />
-        ) : null}
-
-        {isColoredKind(kind) && kind !== "envelope" ? (
-          <>
-            <TextField
-              label="Nome"
-              hint="É o nome que a cliente vê na hora de escolher."
+          {kind === "envelope" ? (
+            <EnvelopeFields
+              value={envelope}
+              onChange={setEnvelope}
+              themes={themes}
               placeholder={section.namePlaceholder}
-              value={name}
-              maxLength={60}
-              onChange={(e) => setName(e.target.value)}
             />
-            {kind === "wire" ? (
-              <WireFields value={wire} onChange={setWire} />
-            ) : null}
-            <ColorPicker
-              common={COMMON_COLORS[kind]}
-              value={colors}
-              onChange={setColors}
-            />
-          </>
-        ) : null}
-      </div>
-    </PanelDialog>
+          ) : null}
+
+          {isColoredKind(kind) && kind !== "envelope" ? (
+            <>
+              <TextField
+                label="Nome"
+                hint="É o nome que a cliente vê na hora de escolher."
+                placeholder={section.namePlaceholder}
+                value={name}
+                maxLength={60}
+                onChange={(e) => setName(e.target.value)}
+              />
+              {kind === "wire" ? (
+                <WireFields value={wire} onChange={setWire} />
+              ) : null}
+              <ColorPicker
+                common={COMMON_COLORS[kind]}
+                value={colors}
+                onChange={setColors}
+              />
+            </>
+          ) : null}
+        </div>
+      </PanelDialog>
+    </>
   );
 }
 

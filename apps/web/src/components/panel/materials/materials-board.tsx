@@ -43,9 +43,12 @@ function detail(material: Material, themes: Theme[]): string | null {
 export function MaterialsBoard({
   materials,
   themes,
+  products,
 }: {
   materials: Material[];
   themes: Theme[];
+  /** Produtos da loja: material novo pergunta em quais deles entra. */
+  products: { id: string; name: string }[];
 }) {
   const [adding, setAdding] = useState<MaterialKind | null>(null);
   const [editing, setEditing] = useState<Material | null>(null);
@@ -143,6 +146,7 @@ export function MaterialsBoard({
           kind={section.kind}
           existing={materials.filter((m) => m.kind === section.kind)}
           themes={themes}
+          products={products}
           open={adding === section.kind}
           onOpenChange={(open) => setAdding(open ? section.kind : null)}
         />

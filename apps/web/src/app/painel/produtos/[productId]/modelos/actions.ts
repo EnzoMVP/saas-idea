@@ -1,9 +1,10 @@
 "use server";
 // Modelos prontos do produto (§6.6): a vendedora monta cada um (nome, categoria, capa, arame e textos).
 import { schema, withStore } from "@capaki/db";
+import { checkHiddenOptions } from "@capaki/domain";
 import { textBoxSchema } from "@capaki/orders";
 import { MAX_TEXT_BOXES } from "@capaki/print-engine";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireSeller } from "@/lib/auth/session";
@@ -46,6 +47,8 @@ const saveInput = z.object({
   themeId: z.uuid().nullable(),
   coverArtId: z.uuid({ message: "Escolha a capa do modelo." }),
   wireOptionId: z.uuid().nullable(),
+  /** Opções do produto que a cliente não pode escolher neste modelo (desmarcadas). */
+  hiddenOptionIds: z.array(z.uuid()).max(300).default([]),
   textBoxes: z.array(textBoxSchema).max(MAX_TEXT_BOXES),
 });
 
@@ -112,11 +115,45 @@ export async function saveModel(
         optionDefaults[opt.groupId] = d.wireOptionId;
       }
 
+      // O que a cliente troca neste modelo: o que a vendedora desmarcou, dentro dos materiais do produto.
+      const productGroups = await tx
+        .select({
+          id: optionGroups.id,
+          name: optionGroups.name,
+          kind: optionGroups.kind,
+        })
+        .from(optionGroups)
+        .where(eq(optionGroups.productId, d.productId));
+      const productOptions = productGroups.length
+        ? await tx
+            .select({ id: options.id, groupId: options.groupId })
+            .from(options)
+            .where(
+              and(
+                inArray(
+                  options.groupId,
+                  productGroups.map((g) => g.id),
+                ),
+                eq(options.active, true),
+              ),
+            )
+        : [];
+      const hidden = checkHiddenOptions(
+        productGroups.map((g) => ({
+          ...g,
+          options: productOptions.filter((o) => o.groupId === g.id),
+        })),
+        d.hiddenOptionIds,
+        optionDefaults,
+      );
+      if (!hidden.ok) throw new UserError(hidden.message);
+
       const values = {
         name: d.name,
         themeId: d.themeId,
         coverArtId: d.coverArtId,
         optionDefaults,
+        hiddenOptionIds: hidden.hiddenOptionIds,
         textLayout: d.textBoxes,
       };
       let id: string;

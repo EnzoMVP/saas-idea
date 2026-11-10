@@ -3,7 +3,11 @@ import "server-only";
 import { schema, withStore } from "@capaki/db";
 import { artDpiBySize, type DpiSize, type SizeDpi } from "@capaki/db/art-dpi";
 import { listDpiSizes } from "@capaki/db/catalog";
-import { type DesignRules, normalizeDesignRules } from "@capaki/domain";
+import {
+  type DesignRules,
+  modelOptions,
+  normalizeDesignRules,
+} from "@capaki/domain";
 import type {
   BackgroundAdjust,
   PrintSpec,
@@ -311,6 +315,7 @@ export async function getDesignLayout(
         ownLayout: designs.textLayout,
         adjustBySize: designs.adjustBySize,
         optionDefaults: designs.optionDefaults,
+        hiddenOptionIds: designs.hiddenOptionIds,
       })
       .from(designs)
       .innerJoin(coverArts, eq(coverArts.id, designs.coverArtId))
@@ -375,7 +380,8 @@ export async function getDesignLayout(
       fixedGroupNames: fixedGroups.map((g) => g.name),
       productKind: row.productKind,
       groups,
-      opts,
+      // "Ver como a cliente": só as opções que a vendedora deixou marcadas no modelo.
+      opts: modelOptions(opts, row.hiddenOptionIds),
       themeIds,
       optionDefaults: row.optionDefaults,
     };

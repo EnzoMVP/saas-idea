@@ -5,6 +5,7 @@ import type { WireSpec } from "@capaki/db/schema";
 import {
   type DesignRules,
   lockedTextIds,
+  modelOptions,
   normalizeDesignRules,
 } from "@capaki/domain";
 import {
@@ -785,11 +786,15 @@ export async function getCustomizeData(
   });
   if (!data) return null;
 
-  const backArtIds = data.opts.flatMap((o) =>
+  // Modelo pronto: só as opções que a vendedora deixou marcadas no modelo (§6.6).
+  const opts = data.design
+    ? modelOptions(data.opts, data.design.d.hiddenOptionIds)
+    : data.opts;
+  const backArtIds = opts.flatMap((o) =>
     o.backCover?.kind === "art" ? [o.backCover.artId] : [],
   );
   const [groups, images, fonts] = await Promise.all([
-    toGroupViews(data.groups, data.opts),
+    toGroupViews(data.groups, opts),
     resolveImages(
       storeId,
       [...(data.design ? [data.design.art.id] : []), ...backArtIds],
@@ -907,6 +912,22 @@ export interface ModelEditorData {
   rules: DesignRules;
   /** Nomes dos grupos de opções fixos pelas regras do produto. */
   fixedGroupNames: string[];
+  /**
+   * Materiais do produto (grupos de opções) para a vendedora desmarcar o que a cliente não troca neste
+   * modelo. `fixed`: o produto já fixa o grupo (a cliente não troca em modelo nenhum).
+   */
+  optionGroups: {
+    id: string;
+    name: string;
+    kind: string;
+    fixed: boolean;
+    options: {
+      id: string;
+      name: string;
+      colorHex: string | null;
+      imageUrl: string | null;
+    }[];
+  }[];
   model: {
     id: string;
     name: string;
@@ -914,6 +935,8 @@ export interface ModelEditorData {
     active: boolean;
     cover: CoverChoiceView;
     wireOptionId: string | null;
+    /** Opções do produto que a vendedora tirou deste modelo. */
+    hiddenOptionIds: string[];
     textBoxes: TextBox[];
     adjust?: BackgroundAdjust;
   } | null;
@@ -997,9 +1020,11 @@ export async function getModelEditorData(
           )
       : [];
     if (designId && !model) return null;
+    const loaded = await loadGroups(tx, productId);
     return {
       product,
       size,
+      loaded,
       wireGroup: wireGroup ? { ...wireGroup, opts: wireOpts } : null,
       themes,
       covers,
@@ -1019,6 +1044,7 @@ export async function getModelEditorData(
   const thumbUrl = m ? mediaUrl(m.art.thumbKey ?? m.art.webKey) : null;
   const wg = data.wireGroup;
   const adjust = m?.d.adjustBySize[size.id];
+  const groupViews = await toGroupViews(data.loaded.groups, data.loaded.opts);
   return {
     product: { id: data.product.id, name: data.product.name },
     sizeId: size.id,
@@ -1048,6 +1074,18 @@ export async function getModelEditorData(
     failedCovers: data.failed,
     rules: data.rules,
     fixedGroupNames: data.fixedGroupNames,
+    optionGroups: groupViews.map((g) => ({
+      id: g.id,
+      name: g.name,
+      kind: g.kind,
+      fixed: data.rules.fixedGroupIds.includes(g.id),
+      options: g.options.map((o) => ({
+        id: o.id,
+        name: o.name,
+        colorHex: o.colorHex,
+        imageUrl: o.photoUrl ?? o.patternImageUrl ?? o.spreadImageUrl ?? null,
+      })),
+    })),
     model:
       m && webUrl && thumbUrl && m.art.pixelWidth && m.art.pixelHeight
         ? {
@@ -1068,6 +1106,7 @@ export async function getModelEditorData(
               },
             },
             wireOptionId: wg ? (m.d.optionDefaults[wg.id] ?? null) : null,
+            hiddenOptionIds: m.d.hiddenOptionIds,
             textBoxes,
             ...(adjust ? { adjust } : {}),
           }

@@ -266,6 +266,14 @@ export const designs = pgTable(
       .notNull()
       .default({}),
     /**
+     * Opções do produto que a cliente NÃO pode escolher neste modelo (a vendedora desmarcou ao montar o
+     * modelo). Guarda só as tiradas: opção nova no produto já entra liberada. Vazio = todas.
+     */
+    hiddenOptionIds: jsonb("hidden_option_ids")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
+    /**
      * null = usa o layout padrão do produto. As regras do que a cliente muda vêm do produto
      * (`products.designRules`); aqui só dá para deixar mais caixas fixas (`TextBox.locked`).
      */

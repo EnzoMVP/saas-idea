@@ -30,6 +30,7 @@ import {
 import { GROUP_KIND_LABELS } from "@/lib/panel/option-suggestions";
 // Grupos de opções do produto e suas opções: padrão por grupo, ordem (subir/descer), editar, excluir.
 import { hasColor } from "@/lib/panel/product-input";
+import { AddMaterialDialog, type MaterialChoice } from "./add-material-dialog";
 import { GroupDialog, OptionDialog } from "./option-dialogs";
 import type { BackArt, EditorGroup, EditorOption, EditorTheme } from "./types";
 import { useRun } from "./use-run";
@@ -336,19 +337,22 @@ export function OptionGroupsCard({
   groups,
   backArts,
   themes,
+  materials,
 }: {
   productId: string;
   groups: EditorGroup[];
   backArts: BackArt[];
   themes: EditorTheme[];
+  materials: MaterialChoice[];
 }) {
   const [adding, setAdding] = useState(false);
+  const [addingMaterial, setAddingMaterial] = useState(false);
   return (
     <div className="grid grid-cols-1 gap-3">
       {groups.length === 0 ? (
         <p className="rounded-2xl bg-muted/50 p-4 text-sm text-muted-foreground">
-          Sem opções: a cliente só escolhe a capa e o tamanho. Adicione grupos
-          como cor do arame, contracapa e miolo.
+          Sem opções: a cliente só escolhe a capa e o tamanho. Adicione os
+          materiais deste produto (arame, miolo, elástico...).
         </p>
       ) : null}
       {groups.map((group, index) => (
@@ -363,13 +367,28 @@ export function OptionGroupsCard({
         />
       ))}
       <Button
+        className="h-11 rounded-xl"
+        onClick={() => setAddingMaterial(true)}
+      >
+        <PlusIcon />
+        Adicionar material
+      </Button>
+      <Button
         variant="outline"
         className="h-11 rounded-xl border-dashed"
         onClick={() => setAdding(true)}
       >
         <PlusIcon />
-        Adicionar grupo de opções
+        Outro grupo (contracapa, informativo)
       </Button>
+      {addingMaterial ? (
+        <AddMaterialDialog
+          productId={productId}
+          materials={materials}
+          open
+          onOpenChange={setAddingMaterial}
+        />
+      ) : null}
       {adding ? (
         <GroupDialog
           productId={productId}

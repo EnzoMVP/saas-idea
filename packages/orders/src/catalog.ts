@@ -9,6 +9,7 @@ import {
   isOptionalGroupKind,
   lockedTextIds,
   MAX_ITEM_QUANTITY,
+  modelOptions,
   NO_OPTION,
   noOptionLabel,
   normalizeDesignRules,
@@ -398,9 +399,14 @@ export function resolveItem(
   const chosen: ChosenOption[] = [];
   let backOption: OptionRow | undefined;
   for (const group of groups) {
-    const active = (catalog.optionsByGroup.get(group.id) ?? []).filter(
+    const all = (catalog.optionsByGroup.get(group.id) ?? []).filter(
       (o) => o.active || lenient,
     );
+    // Modelo pronto: só as opções que a vendedora deixou marcadas no modelo (§6.6).
+    const active =
+      designRow && !lenient
+        ? modelOptions(all, designRow.hiddenOptionIds)
+        : all;
     if (active.length === 0) continue;
     // Grupo fixo no modelo pronto: a escolha da vendedora para o modelo (ou o padrão do produto),
     // seja qual for o pedido.

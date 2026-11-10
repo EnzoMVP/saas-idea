@@ -543,6 +543,10 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
   - Grupo **miolo**: item tem **categoria** (1 dia por página, 2 dias por página, semanal, mensal, sem datas) e
     pode ter a imagem "página aberta" do miolo para o 3D. A loja mostra a imagem e a categoria de cada miolo.
   - Demais grupos (calendário, tipo de página...): só informativos, aparecem no detalhe do pedido no painel.
+- **Materiais em produto já criado**: "Adicionar material" na página do produto lista os materiais da vendedora
+  (arame, miolo, envelope, marca-página, elástico); o escolhido entra com **todas as cores** (no grupo que já
+  existe, só as que faltam) e ela tira depois o que o produto não tem. Arame só soma cores ao arame do mesmo tipo
+  (o tipo de arame está no gabarito). "Outro grupo" cria só contracapa ou informativo.
 - Padrões pré-selecionados por grupo.
 - Grupos **envelope canguru**, **marca-página** e **elástico** são sempre **opcionais** para a cliente: a loja
   mostra "Sem ..." ao lado das cores (§4.2). No pedido, a escolha "sem" fica gravada como opção
@@ -584,6 +588,9 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
   (ex.: contracapa lisa, informativo) depois, no produto. **Sem materiais não se cria produto**: a tela manda
   cadastrar pelo menos um tamanho e um tipo de capa.
 - O produto guarda uma **cópia**: editar ou apagar um material não muda produtos já criados.
+- **Material novo → "Em quais produtos?"**: ao terminar de cadastrar arame, envelope, marca-página, elástico ou
+  miolo, abre a pergunta com **"Todos os produtos"** e cada produto já marcados; ela desmarca os que não usam o
+  material ("Agora não" pula). Entra em cada produto com todas as cores, pela mesma regra de "Adicionar material".
 
 ### 6.5 Biblioteca de capas
 
@@ -614,9 +621,14 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 - No produto do painel, seção **"Modelos prontos"** (mini 3D de cada um, "Fora da loja") e **"Criar novo modelo"**
   (`/painel/produtos/{id}/modelos/novo`): **nome**, **categoria** (um tema da loja, ou "Nova categoria" na hora),
   **capa** (da biblioteca, disponível no produto, filtrável por categoria), **arame** (cor do grupo de arame do
-  produto; vem marcado para a cliente) e **onde ficam os textos** (nome da cliente, ano, outros), no mesmo editor
+  produto; vem marcado para a cliente), **o que a cliente pode trocar** (todos os materiais do produto com todas
+  as opções **já vêm marcados**; ela desmarca o que este modelo não tem) e **onde ficam os textos** (nome da cliente, ano, outros), no mesmo editor
   da cliente, no tamanho padrão do produto (os outros se ajustam sozinhos). Prévia "Como a cliente vê" ao lado.
   Editar, tirar/pôr na loja e apagar ficam na mesma tela. Ao salvar com categoria, a capa entra nesse tema.
+- **O que a cliente pode trocar no modelo** (`designs.hidden_option_ids`): guarda só as opções **desmarcadas**
+  (opção nova no produto entra liberada nos modelos). Grupo obrigatório fica com pelo menos uma; acessório
+  (envelope, marca-página, elástico) pode ficar sem nenhuma (o modelo vai sem); o arame do modelo não sai. Loja,
+  "Ver como a cliente" e servidor do pedido usam a mesma regra; o "Faça você mesmo" mostra tudo do produto.
 - `designs`: `name`, `theme_id` (categoria) e `option_defaults` (`{ [optionGroupId]: optionId }`); a mesma capa
   pode virar mais de um modelo no produto. Modelos antigos (sem nome/categoria) usam o nome do arquivo e os temas
   da capa. Visível na loja = `active` + capa pronta e ainda disponível no produto.

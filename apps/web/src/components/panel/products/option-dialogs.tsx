@@ -36,15 +36,9 @@ import type {
 } from "./types";
 import { useRun } from "./use-run";
 
-const GROUP_KINDS: GroupKind[] = [
-  "wire",
-  "back_cover",
-  "interior",
-  "envelope",
-  "bookmark",
-  "elastic",
-  "info",
-];
+// Arame, miolo, envelope, marca-página e elástico entram por "Adicionar material" (com todas as cores):
+// aqui só os grupos que não vêm de material.
+const GROUP_KINDS: GroupKind[] = ["back_cover", "info"];
 
 export function GroupDialog({
   productId,

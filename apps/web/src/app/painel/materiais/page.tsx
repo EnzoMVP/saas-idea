@@ -2,15 +2,20 @@
 import type { Metadata } from "next";
 import { MaterialsBoard } from "@/components/panel/materials/materials-board";
 import { requireSeller } from "@/lib/auth/session";
-import { loadMaterials, loadThemes } from "@/lib/panel/materials-server";
+import {
+  loadMaterials,
+  loadProductNames,
+  loadThemes,
+} from "@/lib/panel/materials-server";
 
 export const metadata: Metadata = { title: "Meus materiais" };
 
 export default async function MaterialsPage() {
   const { store } = await requireSeller();
-  const [materials, themes] = await Promise.all([
+  const [materials, themes, products] = await Promise.all([
     loadMaterials(store.id),
     loadThemes(store.id),
+    loadProductNames(store.id),
   ]);
   return (
     <div className="grid grid-cols-1 gap-5">
@@ -22,7 +27,11 @@ export default async function MaterialsPage() {
           a cliente. Quando criar um produto, é só escolher o que ele leva.
         </p>
       </header>
-      <MaterialsBoard materials={materials} themes={themes} />
+      <MaterialsBoard
+        materials={materials}
+        themes={themes}
+        products={products}
+      />
     </div>
   );
 }

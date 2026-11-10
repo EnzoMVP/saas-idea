@@ -1,0 +1,1 @@
+ALTER TABLE "designs" ADD COLUMN "hidden_option_ids" jsonb DEFAULT '[]'::jsonb NOT NULL;

@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import type { MaterialChoice } from "@/components/panel/products/add-material-dialog";
 import { CollapsibleSection } from "@/components/panel/products/collapsible-section";
 import { DesignRulesCard } from "@/components/panel/products/design-rules-card";
 import { DetailsCard } from "@/components/panel/products/details-card";
@@ -18,6 +19,12 @@ import { SizesCard } from "@/components/panel/products/sizes-card";
 import type { BackArt, EditorGroup } from "@/components/panel/products/types";
 import { requireSeller } from "@/lib/auth/session";
 import { listFontsForStore } from "@/lib/fonts/server";
+import {
+  isOptionMaterial,
+  MATERIAL_KIND_LABELS,
+  planMaterialForProduct,
+} from "@/lib/panel/material-plan";
+import { selectMaterials } from "@/lib/panel/materials-server";
 import { imageUrl } from "@/lib/panel/store-data";
 import { listPanelModels } from "@/lib/storefront/catalog";
 
@@ -116,11 +123,40 @@ export default async function ProductPage({
       .select({ id: schema.themes.id, name: schema.themes.name })
       .from(schema.themes)
       .orderBy(asc(schema.themes.position), asc(schema.themes.name));
-    return { product, sizes, groups, options, backArts, themes };
+    const materials = await selectMaterials(tx);
+    return { product, sizes, groups, options, backArts, themes, materials };
   });
   if (!data) notFound();
   const { product, sizes, groups, options, backArts, themes } = data;
   const rules = normalizeDesignRules(product.designRules);
+  // "Adicionar material": o que cada material faria neste produto (entra tudo, falta algo, já está...).
+  const snapshot = groups.map((g) => ({
+    id: g.id,
+    kind: g.kind,
+    options: options
+      .filter((o) => o.groupId === g.id)
+      .map((o) => ({ name: o.name, wire: o.wire })),
+  }));
+  const materialChoices: MaterialChoice[] = data.materials
+    .filter(isOptionMaterial)
+    .map((m) => {
+      const plan = planMaterialForProduct(m, snapshot);
+      return {
+        id: m.id,
+        name: m.name,
+        kindLabel: MATERIAL_KIND_LABELS[m.kind] ?? m.name,
+        colors: m.colors,
+        imageUrl: m.imageUrl,
+        status:
+          plan.kind === "new"
+            ? "add"
+            : plan.kind === "append"
+              ? "more"
+              : plan.kind,
+        missing: plan.kind === "append" ? plan.options.length : 0,
+        reason: plan.kind === "blocked" ? plan.reason : null,
+      };
+    });
   const models = await listPanelModels(store.id, product.id);
   const modelFonts = await listFontsForStore(
     store.id,
@@ -252,6 +288,7 @@ export default async function ProductPage({
                 groups={editorGroups}
                 backArts={arts}
                 themes={themes}
+                materials={materialChoices}
               />
             </Card>
           </div>

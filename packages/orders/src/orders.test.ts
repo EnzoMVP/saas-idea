@@ -911,6 +911,23 @@ describe("modelo pronto segue as regras do produto (§6.6)", () => {
     ]);
   });
 
+  it("opção que a vendedora tirou do modelo é recusada; no faça você mesmo continua valendo", async () => {
+    const s = await f.createTestStore({ credits: 10 });
+    // O modelo não oferece o prata (cartItem pede prata).
+    await db
+      .update(schema.designs)
+      .set({ hiddenOptionIds: [s.wireOptionIds[1]] })
+      .where(eq(schema.designs.id, s.designId));
+    const r = await submit(s, [f.cartItem(s)]);
+    expect(r.result).toMatchObject({ ok: false });
+    await okOrder(s, [
+      f.cartItem(s, {
+        optionIds: { [s.wireGroupId]: s.wireOptionIds[0] },
+      }),
+    ]);
+    await okOrder(s, [f.cartItem(s, { mode: "diy", designId: undefined })]);
+  });
+
   it("opção fixa vai no padrão da vendedora e o enquadramento travado é o do modelo", async () => {
     const s = await f.createTestStore({ credits: 10 });
     await setRules(s, { coverAdjust: false, fixedGroupIds: [s.wireGroupId] });

@@ -40,3 +40,15 @@ export function loadThemes(
       .orderBy(asc(schema.themes.position), asc(schema.themes.name)),
   );
 }
+
+/** Produtos da loja (nome), para "Em quais produtos?" ao cadastrar um material. */
+export function loadProductNames(
+  storeId: string,
+): Promise<{ id: string; name: string }[]> {
+  return withStore(storeId, (tx) =>
+    tx
+      .select({ id: schema.products.id, name: schema.products.name })
+      .from(schema.products)
+      .orderBy(asc(schema.products.position), asc(schema.products.createdAt)),
+  );
+}
