@@ -47,7 +47,10 @@ export async function loadTourFacts(
       and(eq(schema.designs.storeId, storeId), eq(schema.designs.active, true)),
     );
   const [store] = await tx
-    .select({ avatarKey: schema.stores.avatarKey })
+    .select({
+      avatarKey: schema.stores.avatarKey,
+      homeScreenAt: schema.stores.homeScreenAt,
+    })
     .from(schema.stores)
     .where(eq(schema.stores.id, storeId));
   const has = (k: string) => kinds.some((r) => r.kind === k);
@@ -59,6 +62,7 @@ export async function loadTourFacts(
     hasProduct: (products?.n ?? 0) > 0,
     hasDesign: (models?.n ?? 0) > 0,
     hasAvatar: !!store?.avatarKey,
+    hasHomeScreen: !!store?.homeScreenAt,
   };
 }
 

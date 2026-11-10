@@ -19,6 +19,8 @@ export const metadata: Metadata = {
   },
   description:
     "Sua cliente monta a agenda, o caderno ou o planner pelo link da sua loja e você recebe o PDF pronto para imprimir.",
+  // O painel de cada loja troca pelo dela (nome e foto no ícone da tela inicial).
+  manifest: "/pwa/manifest",
 };
 
 export const viewport: Viewport = {

@@ -120,6 +120,13 @@
       "when": 1794334629773,
       "tag": "0016_opcoes_escondidas_no_modelo",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1794337139331,
+      "tag": "0017_painel_na_tela_inicial",
+      "breakpoints": true
     }
   ]
 }

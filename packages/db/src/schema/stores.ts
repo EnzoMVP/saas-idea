@@ -92,6 +92,11 @@ export const stores = pgTable(
     ordersSeenAt: timestamp("orders_seen_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    /**
+     * Quando a vendedora pôs o painel na tela inicial do celular (§6.1): instalou pelo aviso, disse "Já
+     * adicionei" ou abriu o painel pelo ícone. null = o Início continua pedindo.
+     */
+    homeScreenAt: timestamp("home_screen_at", { withTimezone: true }),
     /** Modelo da mensagem do "Chamar no WhatsApp" (§6.8). null = padrão da plataforma. */
     customerContactTemplate: text("customer_contact_template"),
     /**

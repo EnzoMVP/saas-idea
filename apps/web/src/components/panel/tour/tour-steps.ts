@@ -217,6 +217,11 @@ export const TOUR_UI: Record<TourStepId, TourStepUi> = {
       ),
     ],
   },
+  // Cartão próprio (HomeScreenStep): instala num toque ou mostra o caminho do aparelho.
+  homeScreen: {
+    home: { href: "/painel", label: "Início" },
+    phases: [],
+  },
   finish: {
     home: { href: "/painel", label: "Início" },
     modal: {

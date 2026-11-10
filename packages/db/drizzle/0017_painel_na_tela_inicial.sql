@@ -1,0 +1,1 @@
+ALTER TABLE "stores" ADD COLUMN "home_screen_at" timestamp with time zone;

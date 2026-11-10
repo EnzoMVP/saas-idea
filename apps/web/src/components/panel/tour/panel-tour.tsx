@@ -24,6 +24,7 @@ import {
 } from "@/app/painel/tour-actions";
 import { Button } from "@/components/ui/button";
 import type { TourStatus } from "@/lib/panel/tour";
+import { HomeScreenStep } from "./home-screen-step";
 import {
   pickPhase,
   TOUR_UI,
@@ -120,7 +121,14 @@ function sameView(a: View, b: View): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-export function PanelTour({ initial }: { initial: TourStatus | null }) {
+export function PanelTour({
+  initial,
+  app,
+}: {
+  initial: TourStatus | null;
+  /** Nome e ícone da loja na tela inicial (etapa "homeScreen"). */
+  app: { storeName: string; iconUrl: string };
+}) {
   const [status, setStatus] = useState(initial);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
@@ -199,6 +207,23 @@ export function PanelTour({ initial }: { initial: TourStatus | null }) {
   if (!mounted || !status) return null;
   const ui = TOUR_UI[status.step];
   const progress = <Progress number={status.number} total={status.total} />;
+
+  if (status.step === "homeScreen") {
+    return createPortal(
+      <HomeScreenStep
+        progress={progress}
+        storeName={app.storeName}
+        iconUrl={app.iconUrl}
+        pending={pending}
+        replay={status.replay}
+        onSkip={() => change("skip", status.step)}
+        onNext={() => change("ack", status.step)}
+        onExit={() => change("exit", status.step)}
+        onAdded={() => void refresh()}
+      />,
+      document.body,
+    );
+  }
 
   if (ui.modal) {
     return createPortal(

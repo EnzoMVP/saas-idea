@@ -2,8 +2,10 @@ import type { MetadataRoute } from "next";
 import { BRAND_NAME } from "@/lib/brand";
 
 // PWA do painel da vendedora (spec §6.1): instalável na tela inicial; notificações pelo /sw.js.
-export default function manifest(): MetadataRoute.Manifest {
+// O painel de cada loja troca nome e ícone pelos dela (/pwa/loja/{id}/manifest); este é o padrão.
+export function baseManifest(): MetadataRoute.Manifest {
   return {
+    id: "/painel",
     name: `${BRAND_NAME} · painel`,
     short_name: BRAND_NAME,
     description: "Pedidos, capas e créditos da sua loja.",
@@ -25,4 +27,13 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
   };
+}
+
+export function manifestResponse(manifest: MetadataRoute.Manifest): Response {
+  return new Response(JSON.stringify(manifest), {
+    headers: {
+      "Content-Type": "application/manifest+json; charset=utf-8",
+      "Cache-Control": "public, max-age=300",
+    },
+  });
 }

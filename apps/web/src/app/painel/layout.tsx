@@ -11,6 +11,7 @@ import { HelpMenu } from "@/components/panel/shell/help-menu";
 import { BottomTabs, SidebarNav } from "@/components/panel/shell/nav";
 import { UserMenu } from "@/components/panel/shell/user-menu";
 import { PanelTour } from "@/components/panel/tour/panel-tour";
+import { HomeScreenSync } from "@/components/pwa/home-screen";
 import { getSellerSession } from "@/lib/auth/session";
 import { BRAND_NAME } from "@/lib/brand";
 import {
@@ -26,11 +27,29 @@ import {
 } from "@/lib/panel/store-data";
 import { isTourActive, parseTourState } from "@/lib/panel/tour";
 import { getTourStatus } from "@/lib/panel/tour-server";
+import { INSTALL_CAPTURE_SCRIPT } from "@/lib/pwa/install-script";
+import { storeIconUrl, storeManifestUrl } from "@/lib/pwa/store-app";
 
-export const metadata: Metadata = {
+const BASE_METADATA: Metadata = {
   title: { default: "Painel", template: `%s · Painel · ${BRAND_NAME}` },
   robots: { index: false, follow: false },
 };
+
+// Na tela inicial do celular, o painel vira o app da loja: nome e foto dela (§6.1).
+export async function generateMetadata(): Promise<Metadata> {
+  const store = (await getSellerSession())?.store;
+  if (!store) return BASE_METADATA;
+  return {
+    ...BASE_METADATA,
+    manifest: storeManifestUrl(store),
+    appleWebApp: {
+      capable: true,
+      title: store.name,
+      statusBarStyle: "default",
+    },
+    icons: { apple: [{ url: storeIconUrl(store, 180), sizes: "180x180" }] },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#ffffff",
@@ -175,7 +194,18 @@ export default async function PanelLayout({
       </div>
 
       <BottomTabs badges={badges} />
-      {tourOn ? <PanelTour initial={tour} /> : null}
+      {/* Guarda o convite de instalação do Chrome antes do React (ele pode chegar antes da hidratação). */}
+      <script
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: script fixo, sem dado de usuária
+        dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }}
+      />
+      <HomeScreenSync added={!!store.homeScreenAt} />
+      {tourOn ? (
+        <PanelTour
+          initial={tour}
+          app={{ storeName: store.name, iconUrl: storeIconUrl(store, 192) }}
+        />
+      ) : null}
     </div>
   );
 }

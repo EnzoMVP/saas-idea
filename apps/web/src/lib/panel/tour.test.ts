@@ -26,6 +26,7 @@ const ALL: TourFacts = {
   hasProduct: true,
   hasDesign: true,
   hasAvatar: true,
+  hasHomeScreen: true,
 };
 
 describe("ordem das etapas", () => {
@@ -41,6 +42,7 @@ describe("ordem das etapas", () => {
       "product",
       "design",
       "viewStore",
+      "homeScreen",
       "finish",
     ]);
   });
@@ -271,5 +273,33 @@ describe("rever tutorial (passeio opcional)", () => {
   it("parseTourState guarda o modo", () => {
     expect(parseTourState(replayTour())?.replay).toBe(true);
     expect(parseTourState({ acked: [] })?.replay).toBeUndefined();
+  });
+});
+
+describe("tela inicial", () => {
+  const before = {
+    ...EMPTY_TOUR,
+    acked: ["welcome", "viewStore"],
+  };
+  const noHome = { ...ALL, hasHomeScreen: false };
+
+  it("vem depois de ver a loja e antes da conclusão", () => {
+    expect(currentTourStep(before, noHome)?.id).toBe("homeScreen");
+  });
+
+  it("termina quando o banco diz que o painel está na tela inicial", () => {
+    expect(currentTourStep(before, ALL)?.id).toBe("finish");
+  });
+
+  it("é opcional: dá para deixar para depois e concluir", () => {
+    const r = skipTourStep(before, noHome, "homeScreen");
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(currentTourStep(r.state, noHome)?.id).toBe("finish");
+    expect(ackTourStep(r.state, noHome, "finish", NOW).ok).toBe(true);
+  });
+
+  it("não se confirma por clique (só pelo banco)", () => {
+    expect(ackTourStep(before, noHome, "homeScreen", NOW).ok).toBe(false);
   });
 });

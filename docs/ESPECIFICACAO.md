@@ -440,6 +440,16 @@ A vendedora pode deixar o pacote ser recomprado sozinho quando os créditos esti
 - Cadastro pede o **WhatsApp da vendedora** (só para montar links; sem verificação).
 - Painel funciona completo no **celular e no computador**, desenhado primeiro para o celular.
   Instalável na tela inicial (PWA).
+- **Painel na tela inicial do celular**: o ícone é a **foto de perfil da loja** (sem foto, o da Capricha) com o
+  **nome da loja**, e um toque abre direto o painel (`/painel`), já logada. Manifest e ícone por loja
+  (`/pwa/loja/{id}/manifest`, `/pwa/loja/{id}/icone/{180|192|512}`, PNG quadrado; `?m=1` = versão "maskable").
+  - Android (Chrome): botão **"Adicionar à tela inicial"** abre a instalação num toque; sem o convite do navegador,
+    passo a passo (menu ⋮ → "Adicionar à tela inicial"). iPhone: passo a passo (Compartilhar → "Adicionar à Tela
+    de Início"). Navegador do Instagram/Facebook: pede para abrir no Chrome/Safari (botão copia o link do painel).
+  - Fica registrado (`stores.home_screen_at`) quando ela instala pelo botão, toca em **"Já adicionei"** ou abre o
+    painel pelo ícone (detectado sozinho).
+  - Enquanto não houver registro, o **Início mostra o aviso "Coloque sua loja na tela inicial"** no celular, sem
+    botão de fechar (some só quando ela adiciona). No computador não aparece. É também a etapa 10 do tutorial (§6.2.1).
 
 ### 6.2 Primeiro uso guiado (tutorial de ponta a ponta; pode pular etapas; barra "Sua loja está 4/8 pronta", só no Início do painel)
 
@@ -490,7 +500,8 @@ recebe toques); só o recorte responde.
   | 7  | Primeiro produto          | sim         | existe um produto                                      |
   | 8  | Primeiro modelo pronto    | sim         | existe um modelo pronto ativo montado por ela (§6.6)   |
   | 9  | Ver a loja como a cliente | não         | toca em "Ver loja" no Início (abre aba nova) ou "Deixar para depois" |
-  | 10 | Tutorial encerrado        | sim         | toca em "Continuar" (grava `completedAt`)              |
+  | 10 | Loja na tela inicial      | não         | `stores.home_screen_at` gravado (§6.1) ou "Deixar para depois"; no computador pula sozinha |
+  | 11 | Tutorial encerrado        | sim         | toca em "Continuar" (grava `completedAt`)              |
 
 - Cada etapa leva até a tela certa: se a vendedora está em outra tela, o recorte mostra o item da navegação (barra
   lateral no computador; aba inferior no celular, "Mais" para Minha loja). Formulários grandes (enviar capas, novo

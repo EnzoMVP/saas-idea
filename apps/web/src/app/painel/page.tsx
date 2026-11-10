@@ -16,6 +16,7 @@ import Link from "next/link";
 import { AutoRenewNotice } from "@/components/panel/auto-renew-notice";
 import { NewOrdersNotice } from "@/components/panel/new-orders-notice";
 import { ShareActions } from "@/components/panel/share-actions";
+import { HomeScreenNotice } from "@/components/pwa/home-screen";
 import { buttonVariants } from "@/components/ui/button";
 import { requireSeller } from "@/lib/auth/session";
 import { APP_URL } from "@/lib/brand";
@@ -32,6 +33,8 @@ import {
   getOnboardingState,
   orderCounts,
 } from "@/lib/panel/store-data";
+import { isTourActive, parseTourState } from "@/lib/panel/tour";
+import { storeIconUrl } from "@/lib/pwa/store-app";
 
 export const metadata: Metadata = { title: "Início" };
 
@@ -119,6 +122,15 @@ export default async function PanelHome() {
         <p className="text-sm text-muted-foreground">{greeting()},</p>
         <h1 className="text-2xl font-bold tracking-tight">Olá, {firstName}!</h1>
       </header>
+
+      {/* No celular, até ela pôr o painel na tela inicial (§6.1); durante o tutorial, ele mesmo pede. */}
+      {isTourActive(parseTourState(store.tour)) ? null : (
+        <HomeScreenNotice
+          storeName={store.name}
+          iconUrl={storeIconUrl(store, 192)}
+          added={!!store.homeScreenAt}
+        />
+      )}
 
       <NewOrdersNotice newOrders={newOrders} renderedAt={renderedAt} />
 

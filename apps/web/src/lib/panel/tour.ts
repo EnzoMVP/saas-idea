@@ -13,6 +13,7 @@ export type TourStepId =
   | "product"
   | "design"
   | "viewStore"
+  | "homeScreen"
   | "finish";
 
 /** O que já existe na loja (consultado no banco a cada verificação). */
@@ -28,6 +29,8 @@ export interface TourFacts {
   /** Algum modelo pronto montado pela vendedora (`designs` ativo, §6.6). */
   hasDesign: boolean;
   hasAvatar: boolean;
+  /** O painel já está na tela inicial do celular (`stores.home_screen_at`). */
+  hasHomeScreen: boolean;
 }
 
 export type TourFactKey = keyof TourFacts;
@@ -63,6 +66,12 @@ export const TOUR_STEPS: readonly TourStepDef[] = [
   },
   { id: "design", required: true, check: { kind: "fact", fact: "hasDesign" } },
   { id: "viewStore", required: false, check: { kind: "ack" } },
+  // Por último (já com a foto da loja, que vira o ícone): no computador o painel pula sozinho.
+  {
+    id: "homeScreen",
+    required: false,
+    check: { kind: "fact", fact: "hasHomeScreen" },
+  },
   { id: "finish", required: true, check: { kind: "ack" } },
 ];
 
@@ -82,6 +91,7 @@ export const NO_TOUR_FACTS: TourFacts = {
   hasProduct: false,
   hasDesign: false,
   hasAvatar: false,
+  hasHomeScreen: false,
 };
 
 export function isTourStepId(value: unknown): value is TourStepId {
