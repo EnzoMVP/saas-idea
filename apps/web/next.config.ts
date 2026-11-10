@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(import.meta.dirname, "../.."),
   // Imagens já chegam otimizadas do armazenamento (web.webp/thumb.webp) via Cloudflare: poupa CPU da VPS.
   images: { unoptimized: true },
+  // Teste no celular pela rede local (pnpm dev:lan): o dev server aceita o IP do PC.
+  allowedDevOrigins: process.env.DEV_LAN_HOST
+    ? [process.env.DEV_LAN_HOST]
+    : undefined,
   // Pacotes do monorepo são TypeScript puro (sem build).
   transpilePackages: [
     "@capaki/db",
