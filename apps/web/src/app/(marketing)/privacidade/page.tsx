@@ -50,12 +50,16 @@ const RETENTION: Array<[string, string]> = [
     "Pelo prazo exigido pela legislação fiscal e para defesa em processos (em regra, 5 anos).",
   ],
   [
+    "Contato deixado antes do cadastro (e-mail e WhatsApp)",
+    "Até 12 meses sem nova interação, ou até você pedir para sair (o que vier primeiro).",
+  ],
+  [
     "Registros de acesso (IP, data e hora)",
-    "6 meses, conforme o Marco Civil da Internet (Lei nº 12.965/2014, art. 15).",
+    "Quando a lei exigir (Marco Civil da Internet, Lei nº 12.965/2014, art. 15), por 6 meses. O IP de quem envia um pedido é guardado só de forma irreversível (hash), para prevenir spam.",
   ],
   [
     "Cópias de segurança",
-    "Substituídas periodicamente; dados apagados deixam de existir nas cópias em até [30] dias.",
+    "Substituídas diariamente; dados apagados deixam de existir nas cópias em até 30 dias.",
   ],
 ];
 
@@ -373,11 +377,14 @@ const sections: LegalSection[] = [
   },
   {
     id: "encarregado",
-    title: "Encarregado (DPO) e contato",
+    title: "Contato sobre privacidade",
     body: (
       <p>
-        Encarregado pelo tratamento de dados pessoais: {OP.dpoName}, e-mail{" "}
-        {OP.privacyEmail}. Dúvidas gerais: {OP.email}.
+        Como agente de tratamento de pequeno porte, a {B} não indica um
+        encarregado (Resolução CD/ANPD nº 2/2022, art. 11). Para exercer seus
+        direitos, pedir para sair da lista de contatos ou tirar dúvidas sobre
+        dados pessoais, escreva para {OP.privacyEmail}. Dúvidas gerais:{" "}
+        {OP.email}.
       </p>
     ),
   },

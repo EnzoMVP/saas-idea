@@ -19,6 +19,7 @@ export const PAYMENT_STATUS_LABELS = {
 export const STORE_STATUS_LABELS = {
   active: "Ativa",
   suspended: "Suspensa",
+  closed: "Encerrada",
 } as const;
 
 export const ADMIN_ACTION_LABELS = {

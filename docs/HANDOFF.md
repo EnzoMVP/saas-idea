@@ -1,65 +1,32 @@
 # Passagem de trabalho
 
-Estado em 2026-10-27. O MVP da especificação está implementado e integrado no branch `claude/friendly-edison-p9rqic`
-([PR #1](https://github.com/EnzoMVP/saas-idea/pull/1) para o `main`). Como rodar: `README.md`.
+Estado em 2026-11-10. O MVP da especificação está implementado no `main` (CI verde: lint, tipos, testes e build).
+Como rodar: `README.md`. Deploy: `docs/deploy.md`.
 
-## O que foi feito
+## Desde 2026-10-27
 
-1. **Integração dos seis módulos** (`feat/editor`, `feat/assets`, `feat/auth-panel`, `feat/orders`,
-   `feat/storefront`, `feat/landing-admin`) com `git merge --no-ff`. Commits wip terminados, stubs trocados pelas
-   implementações reais, FK `store_id → stores` com cascata, migração `0001_integracao_modulos.sql`.
-2. **Lacunas da especificação fechadas:**
-   - §6.6 textos próprios por modelo pronto (`/painel/capas/[id]/modelos/[designId]`) e layout padrão do produto
-     com o editor real.
-   - §6.1 PWA instalável (`app/manifest.ts`, ícones em `/pwa-icon/[size]`).
-   - §7 LGPD: `/painel/conta` (exportar pedidos em CSV, apagar dados da cliente por pedido ou por WhatsApp,
-     encerrar conta com 30 dias para reabrir), tarefa diária `cron.delete-closed-stores` que apaga arquivos no
-     armazenamento, a loja e a usuária; registros de compra de créditos guardados 5 anos em `archived_payments`.
-     Migração `0002_encerramento_conta.sql`.
-   - Correção de item do pedido com o editor real.
-3. **Bugs achados na verificação ponta a ponta e corrigidos:** envio do .zip pelo celular (CORS sem `ETag`), duas
-   caixas de "tenho direito de usar esta imagem", editor recusando HEIC, imagens da loja demo em SVG (404 na rota
-   `/m`), ordem do extrato de créditos na mesma transação, `<main>` aninhado, slugs que escondiam rotas do app,
-   barra de salvar atrás das abas no celular.
-4. **Testes Playwright novos/atualizados:** pedidos e créditos (`e2e/orders`), loja (`e2e/storefront`).
-5. `pnpm demo:seed` monta a demonstração inteira; `S3_PUBLIC_ENDPOINT` (opcional) para URLs assinadas quando o
-   navegador não alcança o endereço interno do armazenamento.
+- Landing focada na dor da vendedora, pacotes Inicial/Popular/Escala, calculadora, loja de demonstração `/capricha`
+  (§4.8, `pnpm demo:capricha`).
+- Contato (e-mail + WhatsApp) antes de tudo ao criar loja ou escolher pacote (§5.4.1), com Admin → Contatos.
+- Loja só depois do primeiro pacote pago; renovação automática no cartão (§5.5).
+- Tutorial guiado obrigatório (§6.2.1) e "Ajuda → Refazer tutorial"; Meus materiais (§6.4.1); prévia 3D na loja.
+- Preparação para produção: todas as `NEXT_PUBLIC_*` no build, fontes instaladas no deploy, `/api/saude`,
+  cabeçalhos de segurança, antirrobô no formulário de contato, contatos apagados após 12 meses, lojas encerradas
+  visíveis no admin.
 
-## Verificação (Node 22, Postgres 16 local, S3 emulado com moto; Docker Hub bloqueado no ambiente)
+## Não verificado em ambiente real
 
-| Verificação | Resultado |
-|---|---|
-| `pnpm lint`, `pnpm typecheck`, `pnpm --filter @capaki/web build` | passam |
-| `pnpm test` | domain 77, storage 4, print-engine 103, db 15, orders 46, web 177, worker 25 |
-| Playwright | landing-admin 24, storefront 18, editor 10, orders 20, auth-panel 2 (todos passam) |
-| À mão | envio de capas pelo navegador e .zip pelo celular, PDF do pedido (conferido visualmente), apagar PDF e imagem da cliente na entrega, cancelar e corrigir com foto própria, encerrar e reabrir conta |
-| CI do PR | verde |
-
-## Não verificado
-
-- **Turnstile** (captcha do checkout): a Cloudflare é bloqueada no ambiente; os testes rodaram com as chaves
-  vazias (fora de produção o servidor aceita sem captcha). Conferir com as chaves de teste no computador local.
-- **SeaweedFS** do `docker-compose.yml`: os testes usaram outro emulador. Se o SeaweedFS recusar a regra de CORS,
-  `ensureBucket()` só avisa no log e o envio do .zip pelo celular falha no desenvolvimento.
-- Mercado Pago real (só a compra simulada), push e e-mail reais, CSV aberto num Excel de verdade.
+- Mercado Pago de produção: Pix, webhook e principalmente a **cobrança recorrente no cartão** (só a compra
+  simulada foi testada).
+- Turnstile, push no celular, e-mail pela Resend, CORS do R2, restauração de backup.
+- Testes Playwright (`apps/web/e2e`, 10 suítes) não rodam no CI; as de tutorial e cadastro mudaram e precisam rodar.
 
 ## Pendências
 
-- Lançamento: VPS, domínio, Cloudflare, bucket R2 com a regra de `docs/deploy-r2-cors.md`, contas e chaves
-  (Mercado Pago com webhook, Resend, VAPID, Google OAuth, Turnstile), `BETTER_AUTH_SECRET` forte. Ver
-  `docs/deploy.md`.
-- Logs de acesso por 6 meses (Marco Civil), prometidos na Política de Privacidade: não existe tabela própria.
-- Admin não mostra a loja como "Encerrada" (só tira da contagem de ativas).
-- Pequenos: `apps/worker/scripts/seed-orders.ts` cria capas sem miniatura; miniaturas de pedido usam URL assinada
-  em vez da rota `/m`; várias páginas do painel somam `px-4` ao `px-4` do layout (margem dupla a 360px);
-  `components/marketing/hero-visual.tsx` não usa o `Preview3D`.
-
-## Decisões pendentes do dono
-
-- Créditos grátis no cadastro (quantos?).
-- Domínio da marca (o nome é "Capricha", `NEXT_PUBLIC_BRAND_NAME`).
-- Validar os presets de tamanho com fornecedores.
-- Textos de Termos e Privacidade: campos entre colchetes em `LEGAL_OPERATOR`
-  (`components/marketing/legal-document.tsx`) e a regra de reembolso proposta.
-- Encerramento de conta: o painel segue utilizável nos 30 dias; pedidos pendentes não são cancelados ao encerrar
-  (expiram em 7 dias); o link de acompanhamento da cliente funciona até a loja ser apagada.
+- Dono: dados nos Termos/Privacidade (`LEGAL_OPERATOR` em `components/marketing/legal-document.tsx`), regra de
+  reembolso, domínio, validar tamanhos com fornecedores, contas e chaves de `docs/deploy.md`.
+- Logs de acesso de 6 meses (Marco Civil, art. 15): obrigatórios quando a operação for pessoa jurídica; a Política
+  já diz "quando a lei exigir". Implementar ao abrir CNPJ.
+- Confirmação de e-mail no cadastro; envio de remarketing (hoje só lista e planilha).
+- Pequenos: `apps/worker/scripts/seed-orders.ts` cria capas sem miniatura; miniaturas de pedido usam URL assinada;
+  conferir margem dupla (`px-4` + `px-4`) em páginas do painel a 360px; `hero-visual.tsx` não usa o `Preview3D`.

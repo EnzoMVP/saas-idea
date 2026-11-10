@@ -94,15 +94,22 @@ export function SectionCard({
 
 export function StoreStatusBadge({
   status,
+  closedAt,
 }: {
-  status: keyof typeof STORE_STATUS_LABELS;
+  status: "active" | "suspended";
+  /** Conta encerrada pela vendedora: aparece como "Encerrada", acima de ativa/suspensa. */
+  closedAt?: Date | null;
 }) {
+  const shown: keyof typeof STORE_STATUS_LABELS = closedAt ? "closed" : status;
   return (
     <Badge
-      variant={status === "active" ? "secondary" : "destructive"}
-      className={cn(status === "active" && "bg-emerald-100 text-emerald-800")}
+      variant={shown === "active" ? "secondary" : "destructive"}
+      className={cn(
+        shown === "active" && "bg-emerald-100 text-emerald-800",
+        shown === "closed" && "bg-muted text-muted-foreground",
+      )}
     >
-      {STORE_STATUS_LABELS[status]}
+      {STORE_STATUS_LABELS[shown]}
     </Badge>
   );
 }

@@ -8,10 +8,14 @@ WORKDIR /repo
 FROM base AS build
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
-ARG NEXT_PUBLIC_BRAND_NAME=Capaki
+# Toda NEXT_PUBLIC_* é gravada no build: precisa vir como ARG aqui e em infra/docker-compose.prod.yml.
+ARG NEXT_PUBLIC_BRAND_NAME=Capricha
 ARG NEXT_PUBLIC_APP_URL
 ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
 ARG NEXT_PUBLIC_VAPID_PUBLIC_KEY
+ARG NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY
+ARG NEXT_PUBLIC_DEMO_STORE_SLUG
+ARG NEXT_PUBLIC_MEDIA_BASE_URL
 RUN pnpm --filter @capaki/web build
 
 FROM node:24-bookworm-slim AS runtime

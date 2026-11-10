@@ -12,10 +12,9 @@ export const LEGAL_OPERATOR = {
   email: "[E-MAIL DE CONTATO]",
   privacyEmail: "[E-MAIL DE PRIVACIDADE]",
   city: "[CIDADE/UF]",
-  dpoName: "[NOME DO ENCARREGADO]",
 } as const;
 
-export const LEGAL_UPDATED_AT = "23 de outubro de 2026";
+export const LEGAL_UPDATED_AT = "10 de novembro de 2026";
 
 export interface LegalSection {
   id: string;

@@ -20,6 +20,30 @@ const nextConfig: NextConfig = {
   // Service worker de push: nunca em cache (nem no Cloudflare), escopo "/".
   async headers() {
     return [
+      // Segurança em todas as páginas: ninguém abre o site dentro de um iframe de outro (clickjacking no painel),
+      // sem "adivinhar" tipo de arquivo, referência só com a origem para fora, sem câmera/microfone/localização.
+      // (Os campos do cartão do Mercado Pago e o Turnstile são iframes DELES dentro do site: não são afetados.)
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+          ...(process.env.NODE_ENV === "production"
+            ? [
+                {
+                  key: "Strict-Transport-Security",
+                  value: "max-age=31536000; includeSubDomains",
+                },
+              ]
+            : []),
+        ],
+      },
       {
         source: "/sw.js",
         headers: [

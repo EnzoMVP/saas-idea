@@ -10,7 +10,10 @@ import { isOrdersError } from "./errors";
 import { dispatchJobs, job, type QueuedJob } from "./jobs";
 import { transitionOrder } from "./transitions";
 
-const { orders, customerUploads, storeSlugRedirects } = schema;
+const { orders, customerUploads, storeSlugRedirects, leads } = schema;
+
+/** Contato deixado antes do cadastro (§5.4.1): apagado depois de 12 meses sem nova interação (Política de Privacidade). */
+export const LEAD_RETENTION_DAYS = 365;
 
 /** Prefixo de todos os arquivos de uma imagem da cliente. */
 export function customerUploadPrefix(
@@ -127,10 +130,10 @@ export async function purgeOrderFiles(
   return { uploads: uploads.length, objects };
 }
 
-/** Imagens de rascunho abandonadas (sem pedido) e redirecionamentos de slug vencidos. */
+/** Imagens de rascunho abandonadas (sem pedido), redirecionamentos de slug vencidos e contatos antigos. */
 export async function cleanupExpired(
   now: Date = new Date(),
-): Promise<{ uploads: number; redirects: number }> {
+): Promise<{ uploads: number; redirects: number; leads: number }> {
   const db = getSystemDb();
   // Apaga a linha primeiro (atômico com a condição "sem pedido"); depois os arquivos.
   // Assim uma imagem que entrou num pedido durante a limpeza nunca perde o arquivo.
@@ -146,5 +149,18 @@ export async function cleanupExpired(
     .delete(storeSlugRedirects)
     .where(lte(storeSlugRedirects.expiresAt, now))
     .returning({ oldSlug: storeSlugRedirects.oldSlug });
-  return { uploads: drafts.length, redirects: redirects.length };
+  const oldLeads = await db
+    .delete(leads)
+    .where(
+      lte(
+        leads.updatedAt,
+        new Date(now.getTime() - LEAD_RETENTION_DAYS * 86_400_000),
+      ),
+    )
+    .returning({ id: leads.id });
+  return {
+    uploads: drafts.length,
+    redirects: redirects.length,
+    leads: oldLeads.length,
+  };
 }

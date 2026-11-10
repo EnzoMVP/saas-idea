@@ -370,6 +370,8 @@ tem motivo para terminar.
   WhatsApp. Ao criar a conta com o mesmo e-mail, o contato é marcado como convertido (`leads.user_id`). Admin →
   **Contatos** lista quem ainda não criou conta (o público do remarketing) e baixa a planilha (CSV). O texto da tela
   avisa o uso (terminar a loja e novidades/ofertas, dá para pedir para sair) e a Política de Privacidade cita.
+  Antirrobô sem captcha: até 8 envios a cada 10 min por IP e um campo-isca escondido. Retenção: o contato é apagado
+  depois de **12 meses sem nova interação** (`cron.cleanup`); pedido de saída pelo e-mail de privacidade.
 - **Tudo em `/painel/comecar`** enquanto não há loja (o `/painel` sem loja leva para lá):
   - sem compra: pacotes (o escolhido na landing marcado) + "Renovar automaticamente quando os créditos estiverem
     acabando" **já marcada** (§5.5);
@@ -728,6 +730,12 @@ produtos gerados, receita do mês). Fora do MVP: entrar como a vendedora.
 - **Isolamento por loja**: toda linha de dados de loja tem `store_id`; PostgreSQL Row-Level Security; arquivos em
   prefixos por loja; originais só acessados pelo servidor.
 - Trabalho pesado (imagens, PDF, .zip) em worker separado com fila no Postgres.
+- **Saúde**: `GET /api/saude` responde 200 com site, banco e worker no ar (o worker conta como vivo se o
+  `cron.auto-renew` concluiu nos últimos 45 min) e 503 caso contrário; um monitor externo gratuito avisa por e-mail.
+- Cabeçalhos de segurança em todas as páginas: o site não abre dentro de iframe de outro (`frame-ancestors 'none'`),
+  `nosniff`, `Referrer-Policy`, sem câmera/microfone/localização e HSTS em produção.
+- O deploy (`migrate`) aplica as migrações e instala as fontes da plataforma; `NEXT_PUBLIC_*` vão como argumentos
+  do build (`docs/deploy.md`).
 
 ## 11. Pendências do dono
 

@@ -23,6 +23,15 @@ export function LeadForm({
   const [whatsapp, setWhatsapp] = useState("");
   return (
     <form action={action} className="grid gap-4">
+      {/* Campo-isca para robôs (ver actions.ts): fora da tela, fora do Tab e sem preenchimento automático. */}
+      <input
+        type="text"
+        name="site"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="absolute -left-[9999px] h-px w-px opacity-0"
+      />
       <FormError message={state.form ?? null} />
       <input type="hidden" name="voltar" value={next} />
       {packKey ? <input type="hidden" name="pacote" value={packKey} /> : null}

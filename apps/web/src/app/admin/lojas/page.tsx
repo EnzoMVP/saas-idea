@@ -77,7 +77,10 @@ export default async function AdminStoresPage({
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="flex items-center gap-2">
                       <span className="truncate font-medium">{s.name}</span>
-                      <StoreStatusBadge status={s.status} />
+                      <StoreStatusBadge
+                        status={s.status}
+                        closedAt={s.closedAt}
+                      />
                     </div>
                     <span className="truncate text-xs text-muted-foreground">
                       /{s.slug}
@@ -143,7 +146,10 @@ export default async function AdminStoresPage({
                       {formatDateTime(s.lastActivityAt)}
                     </TableCell>
                     <TableCell className="pr-4">
-                      <StoreStatusBadge status={s.status} />
+                      <StoreStatusBadge
+                        status={s.status}
+                        closedAt={s.closedAt}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}

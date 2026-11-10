@@ -37,6 +37,8 @@ export interface StoreRow {
   name: string;
   slug: string;
   status: "active" | "suspended";
+  /** Conta encerrada pela vendedora (§7): fora do ar, apagada 30 dias depois. */
+  closedAt: Date | null;
   ownerEmail: string | null;
   balance: number;
   reserved: number;
@@ -72,6 +74,7 @@ export async function listStores(search: string): Promise<StoreRow[]> {
       name: stores.name,
       slug: stores.slug,
       status: stores.status,
+      closedAt: stores.closedAt,
       ownerUserId: stores.ownerUserId,
       balance: stores.creditBalance,
       reserved: stores.creditReserved,
@@ -101,6 +104,7 @@ export async function getStoreDetail(storeId: string) {
       slug: stores.slug,
       whatsapp: stores.whatsapp,
       status: stores.status,
+      closedAt: stores.closedAt,
       suspendedReason: stores.suspendedReason,
       ownerUserId: stores.ownerUserId,
       balance: stores.creditBalance,

@@ -20,7 +20,7 @@ jobs:
       S3_BUCKET: capaki-ci
       S3_ACCESS_KEY_ID: devaccess
       S3_SECRET_ACCESS_KEY: devsecret123
-      NEXT_PUBLIC_BRAND_NAME: Capaki
+      NEXT_PUBLIC_BRAND_NAME: Capricha
     services:
       postgres:
         image: postgres:18-alpine

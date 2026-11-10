@@ -66,7 +66,7 @@ export default async function AdminStorePage({
         title={
           <span className="flex flex-wrap items-center gap-2">
             {store.name}
-            <StoreStatusBadge status={store.status} />
+            <StoreStatusBadge status={store.status} closedAt={store.closedAt} />
           </span>
         }
         description={
