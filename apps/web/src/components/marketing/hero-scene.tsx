@@ -69,6 +69,8 @@ interface SceneState {
   phase: Phase;
   /** O ciclo já rodou uma vez (antes disso vale a animação de chegada). */
   looping: boolean;
+  /** Quantas folhas a impressora já soltou: cada uma é uma folha nova (refaz a animação). */
+  prints: number;
 }
 
 // Tempos de uma volta: apagar, digitar, tocar em enviar, a seta desenhar, o PDF chegar.
@@ -92,6 +94,7 @@ function useSceneLoop(target: RefObject<HTMLElement | null>): SceneState {
     printedModel: FIRST.model,
     phase: "done",
     looping: false,
+    prints: 0,
   });
 
   useEffect(() => {
@@ -130,6 +133,7 @@ function useSceneLoop(target: RefObject<HTMLElement | null>): SceneState {
     (async () => {
       let typed: string = FIRST.name;
       let index = 0;
+      let prints = 0;
       await wait(DONE_MS);
       while (alive) {
         index = (index + 1) % ORDERS.length;
@@ -154,7 +158,13 @@ function useSceneLoop(target: RefObject<HTMLElement | null>): SceneState {
         await wait(PRESS_MS);
         set({ phase: "send" });
         await wait(SEND_MS);
-        set({ phase: "done", printed: next, printedModel: order.model });
+        prints += 1;
+        set({
+          phase: "done",
+          printed: next,
+          printedModel: order.model,
+          prints,
+        });
         await wait(DONE_MS);
       }
     })();
@@ -203,13 +213,139 @@ const AgendaCover = memo(function AgendaCover({
   );
 });
 
+// Marcas de corte nos quatro cantos da capa impressa.
+const CROP_CORNERS = ["tl", "tr", "bl", "br"] as const;
+
+/**
+ * Folha que sai da impressora: a capa do PDF (sem o arame, que não é impresso) com marcas de
+ * corte e a régua de conferência. Memo pelo mesmo motivo da capa: digitar não refaz a folha.
+ */
+const Printout = memo(function Printout({
+  name,
+  model,
+}: {
+  name: string;
+  model: CoverModel;
+}) {
+  return (
+    <div className="scene-printout">
+      <div className="scene-printout-art">
+        {CROP_CORNERS.map((corner) => (
+          <span key={corner} className="scene-crop" data-corner={corner} />
+        ))}
+        <AgendaCover name={name} model={model} />
+      </div>
+      <span className="scene-printout-ruler" />
+    </div>
+  );
+});
+
+/** Impressora da vendedora: imprime a capa assim que o PDF chega. */
+function Printer({
+  name,
+  model,
+  prints,
+}: {
+  name: string;
+  model: CoverModel;
+  prints: number;
+}) {
+  return (
+    <div className="scene-printer">
+      <svg
+        aria-hidden="true"
+        className="scene-printer-body"
+        viewBox="0 0 200 76"
+        fill="none"
+      >
+        <defs>
+          <linearGradient id="scene-printer-shell" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" className="pr-shell-top" />
+            <stop offset="1" className="pr-shell-bottom" />
+          </linearGradient>
+        </defs>
+        {/* Sombra no chão e pés. */}
+        <ellipse cx="100" cy="72" rx="92" ry="3.2" className="pr-floor" />
+        <rect x="16" y="64" width="16" height="5" rx="2" className="pr-foot" />
+        <rect x="168" y="64" width="16" height="5" rx="2" className="pr-foot" />
+        {/* Bandeja de entrada com papel em branco atrás. */}
+        <path d="M44 17 52 3h96l8 14Z" className="pr-tray" />
+        <rect x="60" y="0" width="80" height="16" rx="1" className="pr-blank" />
+        <rect x="64" y="3" width="72" height="13" rx="1" className="pr-blank" />
+        {/* Corpo e tampa. */}
+        <rect
+          x="4"
+          y="14"
+          width="192"
+          height="52"
+          rx="12"
+          fill="url(#scene-printer-shell)"
+        />
+        <path
+          d="M4 33V26a12 12 0 0 1 12-12h168a12 12 0 0 1 12 12v7Z"
+          className="pr-lid"
+        />
+        <path d="M8 33h184" className="pr-seam" />
+        <path d="M20 17.5h160" className="pr-shine" />
+        {/* Painel: visor com a barra de progresso, dois botões e a luz. */}
+        <rect
+          x="120"
+          y="18.5"
+          width="38"
+          height="11"
+          rx="2.5"
+          className="pr-screen"
+        />
+        <rect
+          x="124"
+          y="22.8"
+          width="30"
+          height="2.4"
+          rx="1.2"
+          className="pr-track"
+        />
+        <rect
+          x="124"
+          y="22.8"
+          width="30"
+          height="2.4"
+          rx="1.2"
+          className="pr-progress"
+        />
+        <circle cx="167" cy="24" r="3.4" className="pr-button" />
+        <circle cx="177" cy="24" r="3.4" className="pr-button" />
+        <circle cx="188" cy="24" r="2.2" className="pr-led" />
+        {/* Ventilação e etiqueta do tamanho do papel. */}
+        <path d="M16 40h22M16 44.5h22M16 49h22" className="pr-vent" />
+        <rect
+          x="166"
+          y="39"
+          width="18"
+          height="9"
+          rx="2"
+          className="pr-badge"
+        />
+        <text x="175" y="45.6" textAnchor="middle" className="pr-badge-text">
+          A4
+        </text>
+        {/* Saída do papel e a aba da frente. */}
+        <rect x="34" y="52" width="132" height="6" rx="3" className="pr-slot" />
+        <path d="M38 58.6h124" className="pr-slot-lip" />
+      </svg>
+      <div className="scene-printer-out">
+        <Printout key={prints} name={name} model={model} />
+      </div>
+    </div>
+  );
+}
+
 /**
  * Hero: antes → depois numa cena só. A cliente digita o nome no celular, envia, e o mesmo nome
- * sai no PDF pronto; o adesivo mostra o tempo que a vendedora deixa de gastar.
+ * sai no PDF pronto, e a impressora da vendedora imprime a capa.
  */
 export function HeroScene() {
   const sceneRef = useRef<HTMLDivElement>(null);
-  const { typed, printed, model, printedModel, phase, looping } =
+  const { typed, printed, model, printedModel, phase, looping, prints } =
     useSceneLoop(sceneRef);
   const { hoursSaved } = HERO_SAVINGS;
 
@@ -292,16 +428,8 @@ export function HeroScene() {
           </div>
         </div>
 
-        {/* Adesivo do tempo economizado. */}
-        <div className="scene-sticker">
-          <span className="scene-sticker-label">Você ganha</span>
-          <span className="scene-sticker-value font-display">
-            {formatNumber(hoursSaved)} h
-          </span>
-          <span className="scene-sticker-note">
-            por mês com {EXAMPLE_PRODUCTS_PER_MONTH} produtos
-          </span>
-        </div>
+        {/* Impressora: a capa do PDF sai impressa. */}
+        <Printer name={printed} model={printedModel} prints={prints} />
       </div>
       <p className="mt-3 text-center text-sm text-pretty text-muted-foreground">
         {SAVINGS_DEFAULT_MINUTES} min de arte por produto viram zero: o pedido

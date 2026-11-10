@@ -672,15 +672,6 @@
   .scene-stamp-more {
     display: none;
   }
-
-  /* As letras do adesivo têm tamanho mínimo e, na cena estreita, não encolhem com ela: o adesivo
-     crescia para a esquerda e cobria a seta e a borda do celular. Fica preso à direita da seta
-     (que termina em ~52% da largura) e a nota quebra em duas linhas. */
-  .scene-sticker {
-    right: 1.5%;
-    max-width: 41cqw;
-    padding: 2.2cqw 3cqw 2.4cqw;
-  }
 }
 
 .scene[data-phase="done"] .scene-stamp {
@@ -742,44 +733,266 @@
   transition: opacity 600ms 1200ms;
 }
 
-/* Adesivo do tempo: recorte branco em volta, como adesivo de verdade. */
+/* Impressora da vendedora: a capa do PDF sai impressa.
+   O SVG tem viewBox 200×76 numa largura de 40cqw (1 unidade = 0,2cqw); a saída do papel fica
+   em y=55, ou seja 11cqw abaixo do topo. A impressão começa quando o PDF chega (fase done) e a
+   folha é recolhida quando a cliente envia o próximo pedido (fase send). */
 
-.scene-sticker {
+.scene-printer {
   position: absolute;
-  right: 3%;
-  bottom: 3%;
+  top: 52cqw;
+  right: 2%;
+  width: 40cqw;
+}
+
+.scene-printer-body {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.pr-shell-top {
+  stop-color: color-mix(in oklch, var(--blush), var(--card) 25%);
+}
+.pr-shell-bottom {
+  stop-color: color-mix(in oklch, var(--blush), oklch(0.62 0.09 12) 22%);
+}
+.pr-lid {
+  fill: color-mix(in oklch, var(--blush), var(--card) 45%);
+}
+.pr-seam {
+  stroke: oklch(0.56 0.12 12 / 0.35);
+  stroke-width: 1;
+}
+.pr-shine {
+  stroke: oklch(1 0 0 / 0.7);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.pr-floor {
+  fill: oklch(0.3 0.06 15 / 0.16);
+}
+.pr-foot {
+  fill: oklch(0.36 0.04 15);
+}
+.pr-tray {
+  fill: color-mix(in oklch, var(--blush), oklch(0.62 0.09 12) 30%);
+}
+.pr-blank {
+  fill: var(--card);
+  stroke: oklch(0.3 0.04 15 / 0.15);
+  stroke-width: 0.6;
+}
+.pr-screen {
+  fill: var(--ink);
+}
+.pr-track {
+  fill: oklch(1 0 0 / 0.15);
+}
+.pr-progress {
+  fill: oklch(0.72 0.12 155);
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+.pr-button {
+  fill: color-mix(in oklch, var(--blush), var(--card) 60%);
+  stroke: oklch(0.56 0.12 12 / 0.4);
+  stroke-width: 0.8;
+}
+.pr-led {
+  fill: oklch(0.62 0.13 155);
+  filter: drop-shadow(0 0 1.5px oklch(0.75 0.15 155));
+}
+.pr-vent {
+  stroke: oklch(0.5 0.1 12 / 0.35);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.pr-badge {
+  fill: var(--card);
+  stroke: oklch(0.56 0.12 12 / 0.3);
+  stroke-width: 0.6;
+}
+.pr-badge-text {
+  fill: var(--rose-deep);
+  font-size: 5.6px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.pr-slot {
+  fill: var(--ink);
+}
+.pr-slot-lip {
+  stroke: oklch(1 0 0 / 0.55);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+/* A folha sai pela fenda: o recorte esconde o que ainda está dentro da impressora. */
+.scene-printer-out {
+  position: absolute;
+  top: 11cqw;
+  left: 10cqw;
+  width: 20cqw;
+  clip-path: inset(0 -3cqw -4cqw -3cqw);
+}
+
+.scene-printout {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  padding: 2.6cqw 3.8cqw 2.8cqw;
-  border-radius: 4.5cqw;
-  /* Sálvia clareada: Sálvia Profunda sobre ela passa de 5:1 (sobre a Sálvia cheia fica em 3,7). */
-  background: color-mix(in oklch, var(--sage) 50%, var(--card));
-  color: var(--sage-deep);
+  gap: 1.2cqw;
+  padding: 2.2cqw 3cqw 1.8cqw;
+  border-radius: 0 0 0.6cqw 0.6cqw;
+  background: var(--card);
   box-shadow:
-    0 0 0 1.2cqw var(--card),
-    0 3cqw 5cqw -2cqw oklch(0.3 0.06 155 / 0.45);
-  rotate: -4deg;
+    0 0 0 0.15cqw var(--border),
+    0 2.5cqw 3.5cqw -2cqw oklch(0.3 0.06 15 / 0.4);
 }
 
-.scene-sticker-label {
-  font-size: max(0.6875rem, 2.5cqw);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+.scene-printout-art {
+  position: relative;
 }
 
-.scene-sticker-value {
-  font-size: 10.5cqw;
-  font-weight: 600;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  color: oklch(0.32 0.05 155);
+/* Na folha a capa é plana: sem arame, cantos retos e sem sombra. */
+.scene-printout .scene-cover-rings {
+  display: none;
+}
+.scene-printout .scene-cover-art {
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
 }
 
-.scene-sticker-note {
-  font-size: max(0.6875rem, 2.6cqw);
-  font-weight: 600;
+/* Marcas de corte: dois traços curtos fora de cada canto, sem encostar na capa. */
+.scene-crop {
+  --crop: var(--ink);
+  position: absolute;
+  width: 2cqw;
+  height: 2cqw;
+  background:
+    linear-gradient(var(--crop), var(--crop)) left bottom / 70% 0.18cqw
+    no-repeat,
+    linear-gradient(var(--crop), var(--crop)) right top / 0.18cqw 70% no-repeat;
+}
+.scene-crop[data-corner="tl"] {
+  top: -2cqw;
+  left: -2cqw;
+}
+.scene-crop[data-corner="tr"] {
+  top: -2cqw;
+  right: -2cqw;
+  scale: -1 1;
+}
+.scene-crop[data-corner="bl"] {
+  bottom: -2cqw;
+  left: -2cqw;
+  scale: 1 -1;
+}
+.scene-crop[data-corner="br"] {
+  right: -2cqw;
+  bottom: -2cqw;
+  scale: -1 -1;
+}
+
+/* Régua de conferência: linha com tracinhos, maiores a cada meia régua. */
+.scene-printout-ruler {
+  height: 1.6cqw;
+  border: solid var(--ink);
+  border-width: 0 0.18cqw 0.18cqw;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      var(--ink) 0 0.18cqw,
+      transparent 0.18cqw 10%
+    )
+    left bottom / 100% 45% no-repeat,
+    linear-gradient(var(--ink), var(--ink)) center bottom / 0.18cqw 85%
+    no-repeat;
+}
+
+@keyframes printer-feed {
+  0% {
+    translate: 0 -100%;
+  }
+  18% {
+    translate: 0 -78%;
+  }
+  26% {
+    translate: 0 -76%;
+  }
+  46% {
+    translate: 0 -50%;
+  }
+  54% {
+    translate: 0 -48%;
+  }
+  76% {
+    translate: 0 -20%;
+  }
+  84% {
+    translate: 0 -18%;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+
+@keyframes printer-progress {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes printer-led {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes printer-hum {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: 0.25px -0.25px;
+  }
+  75% {
+    translate: -0.25px 0.25px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Impressão: começa logo depois que o PDF assenta (ou depois da chegada da cena). */
+  .scene[data-phase="done"] .scene-printout {
+    animation: printer-feed 1900ms linear var(--print-delay, 450ms) backwards;
+  }
+  .scene[data-phase="done"] .pr-progress {
+    animation: printer-progress 1900ms linear var(--print-delay, 450ms)
+      backwards;
+  }
+  .scene[data-phase="done"] .pr-led {
+    animation: printer-led 380ms steps(1) var(--print-delay, 450ms) 5;
+  }
+  .scene[data-phase="done"] .scene-printer-body {
+    animation: printer-hum 120ms linear var(--print-delay, 450ms) 16;
+  }
+  .scene:not([data-looping]) {
+    --print-delay: 1700ms;
+  }
+  .scene-printer {
+    animation: fade-in 500ms ease-out 1300ms backwards;
+  }
+
+  /* A vendedora recolhe a folha quando o próximo pedido sai do celular. */
+  .scene[data-phase="send"] .scene-printout {
+    opacity: 0;
+    translate: 0 3cqw;
+    transition:
+      opacity 350ms ease-in,
+      translate 350ms ease-in;
+  }
 }
 
 @keyframes scene-blink {
@@ -1032,7 +1245,7 @@
     animation-delay: 1200ms;
   }
 
-  /* Cena: o celular chega, a folha assenta, a fita é pressionada e o adesivo cola. */
+  /* Cena: o celular chega, a folha assenta, a fita é pressionada e a impressora aparece. */
   .scene-phone {
     animation: scene-phone-in 800ms cubic-bezier(0.16, 1, 0.3, 1) 100ms
       backwards;
@@ -1049,9 +1262,6 @@
   }
   .scene-sheet-tape {
     animation: tape-press 420ms cubic-bezier(0.16, 1, 0.3, 1) 850ms backwards;
-  }
-  .scene-sticker {
-    animation: sticker-on 650ms cubic-bezier(0.16, 1, 0.3, 1) 1300ms backwards;
   }
 
   /* Demonstração: o nome troca de fonte com um cruzamento curto. */
@@ -1135,21 +1345,6 @@
   from {
     opacity: 0;
     scale: 1.35;
-  }
-}
-
-@keyframes sticker-on {
-  0% {
-    opacity: 0;
-    scale: 1.3;
-    rotate: -14deg;
-    box-shadow:
-      0 0 0 1.2cqw var(--card),
-      0 8cqw 10cqw -4cqw oklch(0.3 0.06 155 / 0.35);
-  }
-  70% {
-    opacity: 1;
-    scale: 0.97;
   }
 }
 
