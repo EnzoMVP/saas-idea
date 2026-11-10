@@ -11,7 +11,7 @@ import {
   ledgerDelta,
   shouldNotifyLowBalance,
 } from "@capaki/domain";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { OrdersError } from "./errors";
 import { dispatchJobs, job } from "./jobs";
 import { promoteHeldOrders } from "./transitions";
@@ -191,6 +191,35 @@ export function addPurchasedCredits(
     kind: "purchase",
     ...ledgerDelta("purchase", n),
     paymentId,
+    actor: "system",
+  });
+}
+
+/**
+ * Bônus do cupom de criadora (§5.4.2): +N créditos junto com a primeira compra. No máximo um por loja
+ * (índice único `credit_ledger_coupon_bonus_key`); se a loja já recebeu, não faz nada.
+ */
+export async function addCouponBonus(
+  tx: Tx,
+  storeId: string,
+  payment: { couponCode: string | null; couponBonusCredits: number },
+): Promise<LedgerMove | null> {
+  if (!payment.couponCode || payment.couponBonusCredits <= 0) return null;
+  await lockStore(tx, storeId);
+  const [already] = await tx
+    .select({ id: creditLedger.id })
+    .from(creditLedger)
+    .where(
+      and(
+        eq(creditLedger.storeId, storeId),
+        eq(creditLedger.kind, "coupon_bonus"),
+      ),
+    );
+  if (already) return null;
+  return move(tx, storeId, {
+    kind: "coupon_bonus",
+    ...ledgerDelta("coupon_bonus", payment.couponBonusCredits),
+    reason: `Cupom ${payment.couponCode}`,
     actor: "system",
   });
 }

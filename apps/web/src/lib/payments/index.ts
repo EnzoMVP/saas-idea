@@ -45,12 +45,15 @@ export async function startFirstPurchase(
   userId: string,
   packKey: string,
   autoRenewOptIn: boolean,
+  /** Cupom de criadora (§5.4.2); vazio = sem cupom. Inválido → OrdersError `invalid_coupon`. */
+  coupon: string | null = null,
 ): Promise<{ paymentId: string; redirectUrl: string }> {
   assertPaymentsAvailable();
   const payment = await createUserPendingPayment(
     userId,
     packKey,
     autoRenewOptIn,
+    coupon,
   );
   return checkout(payment, (orderId) =>
     setUserPaymentPreference(userId, payment.id, orderId),

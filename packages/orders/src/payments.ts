@@ -2,15 +2,21 @@
 // aqui só o registro do pagamento e a liberação idempotente dos créditos.
 
 import { getSystemDb, schema, withStore, withUser } from "@capaki/db";
-import { findCreditPack } from "@capaki/domain";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import {
+  COUPON_ERROR_MESSAGES,
+  type CouponCheck,
+  checkCreatorCoupon,
+  findCreditPack,
+  normalizeCouponCode,
+} from "@capaki/domain";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import {
   applyCheckoutOptIn,
   settleAutoRenewPayment,
 } from "./auto-renew/settle";
 import { OrdersError } from "./errors";
 import { dispatchJobs, type QueuedJob } from "./jobs";
-import { addPurchasedCredits } from "./ledger";
+import { addCouponBonus, addPurchasedCredits } from "./ledger";
 import { promoteHeldOrders } from "./transitions";
 
 const { payments } = schema;
@@ -48,14 +54,68 @@ export async function createPendingPayment(
  * Primeira compra, antes de existir a loja (§5.4.1): o pagamento fica com a usuária (`store_id` nulo)
  * e só vira crédito quando ela cria a loja (`createStoreFromPurchase`).
  */
+/** Cupom válido para esta pessoa, com o nome da criadora (para a tela mostrar). */
+export type UserCouponCheck =
+  | (Extract<CouponCheck, { ok: true }> & { creatorName: string })
+  | { ok: false; message: string };
+
+/**
+ * Confere o cupom de criadora para a primeira compra da pessoa (§5.4.2): cadastrado, ativo e nenhuma
+ * compra aprovada antes (com ou sem loja). Conexão de sistema: cupons e pagamentos de outras lojas não
+ * são visíveis pelo papel de runtime.
+ */
+export async function checkCouponForUser(
+  userId: string,
+  raw: string,
+): Promise<UserCouponCheck> {
+  const db = getSystemDb();
+  const code = normalizeCouponCode(raw);
+  const [coupon] = await db
+    .select()
+    .from(schema.creatorCoupons)
+    .where(eq(schema.creatorCoupons.code, code));
+  const [owned] = await db
+    .select({ id: schema.stores.id })
+    .from(schema.stores)
+    .where(eq(schema.stores.ownerUserId, userId));
+  const [paid] = owned
+    ? [owned]
+    : await db
+        .select({ id: payments.id })
+        .from(payments)
+        .where(
+          and(
+            eq(payments.userId, userId),
+            inArray(payments.status, ["approved", "refunded"]),
+          ),
+        )
+        .limit(1);
+  const check = checkCreatorCoupon({
+    raw,
+    coupon: coupon ?? null,
+    hasPreviousPurchase: !!paid,
+  });
+  if (!check.ok)
+    return { ok: false, message: COUPON_ERROR_MESSAGES[check.reason] };
+  return { ...check, creatorName: coupon?.creatorName ?? "" };
+}
+
 export async function createUserPendingPayment(
   userId: string,
   packKey: string,
   autoRenewOptIn = false,
+  /** Cupom de criadora digitado (vazio = sem cupom). */
+  couponRaw: string | null = null,
 ): Promise<PaymentRow> {
   const pack = findCreditPack(packKey);
   if (!pack)
     throw new OrdersError("invalid_input", "Pacote de créditos inválido.");
+  let coupon: { code: string; bonusCredits: number } | null = null;
+  if (couponRaw?.trim()) {
+    const check = await checkCouponForUser(userId, couponRaw);
+    if (!check.ok) throw new OrdersError("invalid_coupon", check.message);
+    coupon = check;
+  }
   return withUser(userId, async (tx) => {
     const [row] = await tx
       .insert(payments)
@@ -66,6 +126,8 @@ export async function createUserPendingPayment(
         credits: pack.credits,
         amountCents: pack.priceCents,
         autoRenewOptIn,
+        couponCode: coupon?.code ?? null,
+        couponBonusCredits: coupon?.bonusCredits ?? 0,
       })
       .returning();
     if (!row) throw new Error("falha ao criar pagamento");
@@ -267,6 +329,8 @@ export async function applyPaymentUpdate(
         jobs,
       };
     await addPurchasedCredits(tx, payment.storeId, payment.id, payment.credits);
+    // Primeira compra com cupom aprovada depois de a loja existir: o bônus entra junto (uma vez por loja).
+    await addCouponBonus(tx, payment.storeId, payment);
     const promoted = await promoteHeldOrders(tx, payment.storeId, now);
     jobs.push(...promoted.jobs);
     const approvedRow = row ?? { ...payment, status: "approved" as const };

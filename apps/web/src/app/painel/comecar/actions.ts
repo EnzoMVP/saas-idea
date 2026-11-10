@@ -2,7 +2,11 @@
 // Primeira compra, antes de existir a loja (spec §5.4.1).
 
 import { findCreditPack } from "@capaki/domain";
-import { isOrdersError } from "@capaki/orders";
+import {
+  checkCouponForUser,
+  isOrdersError,
+  type UserCouponCheck,
+} from "@capaki/orders";
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -24,6 +28,9 @@ export async function firstPurchaseAction(formData: FormData): Promise<void> {
   if (session.store) redirect("/painel/creditos");
   const packKey = String(formData.get("packKey") ?? "");
   if (!findCreditPack(packKey)) redirect(`${HERE}?pagamento=erro`);
+  const coupon = String(formData.get("coupon") ?? "")
+    .trim()
+    .slice(0, 40);
   let url: string;
   try {
     url = (
@@ -31,14 +38,32 @@ export async function firstPurchaseAction(formData: FormData): Promise<void> {
         session.userId,
         packKey,
         formData.get("autoRenew") === "on",
+        coupon || null,
       )
     ).redirectUrl;
   } catch (err) {
+    // Cupom recusado: volta para os pacotes com o cupom e o motivo (nada foi cobrado).
+    if (isOrdersError(err) && err.code === "invalid_coupon")
+      redirect(
+        `${HERE}?pacote=${packKey}&cupom=${encodeURIComponent(coupon)}&cupomErro=1`,
+      );
     console.error("[primeira compra] falha ao iniciar", err);
     redirect(`${HERE}?pagamento=erro${isOrdersError(err) ? "" : "&tecnico=1"}`);
   }
   (await cookies()).delete(CHOSEN_PACK_COOKIE);
   redirect(url);
+}
+
+/** "Aplicar" do cupom de criadora: confere antes de pagar (o servidor confere de novo ao pagar). */
+export async function checkCouponAction(raw: string): Promise<UserCouponCheck> {
+  const session = await getSellerSession();
+  if (!session) return { ok: false, message: "Entre de novo." };
+  if (session.store)
+    return {
+      ok: false,
+      message: "O cupom de criadora vale só na primeira compra.",
+    };
+  return checkCouponForUser(session.userId, String(raw).slice(0, 40));
 }
 
 /** Só desenvolvimento (sem MERCADOPAGO_ACCESS_TOKEN): aprova como se o webhook tivesse chegado. */

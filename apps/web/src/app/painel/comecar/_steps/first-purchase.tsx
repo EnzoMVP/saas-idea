@@ -14,6 +14,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { SimulatePayment } from "../../creditos/_components/simulate-payment";
 import { firstPurchaseAction, simulateFirstPurchaseAction } from "../actions";
+import { CouponField } from "./coupon-field";
 import { PaymentRefresh } from "./payment-refresh";
 
 const steps = ["Pacote", "Pagamento", "Sua loja"] as const;
@@ -76,7 +77,14 @@ export function PurchaseNotice({
   );
 }
 
-export function ChoosePack({ chosenKey }: { chosenKey: string | null }) {
+export function ChoosePack({
+  chosenKey,
+  coupon,
+}: {
+  chosenKey: string | null;
+  /** Cupom vindo do link da criadora (?cupom=) ou recusado ao pagar. */
+  coupon: { code: string; error: string | null };
+}) {
   const packs = [...CREDIT_PACKS].sort((a, b) => a.credits - b.credits);
   const selected = (key: string, highlighted?: boolean) =>
     chosenKey ? chosenKey === key : highlighted === true;
@@ -92,6 +100,7 @@ export function ChoosePack({ chosenKey }: { chosenKey: string | null }) {
 
       {/* Um formulário só: o botão clicado manda o pacote; a renovação vale para qualquer um. */}
       <form action={firstPurchaseAction} className="mt-6 grid gap-4">
+        <CouponField initialCode={coupon.code} initialError={coupon.error} />
         <ul className="grid gap-3" data-testid="first-packs">
           {packs.map((pack) => {
             const on = selected(pack.key, pack.highlighted);
@@ -200,8 +209,11 @@ export function AwaitingPayment({
             Aguardando pagamento
           </h1>
           <p className="text-sm text-muted-foreground">
-            {payment.credits.toLocaleString("pt-BR")} créditos ·{" "}
-            {formatBrl(payment.amountCents)}
+            {payment.credits.toLocaleString("pt-BR")} créditos
+            {payment.couponBonusCredits > 0
+              ? ` + ${payment.couponBonusCredits} de bônus (cupom ${payment.couponCode})`
+              : ""}{" "}
+            · {formatBrl(payment.amountCents)}
           </p>
         </div>
       </div>

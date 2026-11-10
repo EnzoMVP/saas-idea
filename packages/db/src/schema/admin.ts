@@ -1,4 +1,11 @@
-import { index, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  integer,
+  pgTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { createdAt, id, storeId, updatedAt } from "./_shared";
 import { stores } from "./stores";
 
@@ -49,4 +56,24 @@ export const leads = pgTable(
     uniqueIndex("leads_email_key").on(t.email),
     index("leads_created_idx").on(t.createdAt),
   ],
+).enableRLS();
+
+/**
+ * Cupons de criadoras de conteúdo (§5.4.2): na primeira compra de uma pessoa, +`bonusCredits` créditos em
+ * qualquer pacote. O admin cadastra e desativa (o código não muda: os pagamentos guardam o código).
+ * Só o admin/sistema lê (sem política p/ app_rt).
+ */
+export const creatorCoupons = pgTable(
+  "creator_coupons",
+  {
+    id: id(),
+    /** Maiúsculas e números (`normalizeCouponCode`), ex.: MARI10. */
+    code: text("code").notNull(),
+    creatorName: text("creator_name").notNull(),
+    bonusCredits: integer("bonus_credits").notNull().default(10),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("creator_coupons_code_key").on(t.code)],
 ).enableRLS();

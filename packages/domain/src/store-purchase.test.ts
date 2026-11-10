@@ -51,6 +51,7 @@ describe("storeCreationGate", () => {
     expect(storeCreationGate([p("approved", 80, 0)])).toEqual({
       state: "ready",
       credits: 80,
+      bonusCredits: 0,
       pendingCount: 0,
     });
     expect(
@@ -60,7 +61,12 @@ describe("storeCreationGate", () => {
         p("approved", 400, 2),
         p("pending", 80, 3),
       ]),
-    ).toEqual({ state: "ready", credits: 430, pendingCount: 1 });
+    ).toEqual({
+      state: "ready",
+      credits: 430,
+      bonusCredits: 0,
+      pendingCount: 1,
+    });
   });
 
   it("aprovado antigo vale mesmo com recusa mais recente", () => {
@@ -73,5 +79,57 @@ describe("storeCreationGate", () => {
     expect(purchaseUnlocksStore("approved")).toBe(true);
     for (const s of ["pending", "rejected", "cancelled", "refunded"] as const)
       expect(purchaseUnlocksStore(s)).toBe(false);
+  });
+});
+
+describe("bônus do cupom na criação da loja", () => {
+  const at = (d: string) => new Date(`2026-11-0${d}T12:00:00Z`);
+  it("soma o bônus do cupom aos créditos que entram", () => {
+    expect(
+      storeCreationGate([
+        {
+          status: "approved",
+          credits: 30,
+          couponBonusCredits: 10,
+          createdAt: at("1"),
+        },
+      ]),
+    ).toEqual({
+      state: "ready",
+      credits: 40,
+      bonusCredits: 10,
+      pendingCount: 0,
+    });
+  });
+
+  it("só um bônus por pessoa, mesmo com duas compras com cupom", () => {
+    const gate = storeCreationGate([
+      {
+        status: "approved",
+        credits: 30,
+        couponBonusCredits: 10,
+        createdAt: at("1"),
+      },
+      {
+        status: "approved",
+        credits: 80,
+        couponBonusCredits: 10,
+        createdAt: at("2"),
+      },
+    ]);
+    expect(gate).toMatchObject({ credits: 120, bonusCredits: 10 });
+  });
+
+  it("cupom em pagamento recusado não dá bônus", () => {
+    const gate = storeCreationGate([
+      {
+        status: "rejected",
+        credits: 30,
+        couponBonusCredits: 10,
+        createdAt: at("1"),
+      },
+      { status: "approved", credits: 30, createdAt: at("2") },
+    ]);
+    expect(gate).toMatchObject({ credits: 30, bonusCredits: 0 });
   });
 });

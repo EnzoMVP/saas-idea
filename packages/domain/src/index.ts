@@ -37,6 +37,7 @@ export const CREDIT_ENTRY_KINDS = [
   "reserve", // reserva no envio do pedido (+reservado)
   "release", // liberação (recusa/cancelamento/expiração) (-reservado)
   "consume", // consumo na aprovação (-reservado, -saldo)
+  "coupon_bonus", // bônus do cupom de criadora na primeira compra (+saldo, uma vez por loja)
 ] as const;
 export type CreditEntryKind = (typeof CREDIT_ENTRY_KINDS)[number];
 
@@ -114,6 +115,7 @@ export const PLATFORM_STORE_SLUGS: readonly string[] = ["capricha"];
 
 export * from "./account";
 export * from "./auto-renew";
+export * from "./coupons";
 export * from "./credits";
 export * from "./design-rules";
 export * from "./expiry";

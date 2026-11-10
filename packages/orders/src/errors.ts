@@ -12,7 +12,9 @@ export type OrdersErrorCode =
   /** Criar loja sem pacote pago (§5.4.1). */
   | "payment_required"
   /** A usuária já tem loja. */
-  | "store_exists";
+  | "store_exists"
+  /** Cupom de criadora inexistente, desativado ou fora da primeira compra (§5.4.2). */
+  | "invalid_coupon";
 
 /** Erro de regra de negócio (mensagem já em português, pode ir para a tela). */
 export class OrdersError extends Error {

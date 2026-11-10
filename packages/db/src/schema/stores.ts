@@ -165,6 +165,10 @@ export const creditLedger = pgTable(
     uniqueIndex("credit_ledger_payment_key")
       .on(t.paymentId)
       .where(sql`${t.paymentId} IS NOT NULL`),
+    // Bônus do cupom de criadora: no máximo um por loja (§5.4.2).
+    uniqueIndex("credit_ledger_coupon_bonus_key")
+      .on(t.storeId)
+      .where(sql`${t.kind} = 'coupon_bonus'`),
     tenantPolicy(),
   ],
 ).enableRLS();
@@ -202,12 +206,19 @@ export const payments = pgTable(
       .default("checkout"),
     /** Na primeira compra: a vendedora deixou marcada "Renovar automaticamente" (§5.5). */
     autoRenewOptIn: boolean("auto_renew_opt_in").notNull().default(false),
+    /** Cupom de criadora usado nesta compra (§5.4.2), já normalizado; null = sem cupom. */
+    couponCode: text("coupon_code"),
+    /** Bônus do cupom (créditos extras, além de `credits`). Entra uma vez por loja. */
+    couponBonusCredits: integer("coupon_bonus_credits").notNull().default(0),
     createdAt: createdAt(),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
   },
   (t) => [
     uniqueIndex("payments_provider_payment_key").on(t.providerPaymentId),
     index("payments_store_idx").on(t.storeId, t.createdAt),
+    index("payments_coupon_idx")
+      .on(t.couponCode)
+      .where(sql`${t.couponCode} IS NOT NULL`),
     index("payments_unclaimed_user_idx")
       .on(t.userId, t.createdAt)
       .where(sql`${t.storeId} IS NULL`),

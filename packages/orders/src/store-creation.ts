@@ -8,7 +8,7 @@ import { storeCreationGate } from "@capaki/domain";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { applyCheckoutOptIn } from "./auto-renew/settle";
 import { OrdersError } from "./errors";
-import { addPurchasedCredits } from "./ledger";
+import { addCouponBonus, addPurchasedCredits } from "./ledger";
 
 const { stores, payments } = schema;
 
@@ -82,6 +82,12 @@ export async function createStoreFromPurchase(
         await applyCheckoutOptIn(tx, { ...p, storeId });
         credits += p.credits;
       }
+      // Cupom de criadora (§5.4.2): um bônus só, o do primeiro aprovado com cupom (a lista vem em ordem).
+      const withCoupon = unclaimed.find(
+        (p) => p.status === "approved" && p.couponBonusCredits > 0,
+      );
+      if (withCoupon && (await addCouponBonus(tx, storeId, withCoupon)))
+        credits += withCoupon.couponBonusCredits;
       return { storeId, credits, claimedPaymentIds: ids };
     },
     { storeId },

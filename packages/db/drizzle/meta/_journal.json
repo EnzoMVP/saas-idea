@@ -127,6 +127,13 @@
       "when": 1794337139331,
       "tag": "0017_painel_na_tela_inicial",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1794339699161,
+      "tag": "0018_cupons_de_criadoras",
+      "breakpoints": true
     }
   ]
 }

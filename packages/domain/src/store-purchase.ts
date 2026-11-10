@@ -14,6 +14,8 @@ export type PurchaseStatus =
 export interface UnclaimedPurchase {
   status: PurchaseStatus;
   credits: number;
+  /** Bônus do cupom de criadora (§5.4.2); 0 sem cupom. */
+  couponBonusCredits?: number;
   createdAt: Date;
 }
 
@@ -25,7 +27,14 @@ export interface UnclaimedPurchase {
  * - `none`: nunca comprou → escolher o pacote.
  */
 export type StoreCreationGate =
-  | { state: "ready"; credits: number; pendingCount: number }
+  | {
+      state: "ready";
+      /** Pacotes + bônus do cupom. */
+      credits: number;
+      /** Bônus do cupom incluído em `credits` (um por pessoa: o do primeiro aprovado com cupom). */
+      bonusCredits: number;
+      pendingCount: number;
+    }
   | { state: "pending" }
   | { state: "failed" }
   | { state: "none" };
@@ -40,18 +49,33 @@ export function storeCreationGate(
 ): StoreCreationGate {
   const approved = purchases.filter((p) => purchaseUnlocksStore(p.status));
   const pendingCount = purchases.filter((p) => p.status === "pending").length;
-  if (approved.length > 0)
+  if (approved.length > 0) {
+    const bonusCredits = couponBonusToCredit(approved);
     return {
       state: "ready",
-      credits: approved.reduce((sum, p) => sum + p.credits, 0),
+      credits: approved.reduce((sum, p) => sum + p.credits, 0) + bonusCredits,
+      bonusCredits,
       pendingCount,
     };
+  }
   const latest = [...purchases].sort(
     (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
   )[0];
   if (!latest) return { state: "none" };
   if (pendingCount > 0) return { state: "pending" };
   return { state: latest.status === "refunded" ? "none" : "failed" };
+}
+
+/** Bônus que entra: só um por pessoa, o do primeiro pagamento aprovado com cupom. */
+export function couponBonusToCredit(
+  approved: ReadonlyArray<
+    Pick<UnclaimedPurchase, "couponBonusCredits" | "createdAt">
+  >,
+): number {
+  const first = [...approved]
+    .filter((p) => (p.couponBonusCredits ?? 0) > 0)
+    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())[0];
+  return first?.couponBonusCredits ?? 0;
 }
 
 export function canCreateStore(

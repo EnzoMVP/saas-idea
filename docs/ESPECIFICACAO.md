@@ -397,6 +397,28 @@ tem motivo para terminar.
   Uma loja por usuária (índice único).
 - **Lojas existentes e de teste/seed** continuam como estão (nada retroativo).
 
+### 5.4.2 Cupom de criadora
+
+Criadoras de conteúdo divulgam um **cupom** (letras maiúsculas e números, ex.: `MARI10`). Na **primeira compra** da
+pessoa, o cupom dá **+10 créditos de bônus em qualquer pacote**; o preço não muda.
+
+- **Onde**: na escolha do pacote da primeira compra (`/painel/comecar`), "Tenho um cupom de criadora" → campo +
+  "Aplicar". O que ela digita vira maiúsculo, sem espaços nem acentos ("mari 10" → `MARI10`). "Aplicar" confere na
+  hora e mostra "Cupom MARI10, de Mariana, aplicado: +10 créditos de bônus". O link `/painel/comecar?cupom=MARI10` já
+  vem com o cupom aplicado. O servidor confere de novo ao pagar; cupom recusado volta para os pacotes com o motivo
+  (nada é cobrado).
+- **Válido** = cadastrado pelo admin, **ativo** e a pessoa **nunca teve compra aprovada** (nem loja). Senão:
+  "Esse cupom não existe ou não está mais valendo" / "O cupom de criadora vale só na primeira compra".
+- **Modelagem**: `creator_coupons` (código único, criadora, bônus, ativo; só sistema/admin lê). O pagamento guarda
+  `coupon_code` e `coupon_bonus_credits`. O bônus entra no extrato como lançamento próprio **`coupon_bonus`**
+  ("Bônus do cupom", motivo `Cupom MARI10`) junto com os créditos do pacote: ao criar a loja (e "X créditos vão entrar"
+  já soma o bônus) ou pelo webhook, se o pagamento for aprovado depois. **Um bônus por loja** (índice único
+  `credit_ledger_coupon_bonus_key`): duas compras com cupom antes da loja dão um bônus só.
+- **Admin → Cupons** (§9): criar (código + criadora) e desativar/reativar (o código não muda); ranking por compras
+  aprovadas no período (30 dias, 90 dias, desde o início): compras, receita, lojas criadas, aguardando pagamento,
+  última compra e o cupom que mais vende. Cada cupom abre a lista de quem comprou (loja, e-mail, pacote, valor,
+  situação). Estornos não contam como compra.
+
 ### 5.5 Renovação automática
 
 A vendedora pode deixar o pacote ser recomprado sozinho quando os créditos estiverem acabando.
@@ -749,7 +771,7 @@ O botão da calculadora compra o pacote ideal.
 ## 9. Painel administrativo (dono da plataforma)
 
 Vendedoras (saldo, pedidos no mês, última atividade); extrato de créditos por loja; **ajuste manual com motivo
-obrigatório**; pagamentos do Mercado Pago; **suspender loja** (sai do ar, nada apagado); números (ativas,
+obrigatório**; pagamentos do Mercado Pago; **cupons de criadoras** e o desempenho de cada um (§5.4.2); **suspender loja** (sai do ar, nada apagado); números (ativas,
 produtos gerados, receita do mês). Fora do MVP: entrar como a vendedora.
 
 ## 10. Plataforma
@@ -776,7 +798,7 @@ produtos gerados, receita do mês). Fora do MVP: entrar como a vendedora.
 
 ## 12. Fora do MVP
 
-WhatsApp automático (API da Meta) · marketplace/vitrine de lojas · subdomínio e domínio próprio · frete e cupom ·
+WhatsApp automático (API da Meta) · marketplace/vitrine de lojas · subdomínio e domínio próprio · frete e cupom de desconto na loja da vendedora ·
 imprimir vários pedidos juntos (próximo passo) · modelos da plataforma · folhear as páginas do miolo no 3D · imagem solta
 (não fundo) da cliente · texto na contracapa · geração do miolo · classificação automática por IA ·
 admin entrar como vendedora · temas visuais por loja.

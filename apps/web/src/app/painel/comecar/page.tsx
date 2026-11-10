@@ -1,7 +1,7 @@
 // Primeiro uso guiado (spec §6.2). Sem loja: primeiro o pacote pago (§5.4.1). Tutorial de ponta a ponta, etapas que podem ser puladas. ?passo=N escolhe a etapa.
 import { schema, withStore } from "@capaki/db";
-import { storeCreationGate } from "@capaki/domain";
-import { listUnclaimedPayments } from "@capaki/orders";
+import { normalizeCouponCode, storeCreationGate } from "@capaki/domain";
+import { checkCouponForUser, listUnclaimedPayments } from "@capaki/orders";
 import { formatMm } from "@capaki/print-engine";
 import { cn } from "cn";
 import { asc, eq } from "drizzle-orm";
@@ -176,7 +176,11 @@ export default async function OnboardingPage({
               <CheckIcon className="size-5 shrink-0" />
               <p data-testid="credits-waiting">
                 <strong>{gate.credits.toLocaleString("pt-BR")} créditos</strong>{" "}
-                vão entrar na sua loja assim que você criar.
+                vão entrar na sua loja assim que você criar
+                {gate.bonusCredits > 0
+                  ? ` (com ${gate.bonusCredits} de bônus do cupom)`
+                  : ""}
+                .
               </p>
             </div>
             <CreateStoreForm
@@ -194,6 +198,16 @@ export default async function OnboardingPage({
         : undefined;
     const choosing = !pending || sp.trocar === "1";
     const chosen = await readChosenPack(sp.pacote);
+    // Cupom de criadora (§5.4.2): pelo link (?cupom=) ou devolvido pelo pagamento com o motivo da recusa.
+    const couponRaw = typeof sp.cupom === "string" ? sp.cupom.slice(0, 40) : "";
+    const couponCheck =
+      couponRaw && sp.cupomErro === "1"
+        ? await checkCouponForUser(session.userId, couponRaw)
+        : null;
+    const coupon = {
+      code: couponRaw ? normalizeCouponCode(couponRaw) : "",
+      error: couponCheck && !couponCheck.ok ? couponCheck.message : null,
+    };
     return (
       <div className="mx-auto grid max-w-2xl grid-cols-1 gap-5">
         {greeting}
@@ -209,7 +223,10 @@ export default async function OnboardingPage({
           </PurchaseNotice>
         ) : null}
         {choosing ? (
-          <ChoosePack chosenKey={chosen?.key ?? pending?.packKey ?? null} />
+          <ChoosePack
+            chosenKey={chosen?.key ?? pending?.packKey ?? null}
+            coupon={coupon}
+          />
         ) : (
           <AwaitingPayment
             payment={pending}
