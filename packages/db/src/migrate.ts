@@ -1,4 +1,6 @@
 // Cria o papel de runtime (app_rt), aplica as migrações e concede permissões.
+
+import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
@@ -17,10 +19,8 @@ await client.unsafe(`
 `);
 
 await migrate(drizzle(client), {
-  migrationsFolder: new URL("../drizzle", import.meta.url).pathname.replace(
-    /^\/(\w:)/,
-    "$1",
-  ),
+  // fileURLToPath decodifica o caminho (ex.: "ç" em pastas com acento) e trata a letra do drive no Windows.
+  migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)),
 });
 
 await client.unsafe(`
