@@ -1,0 +1,15 @@
+{
+  "projectId": "790d3f18-6951-463f-bdab-d43fc7ebb0c7",
+  "type": "frontend",
+  "name": "Carrinho — vazio mostra mensagem",
+  "planSteps": [
+    {
+      "type": "action",
+      "description": "In a fresh session, navigate to /ana-papelaria/carrinho"
+    },
+    {
+      "type": "assertion",
+      "description": "The text 'Seu carrinho está vazio' is visible and there is no 'Enviar pedido' button"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "projectId": "790d3f18-6951-463f-bdab-d43fc7ebb0c7",
+  "type": "frontend",
+  "name": "Loja pública — slug inexistente mostra página não encontrada",
+  "planSteps": [
+    { "type": "action", "description": "Navigate to /loja-que-nao-existe-xyz" },
+    {
+      "type": "assertion",
+      "description": "The product grid text 'Escolha seu produto' is NOT shown; instead a not-found message is displayed"
+    }
+  ]
+}

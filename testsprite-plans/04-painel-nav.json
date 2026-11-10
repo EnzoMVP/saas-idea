@@ -1,0 +1,32 @@
+{
+  "projectId": "790d3f18-6951-463f-bdab-d43fc7ebb0c7",
+  "type": "frontend",
+  "name": "Painel — navegação entre as áreas principais",
+  "planSteps": [
+    {
+      "type": "action",
+      "description": "Log in at /entrar with teste@capaki.dev / teste12345"
+    },
+    {
+      "type": "action",
+      "description": "Click the 'Pedidos' item in the panel navigation"
+    },
+    {
+      "type": "assertion",
+      "description": "The URL is /painel/pedidos and a heading 'Pedidos' is visible"
+    },
+    {
+      "type": "action",
+      "description": "Click the 'Produtos' item in the panel navigation"
+    },
+    {
+      "type": "assertion",
+      "description": "The URL is /painel/produtos and the products 'Agenda 2027' and 'Caderno' are listed"
+    },
+    { "type": "action", "description": "Navigate to /painel/creditos" },
+    {
+      "type": "assertion",
+      "description": "A heading 'Créditos' is visible together with the labels 'Disponíveis' and 'Reservados'"
+    }
+  ]
+}

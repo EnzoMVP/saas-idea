@@ -1,0 +1,19 @@
+{
+  "projectId": "790d3f18-6951-463f-bdab-d43fc7ebb0c7",
+  "type": "frontend",
+  "name": "Loja pública — página do produto mostra modelos",
+  "planSteps": [
+    {
+      "type": "action",
+      "description": "Navigate to /ana-papelaria and click the product card 'Agenda 2027'"
+    },
+    {
+      "type": "assertion",
+      "description": "The URL becomes /ana-papelaria/5c735853-8878-4121-afc4-82aa6dedc506 and the product name 'Agenda 2027' is visible"
+    },
+    {
+      "type": "assertion",
+      "description": "At least one design card (element with data-testid='design-card') is visible"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "projectId": "790d3f18-6951-463f-bdab-d43fc7ebb0c7",
+  "type": "frontend",
+  "name": "Painel — sem login redireciona para /entrar",
+  "planSteps": [
+    {
+      "type": "action",
+      "description": "Without logging in (fresh session, no cookies), navigate to /painel/pedidos"
+    },
+    {
+      "type": "assertion",
+      "description": "The browser ends on a URL starting with /entrar and the 'Entrar' button is visible"
+    }
+  ]
+}

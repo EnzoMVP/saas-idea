@@ -1,0 +1,28 @@
+{
+  "projectId": "790d3f18-6951-463f-bdab-d43fc7ebb0c7",
+  "type": "frontend",
+  "name": "Loja pública — personalizar modelo e adicionar ao carrinho",
+  "planSteps": [
+    {
+      "type": "action",
+      "description": "Navigate to /ana-papelaria/5c735853-8878-4121-afc4-82aa6dedc506 and click the first design card (data-testid='design-card')"
+    },
+    {
+      "type": "assertion",
+      "description": "The customization page opens (URL contains /personalizar) and the button with data-testid='add-to-cart' labelled 'Adicionar ao carrinho' is visible"
+    },
+    {
+      "type": "action",
+      "description": "If any required option group or size is shown without a selection, choose its first option. Then click 'Adicionar ao carrinho'"
+    },
+    { "type": "action", "description": "Navigate to /ana-papelaria/carrinho" },
+    {
+      "type": "assertion",
+      "description": "The heading 'Seu carrinho' is visible and exactly 1 cart line (data-testid='cart-line') is listed showing 'Agenda 2027'"
+    },
+    {
+      "type": "assertion",
+      "description": "The total (data-testid='cart-total') shows a value in R$ greater than R$ 0,00"
+    }
+  ]
+}

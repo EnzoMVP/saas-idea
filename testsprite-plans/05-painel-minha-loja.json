@@ -1,0 +1,19 @@
+{
+  "projectId": "790d3f18-6951-463f-bdab-d43fc7ebb0c7",
+  "type": "frontend",
+  "name": "Painel — Minha loja mostra dados e link da loja",
+  "planSteps": [
+    {
+      "type": "action",
+      "description": "Log in at /entrar with teste@capaki.dev / teste12345, then navigate to /painel/loja"
+    },
+    {
+      "type": "assertion",
+      "description": "A heading 'Minha loja' is visible with the sections 'Dados da loja' and 'Link da loja'"
+    },
+    {
+      "type": "assertion",
+      "description": "The store name field contains 'Ana Papelaria' and the store link shown contains 'ana-papelaria'"
+    }
+  ]
+}

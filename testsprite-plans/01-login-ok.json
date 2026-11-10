@@ -1,0 +1,20 @@
+{
+  "projectId": "790d3f18-6951-463f-bdab-d43fc7ebb0c7",
+  "type": "frontend",
+  "name": "Login — vendedora entra e chega ao painel",
+  "planSteps": [
+    { "type": "action", "description": "Navigate to /entrar" },
+    {
+      "type": "assertion",
+      "description": "The heading 'Que bom te ver!' is visible"
+    },
+    {
+      "type": "action",
+      "description": "Type teste@capaki.dev in the 'E-mail' field and teste12345 in the password field, then click the 'Entrar' button"
+    },
+    {
+      "type": "assertion",
+      "description": "The URL becomes /painel and the page shows the text 'Créditos disponíveis'"
+    }
+  ]
+}

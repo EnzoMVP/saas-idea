@@ -1,0 +1,19 @@
+{
+  "projectId": "790d3f18-6951-463f-bdab-d43fc7ebb0c7",
+  "type": "frontend",
+  "name": "Carrinho — envio exige nome e WhatsApp",
+  "planSteps": [
+    {
+      "type": "action",
+      "description": "Navigate to /ana-papelaria/5c735853-8878-4121-afc4-82aa6dedc506, click the first design card, choose the first option of any required option group, and click 'Adicionar ao carrinho'"
+    },
+    {
+      "type": "action",
+      "description": "Navigate to /ana-papelaria/carrinho and, leaving 'Seu nome' and 'Seu WhatsApp' empty, click the button that starts with 'Enviar pedido'"
+    },
+    {
+      "type": "assertion",
+      "description": "No order is sent: the success screen (data-testid='order-success') does not appear and the cart line is still listed"
+    }
+  ]
+}

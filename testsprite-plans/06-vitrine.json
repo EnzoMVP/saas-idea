@@ -1,0 +1,16 @@
+{
+  "projectId": "790d3f18-6951-463f-bdab-d43fc7ebb0c7",
+  "type": "frontend",
+  "name": "Loja pública — vitrine lista os produtos",
+  "planSteps": [
+    { "type": "action", "description": "Navigate to /ana-papelaria" },
+    {
+      "type": "assertion",
+      "description": "The text 'Escolha seu produto' is visible and the store name 'Ana Papelaria' appears in the header"
+    },
+    {
+      "type": "assertion",
+      "description": "Product cards for 'Agenda 2027' and 'Caderno' are visible"
+    }
+  ]
+}
