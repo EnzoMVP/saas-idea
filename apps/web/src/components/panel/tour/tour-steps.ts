@@ -16,6 +16,8 @@ export interface TourPhase {
   ackOnClick?: boolean;
   /** Sem alvo para tocar (ex.: esperando o envio terminar): dica que não bloqueia a tela. */
   passive?: boolean;
+  /** Fase de navegação (item do menu): a vendedora toca no menu; nem "Próximo" pula esse toque. */
+  nav?: boolean;
 }
 
 export interface TourModal {
@@ -37,7 +39,7 @@ const PRODUCT_PAGE = /^\/painel\/produtos\/(?!novo$|materiais$)[^/]+$/;
 const MODEL_EDITOR = /^\/painel\/produtos\/[^/]+\/modelos\/[^/]+$/;
 
 function nav(targets: string[], title: string, body: string): TourPhase {
-  return { targets, title, body };
+  return { targets, title, body, nav: true };
 }
 
 const MATERIALS_NAV = nav(

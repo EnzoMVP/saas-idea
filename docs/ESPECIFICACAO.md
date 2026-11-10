@@ -506,6 +506,9 @@ recebe toques); só o recorte responde.
   (`stores.tour.replay = true`). Nada é revalidado no banco: toda etapa avança por "Próximo", e "Sair do tutorial"
   aparece em todas as etapas (grava `completedAt`). Serve para quem já concluiu e para lojas sem tutorial; nunca
   prende o painel.
+- O tutorial **nunca troca de tela sozinho** (nem no "Refazer tutorial"): quando a etapa é em outra tela, ele destaca
+  o item do menu lateral (no celular, a aba) e espera a vendedora tocar; nessa fase não há "Próximo", só "Toque no
+  item destacado" — é assim que ela aprende onde cada coisa fica.
 - Durante o tutorial a faixa "Sua loja está N/8 pronta" some; ao concluir, ela volta com o que falta do primeiro uso
   (fontes, folha de teste, divulgar).
 - Âncoras: atributos `data-tour="..."` nos botões (`nav-materiais`, `material-add-size`, `covers-upload`,

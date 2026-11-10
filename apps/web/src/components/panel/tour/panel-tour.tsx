@@ -124,8 +124,6 @@ export function PanelTour({ initial }: { initial: TourStatus | null }) {
   const [status, setStatus] = useState(initial);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
-  const pathnameRef = useRef(pathname);
-  pathnameRef.current = pathname;
   const router = useRouter();
 
   useEffect(() => setMounted(true), []);
@@ -191,14 +189,9 @@ export function PanelTour({ initial }: { initial: TourStatus | null }) {
           return;
         }
         setStatus(r.status);
+        // Nunca troca de tela sozinho (nem no "Refazer tutorial"): se a etapa seguinte é em outra tela, a fase de
+        // navegação destaca o item do menu e a vendedora toca nele (é assim que ela aprende onde fica).
         if (!r.status) router.refresh();
-        // "Rever tutorial": "Próximo" já leva para a tela da etapa seguinte (lá a dica explica de verdade).
-        else if (
-          r.status.replay &&
-          action === "ack" &&
-          TOUR_UI[r.status.step].home.href !== pathnameRef.current
-        )
-          router.push(TOUR_UI[r.status.step].home.href);
       }),
     [refresh, router],
   );
@@ -466,50 +459,66 @@ function Spotlight({
     return () => document.removeEventListener("click", onClick, true);
   }, [phase.ackOnClick]);
 
-  const footer = replay ? (
-    <div className="mt-3 flex items-center justify-between gap-2">
-      <button
-        type="button"
-        onClick={onExit}
-        disabled={pending}
-        className="-ml-2 inline-flex h-10 items-center rounded-lg px-2 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-        data-testid="tour-exit"
-      >
-        Sair do tutorial
-      </button>
-      <Button
-        className="h-10 rounded-xl px-5"
-        disabled={pending}
-        onClick={onAck}
-        data-testid="tour-next"
-      >
-        {pending ? <Loader2Icon className="animate-spin" /> : null}
-        Próximo
-      </Button>
-    </div>
-  ) : (
-    <div className="mt-3 flex items-center justify-between gap-2">
-      {optional ? (
+  const footer =
+    replay && phase.nav ? (
+      <div className="mt-3 flex items-center justify-between gap-2">
         <button
           type="button"
-          onClick={onSkip}
+          onClick={onExit}
           disabled={pending}
           className="-ml-2 inline-flex h-10 items-center rounded-lg px-2 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          data-testid="tour-exit"
         >
-          Deixar para depois
+          Sair do tutorial
         </button>
-      ) : (
         <span className="text-xs text-muted-foreground">
-          {validated
-            ? "Assim que você salvar, o tutorial continua."
-            : "Etapa obrigatória"}
+          Toque no item destacado
         </span>
-      )}
-      {pending ? (
-        <Loader2Icon className="size-4 animate-spin text-primary" />
-      ) : null}
-    </div>
-  );
+      </div>
+    ) : replay ? (
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onExit}
+          disabled={pending}
+          className="-ml-2 inline-flex h-10 items-center rounded-lg px-2 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          data-testid="tour-exit"
+        >
+          Sair do tutorial
+        </button>
+        <Button
+          className="h-10 rounded-xl px-5"
+          disabled={pending}
+          onClick={onAck}
+          data-testid="tour-next"
+        >
+          {pending ? <Loader2Icon className="animate-spin" /> : null}
+          Próximo
+        </Button>
+      </div>
+    ) : (
+      <div className="mt-3 flex items-center justify-between gap-2">
+        {optional ? (
+          <button
+            type="button"
+            onClick={onSkip}
+            disabled={pending}
+            className="-ml-2 inline-flex h-10 items-center rounded-lg px-2 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            Deixar para depois
+          </button>
+        ) : (
+          <span className="text-xs text-muted-foreground">
+            {validated
+              ? "Assim que você salvar, o tutorial continua."
+              : "Etapa obrigatória"}
+          </span>
+        )}
+        {pending ? (
+          <Loader2Icon className="size-4 animate-spin text-primary" />
+        ) : null}
+      </div>
+    );
 
   const card = (extra?: React.ReactNode) => (
     <>
