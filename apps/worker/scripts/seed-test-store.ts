@@ -507,11 +507,6 @@ async function seedCatalog() {
           { name: "Branca", backCover: { kind: "solid", colorHex: "#ffffff" } },
         ],
       },
-      {
-        name: "Calendário",
-        kind: "info",
-        options: [{ name: "Com calendário 2027" }, { name: "Sem calendário" }],
-      },
     ],
   });
 
@@ -1153,7 +1148,6 @@ const people: {
           "Marca-página de fita": "Dourado",
           Elástico: "Preto",
           Contracapa: "Igual à capa",
-          Calendário: "Com calendário 2027",
         },
       ),
     ],
@@ -1219,7 +1213,6 @@ const people: {
           Miolo: "Datado 2027 (1 dia por página)",
           "Marca-página de fita": "Azul marinho",
           Contracapa: "Branca",
-          Calendário: "Sem calendário",
         },
       ),
     ],

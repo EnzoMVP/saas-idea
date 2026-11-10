@@ -182,7 +182,7 @@ await db.insert(productSizes).values([
 for (const product of planner
   ? [agenda, caderno, planner]
   : [agenda, caderno]) {
-  const [wire, back, interior, calendar] = await db
+  const [wire, back, interior] = await db
     .insert(optionGroups)
     .values([
       {
@@ -206,17 +206,6 @@ for (const product of planner
         kind: "interior",
         position: 2,
       },
-      ...(product.kind === "agenda"
-        ? [
-            {
-              storeId,
-              productId: product.id,
-              name: "Calendário",
-              kind: "info" as const,
-              position: 3,
-            },
-          ]
-        : []),
     ])
     .returning();
   if (!wire || !back || !interior) throw new Error("falha ao criar grupos");
@@ -283,9 +272,28 @@ for (const product of planner
   const interiors = await db
     .insert(options)
     .values([
-      { storeId, groupId: interior.id, name: "Floral", position: 0 },
-      { storeId, groupId: interior.id, name: "Minimalista", position: 1 },
-      { storeId, groupId: interior.id, name: "Pautado simples", position: 2 },
+      // Mesma categoria dos materiais abaixo; a imagem de cada miolo vem do dev-seed.
+      {
+        storeId,
+        groupId: interior.id,
+        name: "Floral",
+        interiorLayout: "one_day" as const,
+        position: 0,
+      },
+      {
+        storeId,
+        groupId: interior.id,
+        name: "Minimalista",
+        interiorLayout: "two_days" as const,
+        position: 1,
+      },
+      {
+        storeId,
+        groupId: interior.id,
+        name: "Pautado simples",
+        interiorLayout: "undated" as const,
+        position: 2,
+      },
     ])
     .returning();
 
@@ -294,16 +302,6 @@ for (const product of planner
     [back, backs],
     [interior, interiors],
   ];
-  if (calendar) {
-    const cals = await db
-      .insert(options)
-      .values([
-        { storeId, groupId: calendar.id, name: "Semanal", position: 0 },
-        { storeId, groupId: calendar.id, name: "Diário", position: 1 },
-      ])
-      .returning();
-    defaults.push([calendar, cals]);
-  }
   // Acessórios (só na agenda): aparecem no 3D e podem ser tirados pela cliente ("Sem elástico").
   if (product.kind === "agenda") {
     const [elastic, bookmark] = await db
@@ -477,14 +475,14 @@ await db.insert(materials).values([
     storeId,
     kind: "interior",
     name: "Floral",
-    interiorLayout: "weekly",
+    interiorLayout: "one_day",
     position: 0,
   },
   {
     storeId,
     kind: "interior",
     name: "Minimalista",
-    interiorLayout: "weekly",
+    interiorLayout: "two_days",
     position: 1,
   },
   {

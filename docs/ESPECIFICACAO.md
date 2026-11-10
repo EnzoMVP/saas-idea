@@ -37,7 +37,7 @@ O pagamento da cliente final **não passa** pela plataforma. A plataforma só ve
 | Miolo               | `Interior`          | Páginas internas: sempre uma opção da vendedora                 |
 | Envelope canguru    | `PocketEnvelope`    | Bolso interno: sempre uma opção da vendedora                    |
 | Imagem da cliente   | `CustomerUpload`    | Imagem de capa enviada pela cliente (só no Faça você mesmo)     |
-| Grupo de opções     | `OptionGroup`       | Arame, miolo, envelope canguru, calendário, contracapa...       |
+| Grupo de opções     | `OptionGroup`       | Arame, miolo, envelope canguru, contracapa...                   |
 | Pedido              | `Order`             | Compra da cliente, com 1+ itens                                 |
 | Item                | `OrderItem`         | Uma configuração única de produto + quantidade                  |
 | Crédito             | `Credit`            | 1 crédito = 1 produto personalizado (configuração única)        |
@@ -113,7 +113,7 @@ Opções da vendedora (grupo especial de opções): imagem da biblioteca de cont
 
 - **O PDF tem só as folhas de impressão** (capa e contracapa montadas pela cliente), sem ficha do pedido.
   Os dados do pedido — cliente, total e, por item, produto, tamanho, tipo de capa, quantidade, todas as opções
-  (miolo, arame, marca-página, calendário, contracapa...), textos e avisos — ficam no detalhe do pedido no painel.
+  (miolo, arame, marca-página, contracapa...), textos e avisos — ficam no detalhe do pedido no painel.
 - **Folhas de impressão** no tamanho da folha do gabarito:
   - peças impostas automaticamente (aproveita a folha quando cabe mais de uma; rotação 90° permitida);
   - cada item gera `quantidade × (frente + contracapa)` peças;
@@ -155,7 +155,7 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
    capa ou num tema dela; sem acento/caixa, com radical simples (plural, diminutivo: "urso" acha "Ursinhos").
 2. Escolhe entre **Explorar modelos prontos** (customizáveis) ou **Faça você mesmo**. O cartão do "Faça você
    mesmo" lista o que a cliente escolhe naquele produto: qualquer uma das N capas da loja ou a foto dela, os
-   tamanhos e cada grupo de opções ("4 cores de arame", "3 elásticos", "Calendário: 2 opções"...).
+   tamanhos e cada grupo de opções ("4 cores de arame", "3 elásticos", "Miolo: 3 opções"...).
 3. **Modelos prontos**: catálogo da vendedora por **temas**, com **destaques** do produto no topo.
    Temas (categorias) aparecem como blocos com miniatura (primeiro modelo do tema) e quantidade. Cada modelo
    aparece como **mini 3D** (capa com os textos do modelo, bloco de folhas, o arame escolhido pela vendedora e os
@@ -182,7 +182,7 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
    Todo o resto (arame, miolo, envelope canguru, contracapa...) são sempre os materiais da vendedora: a cliente
    **não envia** miolo, envelope nem outro arquivo além da capa. A diferença para o modelo pronto é só essa
    liberdade de escolher qualquer capa ou trazer a dela.
-5. Escolhe **tamanho** e **opções** (arame, contracapa, miolo, calendário, ...). Padrões da vendedora pré-selecionados.
+5. Escolhe **tamanho** e **opções** (arame, contracapa, miolo, ...). Padrões da vendedora pré-selecionados.
    **Acessórios são opcionais**: nos grupos **envelope canguru**, **marca-página** e **elástico** a cliente pode
    escolher "sem" (chip "Sem envelope canguru" / "Sem marca-página" / "Sem elástico"), mesmo com o padrão da
    vendedora já marcado. Escolher "sem" tira o acessório do 3D, e o item, o pedido, o painel e o resumo do PDF
@@ -237,13 +237,14 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
   - Tipo de capa muda a espessura da capa (flexível × papelão).
 - A cliente gira com o dedo/mouse. **Cada toque avança uma camada**, com animação de folha virando:
   1. abre a capa; 2. **envelope canguru informativo** (se escolhido); 3. **contracapa** (se o produto tem o
-  grupo contracapa; mostra a arte escolhida); 4. **calendário** (se escolhido); 5. página dupla com a imagem
+  grupo contracapa; mostra a arte escolhida); 4. página dupla com a imagem
   imagem do miolo escolhido que a vendedora subiu (página dupla; imagem em pé = a mesma página dos dois
   lados; genérica pautada se ela não subiu). O toque seguinte
   **fecha** o livro (as folhas voltam junto com a capa) e a câmera volta para a capa. Botão "x" fecha a
   qualquer momento.
-- Calendário (e o envelope de produtos antigos, sem o grupo próprio de envelope) são grupos **informativos**
-  reconhecidos pelo nome do grupo ("canguru"/"envelope", "calend..."); opção cujo nome começa com "Sem",
+- O envelope de produtos antigos (sem o grupo próprio de envelope) e um calendário antigo são grupos **informativos**
+  reconhecidos pelo nome do grupo ("canguru"/"envelope", "calend..."); não há mais grupo "Calendário": o tipo de
+  página (1 dia, 2 dias, sem datas...) é a **categoria do miolo**. Opção cujo nome começa com "Sem",
   "Não" ou "Nenhum" conta como não escolhida. Essas folhas do 3D são ilustrativas (genéricas), não o
   conteúdo impresso. Se o produto tem o grupo próprio de envelope, o envelope aparece só como o bolso.
 - Texturas atualizadas ao vivo a partir da prévia 2D.
@@ -576,8 +577,11 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
     tema da capa escolhida aparece primeiro, marcado "Combina com a capa", e já vem escolhido.
   - Grupo **contracapa**: imagem / igual à capa / cor sólida.
   - Grupo **miolo**: item tem **categoria** (1 dia por página, 2 dias por página, semanal, mensal, sem datas) e
-    pode ter a imagem "página aberta" do miolo para o 3D. A loja mostra a imagem e a categoria de cada miolo.
-  - Demais grupos (calendário, tipo de página...): só informativos, aparecem no detalhe do pedido no painel.
+    pode ter a imagem "página aberta" do miolo para o 3D. Na loja, cada miolo é uma **miniatura** (como a
+    contracapa) com o **nome** e a **categoria** embaixo; o escolhido aparece como "Floral · 1 dia por página".
+    Sem imagem, a miniatura é um desenho genérico da categoria. **Não existe grupo "Calendário"**: o tipo de
+    página é a categoria do miolo.
+  - Demais grupos (tipo de papel...): só informativos, aparecem no detalhe do pedido no painel.
 - **Materiais em produto já criado**: "Adicionar material" na página do produto lista os materiais da vendedora
   (arame, miolo, envelope, marca-página, elástico); o escolhido entra com **todas as cores** (no grupo que já
   existe, só as que faltam) e ela tira depois o que o produto não tem. Arame só soma cores ao arame do mesmo tipo
@@ -618,7 +622,7 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
   - Envelope, marca-página e elástico viram grupos `envelope`, `bookmark`, `elastic` (cor no 3D); envelopes
     lisos e estampados escolhidos viram **um** grupo de envelope (estampado leva a arte e o tema);
     os miolos viram um grupo "Miolo" (cada item leva a imagem e a categoria).
-  **Só o que vem dos materiais vira opção**: nada de grupos "sugeridos" (miolo, calendário, cores de contracapa) que
+  **Só o que vem dos materiais vira opção**: nada de grupos "sugeridos" (miolo, cores de contracapa) que
   a vendedora não cadastrou. Sem grupo de contracapa, a contracapa é **igual à capa**. Ela pode criar grupos
   (ex.: contracapa lisa, informativo) depois, no produto. **Sem materiais não se cria produto**: a tela manda
   cadastrar pelo menos um tamanho e um tipo de capa.

@@ -191,6 +191,11 @@ const [store] = await db
   .where(eq(schema.stores.slug, SLUG));
 if (!store) throw new Error(`loja ${SLUG} não existe: rode pnpm db:seed antes`);
 const storeId = store.id;
+if (process.env.SEED_ONLY_INTERIORS) {
+  await seedInteriors();
+  console.log(`miolos com imagem em /${SLUG}`);
+  process.exit(0);
+}
 
 await db.delete(schema.coverArts).where(eq(schema.coverArts.storeId, storeId));
 const themes = await db
@@ -305,6 +310,112 @@ await db
   .update(schema.stores)
   .set({ avatarKey, bannerKey })
   .where(eq(schema.stores.id, storeId));
+
+// Miolos: uma página dupla por miolo (material e opções dos produtos com o mesmo nome), desenhada pela
+// categoria — é a miniatura que a cliente vê ao escolher o miolo e a página aberta do 3D.
+function interiorStyle(name: string) {
+  const styles: Record<
+    string,
+    { accent: string; line: string; flowers?: boolean }
+  > = {
+    Floral: { accent: "#c96b80", line: "#ecc9d2", flowers: true },
+    Minimalista: { accent: "#3b3530", line: "#ddd8d2" },
+    "Pautado simples": { accent: "#5b7fa6", line: "#c9d8e8" },
+  };
+  return styles[name] ?? { accent: "#b5546a", line: "#ddd2c8" };
+}
+function interiorSvg(name: string, layout: string | null): string {
+  const st = interiorStyle(name);
+  const PW = 800;
+  const PH = 1100;
+  const parts: string[] = [];
+  const lines = (x: number, y0: number, y1: number) => {
+    for (let y = y0 + 48; y < y1; y += 48)
+      parts.push(
+        `<line x1="${x}" x2="${x + PW - 160}" y1="${y}" y2="${y}" stroke="${st.line}" stroke-width="3"/>`,
+      );
+  };
+  const day = (x: number, y0: number, y1: number) => {
+    parts.push(
+      `<rect x="${x}" y="${y0}" width="220" height="40" rx="12" fill="${st.accent}"/>`,
+    );
+    parts.push(
+      `<rect x="${x + 240}" y="${y0 + 14}" width="120" height="12" rx="6" fill="${st.line}"/>`,
+    );
+    lines(x, y0 + 30, y1);
+  };
+  for (const x0 of [0, PW]) {
+    const x = x0 + 90;
+    if (layout === "one_day") day(x, 90, PH - 70);
+    else if (layout === "two_days") {
+      day(x, 90, 540);
+      day(x, 590, PH - 70);
+    } else if (layout === "weekly")
+      for (let i = 0; i < 4; i++) day(x, 90 + i * 240, 300 + i * 240);
+    else if (layout === "monthly")
+      for (let i = 0; i < 20; i++)
+        parts.push(
+          `<rect x="${x + (i % 4) * 160}" y="${110 + Math.floor(i / 4) * 185}" width="150" height="175" fill="none" stroke="${st.line}" stroke-width="3"/>`,
+        );
+    else lines(x, 60, PH - 60);
+    if (st.flowers)
+      for (const [cx, cy] of [
+        [x0 + PW - 90, 60],
+        [x0 + 70, PH - 60],
+      ])
+        parts.push(
+          `<g fill="${st.accent}" opacity=".55">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="${cx}" cy="${cy - 22}" rx="12" ry="22" transform="rotate(${a} ${cx} ${cy})"/>`).join("")}</g><circle cx="${cx}" cy="${cy}" r="10" fill="#f6d6ad"/>`,
+        );
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW * 2} ${PH}" width="${PW * 2}" height="${PH}"><rect width="${PW * 2}" height="${PH}" fill="#fffdf8"/>${parts.join("")}<rect x="${PW - 6}" width="12" height="${PH}" fill="#000" opacity=".06"/></svg>`;
+}
+/** Com SEED_ONLY_INTERIORS=1 roda só isto (sem apagar capas): dá imagem aos miolos de uma loja existente. */
+async function seedInteriors() {
+  const interiorMaterials = await db
+    .select()
+    .from(schema.materials)
+    .where(
+      and(
+        eq(schema.materials.storeId, storeId),
+        eq(schema.materials.kind, "interior"),
+      ),
+    );
+  for (const m of interiorMaterials) {
+    const imageKey = keys.materialImage(storeId, crypto.randomUUID(), "webp");
+    await putObject(
+      imageKey,
+      await raster(interiorSvg(m.name, m.interiorLayout), 1600, "webp"),
+      "image/webp",
+    );
+    await db
+      .update(schema.materials)
+      .set({ imageKey })
+      .where(eq(schema.materials.id, m.id));
+    const groups = await db
+      .select({ id: schema.optionGroups.id })
+      .from(schema.optionGroups)
+      .where(
+        and(
+          eq(schema.optionGroups.storeId, storeId),
+          eq(schema.optionGroups.kind, "interior"),
+        ),
+      );
+    if (groups.length)
+      await db
+        .update(schema.options)
+        .set({ spreadImageKey: imageKey, interiorLayout: m.interiorLayout })
+        .where(
+          and(
+            inArray(
+              schema.options.groupId,
+              groups.map((g) => g.id),
+            ),
+            eq(schema.options.name, m.name),
+          ),
+        );
+  }
+}
+await seedInteriors();
 
 if (SHOWCASE) {
   console.log(`${created} capas criadas na loja de demonstração /${SLUG}`);

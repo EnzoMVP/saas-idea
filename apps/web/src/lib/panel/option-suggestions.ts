@@ -36,7 +36,7 @@ export const GROUP_KIND_HINTS: Record<SuggestedGroupKind, string> = {
   envelope: "Bolso por dentro da capa. A cor aparece na prévia 3D.",
   bookmark: "Fita que sai do miolo. A cor aparece na prévia 3D.",
   elastic: "Elástico que fecha o caderno. A cor aparece na prévia 3D.",
-  info: "Só aparece nos detalhes do pedido (ex.: calendário, tipo de página).",
+  info: "Só aparece nos detalhes do pedido (ex.: tipo de papel).",
 };
 
 export function suggestedGroups(
@@ -83,13 +83,5 @@ export function suggestedGroups(
             ],
     },
   ];
-  if (productKind === "agenda" || productKind === "planner") {
-    groups.push({
-      id: "calendar",
-      name: "Calendário",
-      kind: "info",
-      options: [{ name: "Semanal" }, { name: "Diário" }, { name: "Mensal" }],
-    });
-  }
   return groups;
 }

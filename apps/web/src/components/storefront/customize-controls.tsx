@@ -8,7 +8,10 @@ import {
 import { Ban, Check, Minus, Plus } from "lucide-react";
 import Image from "next/image";
 // Controles da tela de personalização: tamanho, grupos de opções e quantidade.
-import { INTERIOR_LAYOUT_LABELS } from "@/lib/interior-layouts";
+import {
+  INTERIOR_LAYOUT_LABELS,
+  type InteriorLayout,
+} from "@/lib/interior-layouts";
 import { hasColor } from "@/lib/panel/product-input";
 import { MAX_QUANTITY } from "@/lib/storefront/cart";
 import { optionsInDisplayOrder } from "@/lib/storefront/design";
@@ -190,11 +193,18 @@ export function OptionGroupPicker({
         o.photoUrl ||
         (group.kind === "envelope" && o.patternImageUrl) ||
         (group.kind === "interior" && o.spreadImageUrl),
-    ) || group.kind === "back_cover";
+    ) ||
+    group.kind === "back_cover" ||
+    group.kind === "interior";
+  // Miolo: o nome e a categoria (1 dia por página, sem datas...) aparecem juntos.
+  const selectedLabel =
+    selected && group.kind === "interior" && selected.interiorLayout
+      ? `${selected.name} · ${INTERIOR_LAYOUT_LABELS[selected.interiorLayout]}`
+      : selected?.name;
   return (
     <Section
       title={group.name}
-      aside={selected?.name ?? (noneActive ? noneLabel : undefined)}
+      aside={selectedLabel ?? (noneActive ? noneLabel : undefined)}
     >
       <fieldset
         aria-label={group.name}
@@ -240,19 +250,28 @@ export function OptionGroupPicker({
                   </span>
                 </button>
               );
-            if (group.kind === "back_cover" || picture)
+            // Miolo: sempre em miniatura (a imagem que a vendedora subiu ou um desenho da categoria).
+            const spread = group.kind === "interior" && !o.photoUrl;
+            if (
+              group.kind === "back_cover" ||
+              group.kind === "interior" ||
+              picture
+            )
               return (
                 <button
                   key={o.id}
                   type="button"
                   aria-pressed={active}
                   onClick={() => onChange(o.id)}
-                  className="flex w-20 flex-col items-center gap-1.5 text-center active:scale-95"
+                  className={cn(
+                    "flex flex-col items-center gap-1.5 text-center active:scale-95",
+                    spread ? "w-28" : "w-20",
+                  )}
                 >
                   <span
                     className={cn(
-                      "relative block h-24 w-18 overflow-hidden rounded-lg transition",
-                      group.kind === "interior" && !o.photoUrl && "w-28",
+                      "relative block h-24 w-18 overflow-hidden rounded-lg bg-white transition",
+                      spread && "h-20 w-28",
                       active
                         ? "ring-2 ring-primary ring-offset-2"
                         : "ring-1 ring-foreground/10",
@@ -264,6 +283,8 @@ export function OptionGroupPicker({
                         imageUrl={imageUrl ?? (() => undefined)}
                         frontUrl={frontUrl}
                       />
+                    ) : group.kind === "interior" && !picture ? (
+                      <InteriorPlaceholder layout={o.interiorLayout ?? null} />
                     ) : (
                       picture && (
                         <Image
@@ -330,6 +351,85 @@ export function OptionGroupPicker({
         ) : null}
       </fieldset>
     </Section>
+  );
+}
+
+/**
+ * Miolo sem imagem: página dupla desenhada pela categoria (cabeçalho de data por dia, semana, mês ou só
+ * pauta). Só ilustra; a vendedora sobe a imagem real do miolo em "Meus materiais".
+ */
+function InteriorPlaceholder({ layout }: { layout: InteriorLayout | null }) {
+  const page = (x0: number) => {
+    const x = x0 + 8;
+    const w = 52;
+    const lines = (y0: number, y1: number) =>
+      Array.from(
+        { length: Math.floor((y1 - y0) / 7) },
+        (_, i) => y0 + 7 * (i + 1),
+      ).map((y) => (
+        <line
+          key={`l${x0}-${y}`}
+          x1={x}
+          x2={x + w}
+          y1={y}
+          y2={y}
+          stroke="#d6cfc8"
+          strokeWidth="1"
+        />
+      ));
+    const day = (y0: number, y1: number) => [
+      <rect
+        key={`h${x0}-${y0}`}
+        x={x}
+        y={y0}
+        width={22}
+        height={5}
+        rx={1.5}
+        fill="#c96b80"
+      />,
+      ...lines(y0 + 3, y1),
+    ];
+    if (layout === "one_day") return day(10, 92);
+    if (layout === "two_days") return [...day(10, 48), ...day(54, 92)];
+    if (layout === "weekly")
+      return [0, 1, 2, 3].flatMap((i) => day(10 + i * 21, 28 + i * 21));
+    if (layout === "monthly")
+      return Array.from({ length: 20 }, (_, i) => ({
+        cx: x + (i % 4) * 13,
+        cy: 12 + Math.floor(i / 4) * 16,
+      })).map(({ cx, cy }) => (
+        <rect
+          key={`m${cx}-${cy}`}
+          x={cx}
+          y={cy}
+          width={12}
+          height={15}
+          fill="none"
+          stroke="#d6cfc8"
+          strokeWidth="1"
+        />
+      ));
+    return lines(8, 92);
+  };
+  return (
+    <svg
+      viewBox="0 0 140 100"
+      preserveAspectRatio="xMidYMid slice"
+      className="absolute inset-0 size-full"
+      aria-hidden="true"
+    >
+      <rect width="140" height="100" fill="#fffdf8" />
+      {page(0)}
+      {page(70)}
+      <line
+        x1="70"
+        x2="70"
+        y1="0"
+        y2="100"
+        stroke="#b9afa5"
+        strokeWidth="1.2"
+      />
+    </svg>
   );
 }
 

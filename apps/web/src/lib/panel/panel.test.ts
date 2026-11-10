@@ -264,16 +264,13 @@ describe("size-spec", () => {
 });
 
 describe("option suggestions", () => {
-  it("agenda ganha calendário; caderno não", () => {
-    expect(suggestedGroups("agenda").map((g) => g.kind)).toEqual([
-      "wire",
-      "back_cover",
-      "interior",
-      "info",
-    ]);
-    expect(suggestedGroups("caderno").some((g) => g.kind === "info")).toBe(
-      false,
-    );
+  it("sem grupo de calendário: a categoria vem do miolo", () => {
+    for (const kind of ["agenda", "planner", "caderno"] as const)
+      expect(suggestedGroups(kind).map((g) => g.kind)).toEqual([
+        "wire",
+        "back_cover",
+        "interior",
+      ]);
   });
   it("arame sempre tem cor", () => {
     const wire = suggestedGroups("agenda").find((g) => g.kind === "wire");
