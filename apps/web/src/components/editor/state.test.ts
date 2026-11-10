@@ -1,5 +1,6 @@
 import {
   MAX_TEXT_BOXES,
+  MIN_FONT_SIZE_MM,
   pieceGeometry,
   rectBottom,
   rectRight,
@@ -10,10 +11,12 @@ import {
   type EditContext,
   editDesign,
   initHistory,
+  MAX_FONT_SIZE,
   MIN_BOX_WIDTH,
   newTextBox,
   pushHistory,
   redo,
+  scaleTextSize,
   undo,
 } from "./state";
 import { box, design, FONTS, fontFor, SPEC } from "./test-fixtures";
@@ -212,5 +215,43 @@ describe("histórico", () => {
     expect(h.present).toBe("abc");
     h = pushHistory(h, "x");
     expect(h.future).toEqual([]);
+  });
+});
+
+describe("scaleTextSize", () => {
+  const start = { fontSize: 10, width: 40 };
+
+  it("letra e caixa crescem e diminuem pela mesma proporção", () => {
+    expect(scaleTextSize(start, 1.5, 200)).toEqual({ fontSize: 15, width: 60 });
+    expect(scaleTextSize(start, 0.5, 200)).toEqual({ fontSize: 5, width: 20 });
+  });
+
+  it("arredonda a letra a 0,1 mm", () => {
+    expect(scaleTextSize(start, 1.234, 200).fontSize).toBe(12.3);
+  });
+
+  it("não passa do máximo nem do mínimo legível, e a caixa para junto", () => {
+    expect(scaleTextSize(start, 10, 1000)).toEqual({
+      fontSize: MAX_FONT_SIZE,
+      width: 40 * (MAX_FONT_SIZE / 10),
+    });
+    const small = scaleTextSize({ fontSize: 10, width: 80 }, 0.01, 200);
+    expect(small.fontSize).toBe(MIN_FONT_SIZE_MM);
+    expect(small.width).toBeCloseTo(80 * (MIN_FONT_SIZE_MM / 10));
+  });
+
+  it("a caixa não passa da área segura, mas a letra continua crescendo", () => {
+    expect(scaleTextSize(start, 2, 50)).toEqual({ fontSize: 20, width: 50 });
+  });
+
+  it("a caixa não fica mais estreita que o mínimo", () => {
+    expect(scaleTextSize({ fontSize: 10, width: 14 }, 0.5, 200).width).toBe(
+      MIN_BOX_WIDTH,
+    );
+  });
+
+  it("proporção inválida não muda nada", () => {
+    expect(scaleTextSize(start, Number.NaN, 200)).toEqual(start);
+    expect(scaleTextSize(start, 0, 200)).toEqual(start);
   });
 });

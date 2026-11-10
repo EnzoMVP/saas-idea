@@ -2,6 +2,7 @@
 // Palco Konva da frente. Modelo em mm: a camada é escalada por `scale` (px por mm), então toda posição
 // de nó é mm. Camadas: fundo → guias → textos (contornos do layoutTextBox) → seleção/alças → linhas-guia de
 // centralização (só durante o arraste de uma caixa; nunca vão para o PDF).
+// Tamanho do texto: direto na capa, pela bolinha do canto da caixa selecionada ou com pinça de dois dedos.
 // Carregado só no navegador (next/dynamic, ssr: false).
 
 import {
@@ -14,6 +15,7 @@ import Konva from "konva";
 import type { KonvaEventObject } from "konva/lib/Node";
 import {
   type PointerEvent,
+  type RefObject,
   useCallback,
   useMemo,
   useRef,
@@ -41,7 +43,7 @@ import {
   snapToCenter,
 } from "./guides";
 import type { CoverModel, ModelText } from "./model";
-import type { EditAction } from "./state";
+import { type EditAction, scaleTextSize } from "./state";
 
 if (typeof window !== "undefined")
   Konva.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
@@ -79,7 +81,9 @@ export default function CoverCanvas(props: CoverCanvasProps) {
   const px = 1 / scale; // 1 px de tela em mm
   const width = Math.round(printBox.width * scale);
   const height = Math.round(printBox.height * scale);
+  const stageRef = useRef<Konva.Stage>(null);
   const gesture = useBackgroundGesture(props);
+  const pinch = useTextPinch(props, stageRef);
   const bg = model.background;
   const bgImage = bg.kind === "image" ? props.images[bg.imageKey] : undefined;
   const lines = useMemo(() => snapLines(model.geometry), [model.geometry]);
@@ -102,6 +106,13 @@ export default function CoverCanvas(props: CoverCanvasProps) {
 
   function deselectOnEmpty(e: KonvaEventObject<Event>) {
     if (mode !== "text") return;
+    // Segundo dedo de uma pinça: não tira a seleção do texto que está mudando de tamanho.
+    if (
+      typeof TouchEvent !== "undefined" &&
+      e.evt instanceof TouchEvent &&
+      e.evt.touches.length > 1
+    )
+      return;
     const target = e.target;
     if (target === target.getStage() || target.getLayer()?.name() === "bg")
       props.onSelect(null);
@@ -111,15 +122,28 @@ export default function CoverCanvas(props: CoverCanvasProps) {
     <div
       className="relative touch-none select-none"
       style={{ width, height }}
-      onPointerDown={gesture.onPointerDown}
-      onPointerMove={gesture.onPointerMove}
-      onPointerUp={gesture.onPointerUp}
-      onPointerCancel={gesture.onPointerUp}
+      onPointerDown={(e) => {
+        gesture.onPointerDown(e);
+        pinch.onPointerDown(e);
+      }}
+      onPointerMove={(e) => {
+        gesture.onPointerMove(e);
+        pinch.onPointerMove(e);
+      }}
+      onPointerUp={(e) => {
+        gesture.onPointerUp(e);
+        pinch.onPointerUp(e);
+      }}
+      onPointerCancel={(e) => {
+        gesture.onPointerUp(e);
+        pinch.onPointerUp(e);
+      }}
       onWheel={gesture.onWheel}
       data-testid="cover-canvas"
       data-scale={scale}
     >
       <Stage
+        ref={stageRef}
         width={width}
         height={height}
         onMouseDown={deselectOnEmpty}
@@ -260,6 +284,18 @@ function TextNode({
 
   const handleR = 9 * px;
   const select = () => onSelect(box.id);
+  // Bolinha do tamanho: a proporção é a distância do dedo ao canto oposto (fixo no início do gesto).
+  const sizeStart = useRef<{
+    fontSize: number;
+    width: number;
+    ax: number;
+    ay: number;
+    dist: number;
+  } | null>(null);
+  const pointerMm = (e: KonvaEventObject<DragEvent>) => {
+    const p = e.target.getStage()?.getPointerPosition();
+    return p ? { x: p.x / scale, y: p.y / scale } : null;
+  };
 
   return (
     <Group
@@ -372,8 +408,143 @@ function TextNode({
             />
           ))
         : null}
+      {selected && !locked ? (
+        <Group
+          name="handle-size"
+          // Um pouco para fora do canto: não encosta na alça da largura quando o texto é pequeno.
+          x={box.width + 10 * px}
+          y={height + 10 * px}
+          scaleX={px}
+          scaleY={px}
+          draggable
+          // Como as alças da largura: quem a reposiciona é o novo tamanho da caixa.
+          dragBoundFunc={function (this: Konva.Node) {
+            return this.absolutePosition();
+          }}
+          onDragStart={(e) => {
+            const p = pointerMm(e);
+            if (!p) return;
+            sizeStart.current = {
+              fontSize: box.fontSize,
+              width: box.width,
+              ax: box.x,
+              ay: box.y,
+              dist: Math.max(1, Math.hypot(p.x - box.x, p.y - box.y)),
+            };
+          }}
+          onDragMove={(e) => {
+            const s = sizeStart.current;
+            const p = pointerMm(e);
+            if (!s || !p) return;
+            const ratio = Math.hypot(p.x - s.ax, p.y - s.ay) / s.dist;
+            dispatch(
+              {
+                type: "update",
+                id: box.id,
+                patch: scaleTextSize(s, ratio, model.geometry.safeBox.width),
+              },
+              `size:${box.id}`,
+            );
+          }}
+          onDragEnd={() => {
+            sizeStart.current = null;
+          }}
+          onMouseDown={(e) => {
+            e.cancelBubble = true;
+          }}
+          onTouchStart={(e) => {
+            e.cancelBubble = true;
+          }}
+        >
+          <Circle
+            radius={11}
+            fill={SELECT_COLOR}
+            stroke="#ffffff"
+            strokeWidth={2}
+            hitStrokeWidth={22}
+            shadowColor="rgba(0,0,0,0.25)"
+            shadowBlur={4}
+          />
+          {/* Seta dupla na diagonal: puxar para fora aumenta, para dentro diminui. */}
+          <Path
+            data="M-4.5 -4.5L4.5 4.5M-4.5 -4.5h3.6M-4.5 -4.5v3.6M4.5 4.5h-3.6M4.5 4.5v-3.6"
+            stroke="#ffffff"
+            strokeWidth={1.8}
+            lineCap="round"
+            listening={false}
+          />
+        </Group>
+      ) : null}
     </Group>
   );
+}
+
+/**
+ * Pinça com dois dedos aumenta ou diminui o texto selecionado (letra e caixa juntas). O primeiro dedo
+ * seleciona a caixa; o arraste dela é interrompido quando o segundo dedo encosta.
+ */
+function useTextPinch(
+  props: CoverCanvasProps,
+  stageRef: RefObject<Konva.Stage | null>,
+) {
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const start = useRef<{
+    id: string;
+    fontSize: number;
+    width: number;
+    dist: number;
+  } | null>(null);
+  const distance = () => {
+    const [a, b] = [...pointers.current.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  };
+  const target = () => {
+    const id = props.selectedId;
+    if (!id || props.locked || props.lockedIds?.has(id)) return null;
+    return props.model.texts.find((t) => t.box.id === id)?.box ?? null;
+  };
+
+  return {
+    onPointerDown(e: PointerEvent<HTMLDivElement>) {
+      if (props.mode !== "text") return;
+      pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.current.size !== 2) return;
+      const box = target();
+      const dist = distance();
+      if (!box || dist <= 0) return;
+      for (const node of stageRef.current?.find(".text-box") ?? [])
+        if (node.isDragging()) node.stopDrag();
+      start.current = {
+        id: box.id,
+        fontSize: box.fontSize,
+        width: box.width,
+        dist,
+      };
+    },
+    onPointerMove(e: PointerEvent<HTMLDivElement>) {
+      if (!pointers.current.has(e.pointerId)) return;
+      pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const s = start.current;
+      const dist = distance();
+      if (!s || dist <= 0) return;
+      props.dispatch(
+        {
+          type: "update",
+          id: s.id,
+          patch: scaleTextSize(
+            s,
+            dist / s.dist,
+            props.model.geometry.safeBox.width,
+          ),
+        },
+        `size:${s.id}`,
+      );
+    },
+    onPointerUp(e: PointerEvent<HTMLDivElement>) {
+      pointers.current.delete(e.pointerId);
+      if (pointers.current.size < 2) start.current = null;
+    },
+  };
 }
 
 /** Arrastar (1 dedo/mouse) move o fundo; pinça (2 dedos) ou roda do mouse dá zoom. */

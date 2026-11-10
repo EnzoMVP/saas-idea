@@ -10,6 +10,7 @@ import {
   clampTextBox,
   layoutTextBox,
   MAX_TEXT_BOXES,
+  MIN_FONT_SIZE_MM,
   type Mm,
   type PieceGeometry,
   type PrintFont,
@@ -49,6 +50,34 @@ export type EditAction =
   | { type: "resize"; id: string; edge: "left" | "right"; at: Mm }
   | { type: "background-adjust"; adjust: BackgroundAdjust }
   | { type: "background-set"; background: Background };
+
+/**
+ * Tamanho do texto mudado direto na capa (bolinha do canto ou pinça com dois dedos): letra e largura da
+ * caixa crescem juntas pela mesma proporção, a partir do tamanho no início do gesto. A letra fica entre
+ * o mínimo legível e MAX_FONT_SIZE; a largura não passa de `maxWidth` (área segura). Se o texto não couber
+ * na largura, a fonte reduz sozinha no layout (spec §4.3).
+ */
+export function scaleTextSize(
+  start: { fontSize: Mm; width: Mm },
+  ratio: number,
+  maxWidth: Mm,
+): { fontSize: Mm; width: Mm } {
+  const safeRatio = Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
+  const fontSize =
+    Math.round(
+      Math.min(
+        MAX_FONT_SIZE,
+        Math.max(MIN_FONT_SIZE_MM, start.fontSize * safeRatio),
+      ) * 10,
+    ) / 10;
+  // A caixa acompanha a letra que de fato ficou (depois dos limites).
+  const applied = fontSize / start.fontSize;
+  const width = Math.min(
+    maxWidth,
+    Math.max(MIN_BOX_WIDTH, start.width * applied),
+  );
+  return { fontSize, width };
+}
 
 /** Mantém a caixa inteira na área segura (sem fonte carregada, só limita a largura/posição x). */
 export function clampBox(box: TextBox, ctx: EditContext): TextBox {

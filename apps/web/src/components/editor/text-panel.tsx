@@ -2,11 +2,7 @@
 // Controles da caixa de texto selecionada (texto em <input> HTML, fora do canvas — o teclado do celular
 // não desloca o palco).
 
-import {
-  MIN_FONT_SIZE_MM,
-  type TextAlign,
-  type TextBox,
-} from "@capaki/print-engine";
+import type { TextAlign, TextBox } from "@capaki/print-engine";
 import { cn } from "cn";
 import {
   AlignCenter,
@@ -25,19 +21,14 @@ import { sliderNumber } from "./background-panel";
 import { ColorSwatches, PLATE_COLORS, TEXT_COLORS } from "./color-swatches";
 import type { FontOption } from "./contract";
 import { FontPicker } from "./font-picker";
-import {
-  DEFAULT_PLATE,
-  MAX_FONT_SIZE,
-  MAX_TEXT_LENGTH,
-  type TextBoxPatch,
-} from "./state";
+import { DEFAULT_PLATE, MAX_TEXT_LENGTH, type TextBoxPatch } from "./state";
 
-type Tab = "font" | "color" | "size" | "plate";
+type Tab = "font" | "color" | "align" | "plate";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "font", label: "Fonte" },
   { id: "color", label: "Cor" },
-  { id: "size", label: "Tamanho" },
+  { id: "align", label: "Alinhar" },
   { id: "plate", label: "Tarja" },
 ];
 
@@ -157,6 +148,10 @@ export function TextPanel({
 
       {textOnly ? null : (
         <>
+          <p className="-mt-1 text-xs text-muted-foreground">
+            Para mudar o tamanho, puxe a bolinha do canto do texto ou use dois
+            dedos em cima dele.
+          </p>
           <div
             role="tablist"
             aria-label="Opções do texto"
@@ -202,21 +197,8 @@ export function TextPanel({
                 />
               </Field>
             ) : null}
-            {tab === "size" ? (
+            {tab === "align" ? (
               <div className="flex flex-col gap-5">
-                <Field label="Tamanho da letra">
-                  <Slider
-                    aria-label="Tamanho da letra"
-                    value={box.fontSize}
-                    min={MIN_FONT_SIZE_MM}
-                    max={MAX_FONT_SIZE}
-                    step={0.5}
-                    onValueChange={(v) =>
-                      onPatch({ fontSize: sliderNumber(v) }, `size:${box.id}`)
-                    }
-                    className="py-3"
-                  />
-                </Field>
                 <Field label="Alinhamento">
                   <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
                     {(

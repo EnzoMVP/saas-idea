@@ -202,6 +202,8 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
   painel — §4.2). Cada uma: texto, fonte, cor, tamanho, posição (arrastar), alinhamento,
   **tarja** opcional (com/sem, cor, opacidade, cantos arredondados).
 - Caixa presa à área segura (arrastar e redimensionar respeitam o limite).
+- Tamanho do texto mudado **direto na capa**: bolinha no canto da caixa selecionada (puxar para fora aumenta,
+  para dentro diminui) ou pinça com dois dedos; letra e largura da caixa mudam juntas. Sem controle deslizante.
 - Na loja a cliente vê a capa **limpa**: sem linhas de corte nem de área segura e sem rótulos técnicos. As áreas
   restritas ficam escurecidas e com nomes que ela entende: "Perímetro do arame" e, na capa dura, "Esta parte vai para
   trás da agenda/do caderno/do planner/do produto" (dobra; na capa mole, "Esta parte é cortada"), com legenda abaixo
