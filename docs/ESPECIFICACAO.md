@@ -158,7 +158,9 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
    tamanhos e cada grupo de opções ("4 cores de arame", "3 elásticos", "Calendário: 2 opções"...).
 3. **Modelos prontos**: catálogo da vendedora por **temas**, com **destaques** do produto no topo.
    Temas (categorias) aparecem como blocos com miniatura (primeiro modelo do tema) e quantidade. Cada modelo
-   aparece como **mini 3D** (capa com os textos do modelo, bloco de folhas e o arame escolhido pela vendedora, em
+   aparece como **mini 3D** (capa com os textos do modelo, bloco de folhas, o arame escolhido pela vendedora e os
+   materiais que aparecem com o caderno fechado — **elástico** e **fita de marcação** —, na cor do modelo (a escolhida,
+   senão a padrão do produto, só entre as que o modelo deixou marcadas; sem nenhuma, não aparece), em
    perspectiva; sem WebGL). Antes dos modelos, o card **"Explorar todas as capas da categoria"** (ou "todas as
    capas" sem filtro) abre o "Faça você mesmo" com as capas daquela categoria (`?modo=diy&tema=`), com o
    atalho "Todas as capas". **Busca dentro do

@@ -6,6 +6,7 @@ import {
   modelOptions,
   NO_OPTION,
   noOptionLabel,
+  previewOptionId,
 } from "./options";
 
 describe("grupos opcionais", () => {
@@ -88,5 +89,29 @@ describe("opções liberadas num modelo pronto", () => {
       ok: true,
       hiddenOptionIds: ["w1"],
     });
+  });
+});
+
+describe("previewOptionId", () => {
+  const g = {
+    defaultOptionId: "b",
+    options: [{ id: "a" }, { id: "b" }, { id: "c" }],
+  };
+
+  it("escolha do modelo, senão padrão do produto, senão a primeira", () => {
+    expect(previewOptionId(g, "c")).toBe("c");
+    expect(previewOptionId(g, undefined)).toBe("b");
+    expect(previewOptionId({ ...g, defaultOptionId: null }, undefined)).toBe(
+      "a",
+    );
+  });
+
+  it("só entre as opções que o modelo deixou marcadas", () => {
+    expect(previewOptionId(g, undefined, ["b"])).toBe("a");
+    expect(previewOptionId(g, "c", ["c"])).toBe("b");
+  });
+
+  it("modelo sem nenhuma opção marcada: nada na prévia", () => {
+    expect(previewOptionId(g, undefined, ["a", "b", "c"])).toBeUndefined();
   });
 });

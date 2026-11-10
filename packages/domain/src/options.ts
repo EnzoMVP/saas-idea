@@ -89,3 +89,21 @@ export function checkHiddenOptions(
   }
   return { ok: true, hiddenOptionIds: out };
 }
+
+/**
+ * Opção que a prévia de um modelo mostra num grupo (arame, elástico, marca-página): a escolhida para o
+ * modelo, senão o padrão do produto, senão a primeira — sempre entre as que o modelo deixou marcadas.
+ * Sem nenhuma marcada (o modelo vai sem), undefined.
+ */
+export function previewOptionId(
+  group: { defaultOptionId: string | null; options: readonly { id: string }[] },
+  modelChoice: string | undefined,
+  hiddenOptionIds: readonly string[] = [],
+): string | undefined {
+  const shown = modelOptions(group.options, hiddenOptionIds);
+  return (
+    shown.find((o) => o.id === modelChoice)?.id ??
+    shown.find((o) => o.id === group.defaultOptionId)?.id ??
+    shown[0]?.id
+  );
+}

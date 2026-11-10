@@ -48,6 +48,10 @@ export interface DesignMockupView {
   textBoxes: TextBox[];
   wireHex: string | null;
   wire: WireSpec | null;
+  /** Elástico do modelo (faixa na capa fechada); null = sem elástico. */
+  elasticHex?: string | null;
+  /** Fita de marcação do modelo (sai por baixo do miolo); null = sem fita. */
+  bookmarkHex?: string | null;
 }
 
 export interface DesignCardView {

@@ -5,7 +5,11 @@
 // tem) e onde ficam os textos (nome da cliente, ano...) — vendo o mini 3D que a cliente verá na loja.
 // O que a cliente muda vem do produto (§6.6): textos fixos do produto ficam travados aqui, e "Testar como
 // a cliente" abre o editor da loja com as regras.
-import { isOptionalGroupKind, lockedTextIds } from "@capaki/domain";
+import {
+  isOptionalGroupKind,
+  lockedTextIds,
+  previewOptionId,
+} from "@capaki/domain";
 import type {
   BackgroundAdjust,
   CoverDesign,
@@ -152,6 +156,13 @@ export function ModelEditor({ data }: { data: ModelEditorData }) {
   );
   const wireOpt = wg?.options.find((o) => o.id === wireOptionId) ?? null;
   const hasWireStep = !!wg && wg.options.length > 0;
+  // Elástico e fita na prévia: a cor que a cliente recebe por padrão, entre as que ficaram marcadas.
+  const accessoryHex = (kind: "elastic" | "bookmark") => {
+    const g = data.optionGroups.find((x) => x.kind === kind);
+    if (!g) return null;
+    const id = previewOptionId(g, undefined, [...hidden]);
+    return g.options.find((o) => o.id === id)?.colorHex ?? null;
+  };
   const choosableGroups = data.optionGroups.filter((g) => !g.fixed);
   const fixedOptionGroups = data.optionGroups
     .filter((g) => g.fixed)
@@ -169,6 +180,8 @@ export function ModelEditor({ data }: { data: ModelEditorData }) {
         textBoxes: design.textBoxes,
         wireHex: wireOpt?.colorHex ?? null,
         wire: wireOpt?.wire ?? null,
+        elasticHex: accessoryHex("elastic"),
+        bookmarkHex: accessoryHex("bookmark"),
       }
     : null;
 

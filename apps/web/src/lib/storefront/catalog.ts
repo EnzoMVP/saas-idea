@@ -7,6 +7,7 @@ import {
   lockedTextIds,
   modelOptions,
   normalizeDesignRules,
+  previewOptionId,
 } from "@capaki/domain";
 import {
   type BackgroundAdjust,
@@ -141,6 +142,7 @@ const designCardCols = {
   textLayout: designs.textLayout,
   adjustBySize: designs.adjustBySize,
   optionDefaults: designs.optionDefaults,
+  hiddenOptionIds: designs.hiddenOptionIds,
 };
 type DesignCardRow = {
   id: string;
@@ -155,6 +157,7 @@ type DesignCardRow = {
   textLayout: TextBox[] | null;
   adjustBySize: Record<string, BackgroundAdjust>;
   optionDefaults: Record<string, string>;
+  hiddenOptionIds: string[];
 };
 
 /** Nome do modelo: o da vendedora; modelos antigos usam o nome do arquivo da capa. */
@@ -171,7 +174,17 @@ interface MockupContext {
     defaultOptionId: string | null;
     options: { id: string; colorHex: string | null; wire: WireSpec | null }[];
   } | null;
+  /** Elástico e marca-página do produto: aparecem na prévia do modelo. */
+  accessories: {
+    id: string;
+    kind: "elastic" | "bookmark";
+    defaultOptionId: string | null;
+    options: { id: string; colorHex: string | null }[];
+  }[];
 }
+
+/** Grupos que aparecem na prévia (mini 3D) de cada modelo. */
+const MOCKUP_GROUP_KINDS = ["wire", "elastic", "bookmark"] as const;
 
 async function mockupContexts(
   tx: Tx,
@@ -185,14 +198,18 @@ async function mockupContexts(
     .from(products)
     .where(inArray(products.id, ids));
   const sizes = await activeSizes(tx, ids);
-  const wireGroups = await tx
+  const mockupGroups = await tx
     .select()
     .from(optionGroups)
     .where(
-      and(inArray(optionGroups.productId, ids), eq(optionGroups.kind, "wire")),
+      and(
+        inArray(optionGroups.productId, ids),
+        inArray(optionGroups.kind, [...MOCKUP_GROUP_KINDS]),
+      ),
     )
     .orderBy(asc(optionGroups.position), asc(optionGroups.createdAt));
-  const wireOpts = wireGroups.length
+  const wireGroups = mockupGroups.filter((g) => g.kind === "wire");
+  const wireOpts = mockupGroups.length
     ? await tx
         .select()
         .from(options)
@@ -200,7 +217,7 @@ async function mockupContexts(
           and(
             inArray(
               options.groupId,
-              wireGroups.map((g) => g.id),
+              mockupGroups.map((g) => g.id),
             ),
             eq(options.active, true),
           ),
@@ -224,6 +241,20 @@ async function mockupContexts(
               .map((o) => ({ id: o.id, colorHex: o.colorHex, wire: o.wire })),
           }
         : null,
+      accessories: mockupGroups.flatMap((x) =>
+        x.productId === p.id && (x.kind === "elastic" || x.kind === "bookmark")
+          ? [
+              {
+                id: x.id,
+                kind: x.kind,
+                defaultOptionId: x.defaultOptionId,
+                options: wireOpts
+                  .filter((o) => o.groupId === x.id)
+                  .map((o) => ({ id: o.id, colorHex: o.colorHex })),
+              },
+            ]
+          : [],
+      ),
     });
   }
   return out;
@@ -241,12 +272,24 @@ function toDesignCards(
     const webUrl = mediaUrl(r.webKey);
     let mockup: DesignMockupView | undefined;
     if (c && webUrl && r.w && r.h) {
-      const g = c.wireGroup;
-      const wireOpt = g
-        ? (g.options.find((o) => o.id === r.optionDefaults[g.id]) ??
-          g.options.find((o) => o.id === g.defaultOptionId) ??
-          g.options[0])
-        : undefined;
+      // Cada material na cor que o modelo mostra (só entre as opções que ele deixou marcadas).
+      const pick = <T extends { id: string }>(g: {
+        id: string;
+        defaultOptionId: string | null;
+        options: T[];
+      }) => {
+        const id = previewOptionId(
+          g,
+          r.optionDefaults[g.id],
+          r.hiddenOptionIds,
+        );
+        return g.options.find((o) => o.id === id);
+      };
+      const wireOpt = c.wireGroup ? pick(c.wireGroup) : undefined;
+      const accessoryHex = (kind: "elastic" | "bookmark") => {
+        const g = c.accessories.find((x) => x.kind === kind);
+        return (g && pick(g)?.colorHex) ?? null;
+      };
       const adjust = r.adjustBySize[c.sizeId];
       mockup = {
         spec: c.spec,
@@ -256,6 +299,8 @@ function toDesignCards(
         textBoxes: r.textLayout ?? c.defaultLayout,
         wireHex: wireOpt?.colorHex ?? null,
         wire: wireOpt?.wire ?? null,
+        elasticHex: accessoryHex("elastic"),
+        bookmarkHex: accessoryHex("bookmark"),
       };
     }
     return [
@@ -921,6 +966,7 @@ export interface ModelEditorData {
     name: string;
     kind: string;
     fixed: boolean;
+    defaultOptionId: string | null;
     options: {
       id: string;
       name: string;
@@ -1079,6 +1125,7 @@ export async function getModelEditorData(
       name: g.name,
       kind: g.kind,
       fixed: data.rules.fixedGroupIds.includes(g.id),
+      defaultOptionId: g.defaultOptionId,
       options: g.options.map((o) => ({
         id: o.id,
         name: o.name,

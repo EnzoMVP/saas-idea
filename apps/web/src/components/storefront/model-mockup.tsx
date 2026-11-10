@@ -1,7 +1,9 @@
 "use client";
 // Mini 3D de um modelo pronto (cards da loja e do painel): a capa com os textos do modelo (mesmo desenho
-// da prévia 2D), o bloco de folhas e o arame na lateral da encadernação, em leve perspectiva. Leve: sem
-// WebGL; só desenha quando o card aparece na tela (antes mostra a miniatura da capa).
+// da prévia 2D), o bloco de folhas, o arame na lateral da encadernação e os materiais que aparecem com o
+// caderno fechado — elástico (faixa perto da borda de abertura) e fita de marcação (sai por baixo do
+// miolo) —, nas mesmas medidas do 3D da personalização, em leve perspectiva. Leve: sem WebGL; só desenha
+// quando o card aparece na tela (antes mostra a miniatura da capa).
 import type { CoverDesign } from "@capaki/print-engine";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -110,6 +112,15 @@ export function ModelMockup({
           aria-hidden
           className="absolute inset-0 translate-x-[4%] translate-y-[2.5%] rounded-[3px] bg-[repeating-linear-gradient(90deg,#fff_0_2px,#ece7e2_2px_3px)] shadow-[0_10px_20px_-10px_rgba(0,0,0,.45)]"
         />
+        {mockup.bookmarkHex ? (
+          // A fita sai do miolo (atrás da capa), pela borda de baixo.
+          <div
+            aria-hidden
+            className="absolute inset-0 translate-x-[4%] translate-y-[2.5%]"
+          >
+            <BookmarkRibbon spec={spec} color={mockup.bookmarkHex} />
+          </div>
+        ) : null}
         <div className="absolute inset-0 overflow-hidden rounded-[3px] bg-muted shadow-[2px_6px_14px_-4px_rgba(0,0,0,.35)]">
           {visible && imageReady ? (
             <CoverPreview2D
@@ -136,6 +147,9 @@ export function ModelMockup({
             className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/0 to-white/25"
           />
         </div>
+        {mockup.elasticHex ? (
+          <ElasticBand spec={spec} color={mockup.elasticHex} top={top} />
+        ) : null}
         <WireCoil
           spec={spec}
           color={wireColor}
@@ -236,6 +250,144 @@ function WireCoil({
           );
         })}
       </g>
+    </svg>
+  );
+}
+
+/**
+ * Elástico: faixa de 7 mm paralela à encadernação, a 16 mm da borda de abertura (como no 3D), passando um
+ * pouco das bordas. Desenhado no sistema "distância da encadernação × ao longo dela", como o arame.
+ */
+function ElasticBand({
+  spec,
+  color,
+  top,
+}: {
+  spec: DesignMockupView["spec"];
+  color: string;
+  top: boolean;
+}) {
+  const across = top ? spec.trimHeight : spec.trimWidth;
+  const along = top ? spec.trimWidth : spec.trimHeight;
+  const width = 7;
+  const x = across - 16 - width / 2;
+  const over = 1.6;
+  const id = `elastic-${color.replace(/[^0-9a-z]/gi, "")}`;
+  return (
+    <svg
+      aria-hidden
+      className="pointer-events-none absolute inset-0 overflow-visible"
+      viewBox={`0 0 ${spec.trimWidth} ${spec.trimHeight}`}
+      preserveAspectRatio="none"
+      width="100%"
+      height="100%"
+      data-testid="mockup-elastic"
+    >
+      <defs>
+        {/* Tecido do elástico: fios na diagonal e bordas mais escuras. */}
+        <pattern
+          id={`${id}-weave`}
+          width="2.2"
+          height="2.2"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(35)"
+        >
+          <rect width="2.2" height="1.1" fill="rgba(255,255,255,.12)" />
+        </pattern>
+        <linearGradient id={`${id}-edge`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="rgba(0,0,0,.28)" />
+          <stop offset=".18" stopColor="rgba(0,0,0,0)" />
+          <stop offset=".5" stopColor="rgba(255,255,255,.14)" />
+          <stop offset=".82" stopColor="rgba(0,0,0,0)" />
+          <stop offset="1" stopColor="rgba(0,0,0,.28)" />
+        </linearGradient>
+      </defs>
+      <g transform={top ? "matrix(0 1 1 0 0 0)" : undefined}>
+        {/* sombra da faixa sobre a capa */}
+        <rect
+          x={x + 0.9}
+          y={-over}
+          width={width}
+          height={along + 2 * over}
+          fill="rgba(0,0,0,.22)"
+        />
+        <rect
+          x={x}
+          y={-over}
+          width={width}
+          height={along + 2 * over}
+          fill={color}
+        />
+        <rect
+          x={x}
+          y={-over}
+          width={width}
+          height={along + 2 * over}
+          fill={`url(#${id}-weave)`}
+        />
+        <rect
+          x={x}
+          y={-over}
+          width={width}
+          height={along + 2 * over}
+          fill={`url(#${id}-edge)`}
+        />
+        {/* dobras nas bordas de cima e de baixo, onde ele abraça o caderno */}
+        <rect
+          x={x}
+          y={-over}
+          width={width}
+          height={over * 1.4}
+          fill="rgba(0,0,0,.18)"
+        />
+        <rect
+          x={x}
+          y={along - over * 0.4}
+          width={width}
+          height={over * 1.4}
+          fill="rgba(0,0,0,.18)"
+        />
+      </g>
+    </svg>
+  );
+}
+
+/** Fita de marcação: 6 mm de largura, sai da borda de baixo do miolo e termina em "V" (como no 3D). */
+function BookmarkRibbon({
+  spec,
+  color,
+}: {
+  spec: DesignMockupView["spec"];
+  color: string;
+}) {
+  const width = 6;
+  const out = Math.min(26, spec.trimHeight * 0.12);
+  const cx = spec.trimWidth * 0.68;
+  const x0 = cx - width / 2;
+  const x1 = cx + width / 2;
+  const y0 = spec.trimHeight - 3;
+  const y1 = spec.trimHeight + out;
+  const notch = width * 0.55;
+  const d = `M ${x0} ${y0} L ${x1} ${y0} L ${x1 + 0.8} ${y1} L ${cx + 0.4} ${y1 - notch} L ${x0 + 0.8} ${y1} Z`;
+  return (
+    <svg
+      aria-hidden
+      className="pointer-events-none absolute inset-0 overflow-visible"
+      viewBox={`0 0 ${spec.trimWidth} ${spec.trimHeight}`}
+      preserveAspectRatio="none"
+      width="100%"
+      height="100%"
+      data-testid="mockup-bookmark"
+    >
+      <path d={d} transform="translate(0.8 0.8)" fill="rgba(0,0,0,.2)" />
+      <path d={d} fill={color} />
+      {/* brilho do cetim no meio da fita */}
+      <path
+        d={`M ${cx - 0.6} ${y0} L ${cx + 0.2} ${y1 - notch - 0.5}`}
+        stroke="rgba(255,255,255,.35)"
+        strokeWidth={1.1}
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
