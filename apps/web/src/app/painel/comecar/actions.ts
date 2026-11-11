@@ -1,57 +1,106 @@
 "use server";
-// Primeira compra, antes de existir a loja (spec §5.4.1).
+// Primeira assinatura, antes de existir a loja (spec §5.4.1): plano mensal pago no cartão.
 
 import { findCreditPack } from "@capaki/domain";
 import {
   checkCouponForUser,
   isOrdersError,
+  ProviderError,
+  recurringProviderEnabled,
+  recurringSimulationEnabled,
+  startFirstSubscription,
   type UserCouponCheck,
 } from "@capaki/orders";
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getSellerSession } from "@/lib/auth/session";
+import { BRAND_NAME } from "@/lib/brand";
 import { CHOSEN_PACK_COOKIE } from "@/lib/credits/chosen-pack";
-import {
-  simulateApprovedFirstPurchase,
-  startFirstPurchase,
-} from "@/lib/payments";
+import { simulateApprovedFirstPurchase } from "@/lib/payments";
 
-const HERE = "/painel/comecar";
+export interface SubscribeResult {
+  ok: boolean;
+  message: string;
+  /** Cupom recusado ao pagar (nada foi cobrado): a tela mostra o motivo no campo do cupom. */
+  couponError?: string;
+}
 
-/** "Pagar" de um pacote no primeiro uso: cria o pagamento da usuária e leva ao Mercado Pago. */
-export async function firstPurchaseAction(formData: FormData): Promise<void> {
+const subscribeSchema = z.object({
+  packKey: z.string(),
+  coupon: z.string().max(40).optional(),
+  card: z.object({
+    token: z.string().min(8).max(200),
+    paymentMethodId: z.string().regex(/^[a-z0-9_]{2,30}$/),
+    paymentTypeId: z.enum(["credit_card", "debit_card", "prepaid_card"]),
+    last4: z.string().regex(/^\d{4}$/),
+  }),
+});
+
+/** "Assinar" na primeira compra: cadastra o cartão e cobra o plano na hora (com o cupom, se houver). */
+export async function subscribeAction(
+  input: z.input<typeof subscribeSchema>,
+): Promise<SubscribeResult> {
   const session = await getSellerSession();
-  if (!session) redirect("/entrar");
-  // Já tem loja: compra normal, pelos créditos da loja.
-  if (session.store) redirect("/painel/creditos");
-  const packKey = String(formData.get("packKey") ?? "");
-  if (!findCreditPack(packKey)) redirect(`${HERE}?pagamento=erro`);
-  const coupon = String(formData.get("coupon") ?? "")
-    .trim()
-    .slice(0, 40);
-  let url: string;
+  if (!session) return { ok: false, message: "Entre de novo." };
+  if (session.store)
+    return {
+      ok: false,
+      message: "Você já tem loja: troque de plano em Créditos.",
+    };
+  const parsed = subscribeSchema.safeParse(input);
+  if (!parsed.success || !findCreditPack(parsed.data.packKey))
+    return { ok: false, message: "Dados do cartão incompletos." };
+  if (!recurringProviderEnabled() && !recurringSimulationEnabled())
+    return {
+      ok: false,
+      message: "Pagamentos indisponíveis no momento. Tente mais tarde.",
+    };
+  const coupon = parsed.data.coupon?.trim() || null;
   try {
-    url = (
-      await startFirstPurchase(
-        session.userId,
-        packKey,
-        formData.get("autoRenew") === "on",
-        coupon || null,
-      )
-    ).redirectUrl;
+    const res = await startFirstSubscription({
+      userId: session.userId,
+      email: session.email,
+      packKey: parsed.data.packKey,
+      card: parsed.data.card,
+      coupon,
+      statementDescriptor: BRAND_NAME.toUpperCase(),
+    });
+    (await cookies()).delete(CHOSEN_PACK_COOKIE);
+    refresh();
+    if (res.status === "approved")
+      return { ok: true, message: "Pagamento aprovado! Agora é a sua loja." };
+    if (res.status === "pending")
+      return {
+        ok: true,
+        message:
+          "Pagamento enviado. Assim que o Mercado Pago confirmar, você cria a loja.",
+      };
+    return {
+      ok: false,
+      message:
+        "O cartão foi recusado e nada foi cobrado. Confira os dados ou tente outro cartão.",
+    };
   } catch (err) {
-    // Cupom recusado: volta para os pacotes com o cupom e o motivo (nada foi cobrado).
-    if (isOrdersError(err) && err.code === "invalid_coupon")
-      redirect(
-        `${HERE}?pacote=${packKey}&cupom=${encodeURIComponent(coupon)}&cupomErro=1`,
-      );
-    console.error("[primeira compra] falha ao iniciar", err);
-    redirect(`${HERE}?pagamento=erro${isOrdersError(err) ? "" : "&tecnico=1"}`);
+    if (isOrdersError(err))
+      return err.code === "invalid_coupon"
+        ? { ok: false, message: err.message, couponError: err.message }
+        : { ok: false, message: err.message };
+    if (err instanceof ProviderError) {
+      console.error("[assinatura] Mercado Pago recusou", err.status, err.body);
+      refresh();
+      return {
+        ok: false,
+        message:
+          "O Mercado Pago não aceitou este cartão e nada foi cobrado. Confira os dados ou tente outro cartão.",
+      };
+    }
+    console.error("[assinatura] falha ao assinar", err);
+    return {
+      ok: false,
+      message: "Não deu certo agora. Tente de novo em instantes.",
+    };
   }
-  (await cookies()).delete(CHOSEN_PACK_COOKIE);
-  redirect(url);
 }
 
 /** "Aplicar" do cupom de criadora: confere antes de pagar (o servidor confere de novo ao pagar). */

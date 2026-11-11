@@ -1,5 +1,5 @@
-// Aviso no painel (Início e Créditos) da renovação automática (§5.5): cobrança agendada, em andamento
-// ou recusada. A vendedora sempre vê o aviso antes de qualquer cobrança e pode desativar dali.
+// Aviso no painel (Início e Créditos) do plano mensal (§5.5): mensalidade agendada, em andamento ou
+// recusada. A vendedora sempre vê o aviso antes de qualquer cobrança e pode cancelar dali.
 import { CircleAlert, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
@@ -32,23 +32,24 @@ export function AutoRenewNotice({
               className="font-semibold leading-snug"
             >
               {charging
-                ? "Renovando seus créditos"
-                : "Seus créditos estão acabando"}
+                ? "Cobrando sua mensalidade"
+                : "Sua mensalidade vence em breve"}
             </h2>
             <p className="text-sm">
               {charging ? (
                 <>
-                  Estamos cobrando o pacote <strong>{pack.name}</strong> (
+                  Estamos cobrando o plano <strong>{pack.name}</strong> (
                   {pack.credits} créditos, {pack.price})
-                  {view.card ? ` no cartão ${view.card}` : ""}. Os créditos
-                  entram assim que o Mercado Pago confirmar.
+                  {view.card ? ` no cartão ${view.card}` : ""}. Os créditos do
+                  mês entram assim que o Mercado Pago confirmar.
                 </>
               ) : (
                 <>
-                  Em <strong>{when}</strong> vamos renovar o pacote{" "}
+                  Em <strong>{when}</strong> vamos cobrar o plano{" "}
                   <strong>{pack.name}</strong> ({pack.credits} créditos,{" "}
-                  {pack.price}){view.card ? ` no cartão ${view.card}` : ""}. Não
-                  quer renovar agora? Desative antes disso.
+                  {pack.price}){view.card ? ` no cartão ${view.card}` : ""} e os
+                  créditos do mês entram no seu saldo, somados aos que sobraram.
+                  Quer trocar ou cancelar? Faça isso antes.
                 </>
               )}
             </p>
@@ -59,14 +60,14 @@ export function AutoRenewNotice({
             <AutoRenewDisableButton />
             {showManageLink && (
               <Link
-                href="/painel/creditos#renovacao"
+                href="/painel/creditos#plano"
                 className={buttonVariants({
                   variant: "ghost",
                   size: "lg",
                   className: "h-11",
                 })}
               >
-                Ver renovação automática
+                Ver meu plano
               </Link>
             )}
           </div>
@@ -82,13 +83,13 @@ export function AutoRenewNotice({
       >
         <CircleAlert className="size-5 shrink-0" aria-hidden />
         <p className="flex-1 text-sm">
-          <strong>Não conseguimos renovar seus créditos.</strong> A cobrança
-          {view.card ? ` no cartão ${view.card}` : ""} foi recusada e a
-          renovação automática foi desativada.
+          <strong>Não conseguimos cobrar sua mensalidade.</strong> A cobrança
+          {view.card ? ` no cartão ${view.card}` : ""} foi recusada e o plano
+          parou. Sua loja continua no ar com os créditos que você tem.
         </p>
         {showManageLink && (
           <Link
-            href="/painel/creditos#renovacao"
+            href="/painel/creditos#plano"
             className={buttonVariants({ size: "lg", className: "h-11" })}
           >
             Resolver

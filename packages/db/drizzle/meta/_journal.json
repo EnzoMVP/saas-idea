@@ -134,6 +134,13 @@
       "when": 1794339699161,
       "tag": "0018_cupons_de_criadoras",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1794431544165,
+      "tag": "0019_plano_mensal",
+      "breakpoints": true
     }
   ]
 }

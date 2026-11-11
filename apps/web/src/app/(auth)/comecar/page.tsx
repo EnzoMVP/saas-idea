@@ -23,8 +23,8 @@ export default async function LeadPage({
         {fromDemo
           ? "Sua loja fica assim, com as suas capas e os seus produtos. Comece pelo seu e-mail e WhatsApp: é por eles que a gente fala com você."
           : pack
-            ? `Você escolheu o pacote ${pack.name}. Primeiro, seu e-mail e WhatsApp: é por eles que a gente fala com você.`
-            : "Comece pelo seu e-mail e WhatsApp: é por eles que a gente fala com você. Depois você cria a conta e escolhe o pacote."}
+            ? `Você escolheu o plano ${pack.name}. Primeiro, seu e-mail e WhatsApp: é por eles que a gente fala com você.`
+            : "Comece pelo seu e-mail e WhatsApp: é por eles que a gente fala com você. Depois você cria a conta e escolhe o plano."}
       </p>
       <div className="mt-6">
         <LeadForm

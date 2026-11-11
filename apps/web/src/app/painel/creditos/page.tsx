@@ -2,12 +2,11 @@ import {
   CREDIT_PACKS,
   formatBrl,
   LOW_BALANCE_THRESHOLD,
-  packDiscountPercent,
   packUnitPriceDisplayCents,
 } from "@capaki/domain";
 import { getBalance, getPayment } from "@capaki/orders";
 import { cn } from "cn";
-import { CheckCircle2, CircleAlert, Hourglass, Sparkles } from "lucide-react";
+import { CheckCircle2, CircleAlert, Hourglass } from "lucide-react";
 import type { Metadata } from "next";
 import { AutoRenewNotice } from "@/components/panel/auto-renew-notice";
 import { Button } from "@/components/ui/button";
@@ -94,10 +93,6 @@ export default async function CreditsPage(
         )}
 
       <AutoRenewNotice view={autoRenew} showManageLink={false} />
-      {/* Acabou de ligar no checkout: o próximo passo é o cartão, então o bloco sobe. */}
-      {autoRenew.state === "needs_card" && (
-        <AutoRenewSection view={autoRenew} />
-      )}
 
       <section
         className={cn(
@@ -121,7 +116,8 @@ export default async function CreditsPage(
           </span>
           {low && (
             <span className="text-xs text-amber-800 dark:text-amber-200">
-              Saldo baixo: recarregue para não deixar pedidos em espera.
+              Saldo baixo: compre créditos avulsos ou suba de plano para não
+              deixar pedidos em espera.
             </span>
           )}
         </div>
@@ -135,6 +131,8 @@ export default async function CreditsPage(
           </span>
         </div>
       </section>
+
+      <AutoRenewSection view={autoRenew} />
 
       <section className="flex flex-col gap-2 rounded-xl bg-muted/60 p-4 text-sm">
         <h2 className="font-medium">O que é um crédito?</h2>
@@ -150,37 +148,22 @@ export default async function CreditsPage(
             O crédito só é usado quando você aprova o pedido. Recusou? Ele
             volta.
           </li>
-          <li>Créditos não expiram. Correções são grátis.</li>
+          <li>
+            Créditos que sobram no mês continuam com você. Correções são grátis.
+          </li>
         </ul>
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Pacotes</h2>
-        {/* Um formulário só: o botão clicado manda o pacote; a opção de renovação vale para qualquer um. */}
-        <form action={purchaseAction} className="flex flex-col gap-3">
-          {autoRenew.showCheckoutOptIn && (
-            <label
-              className="flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-4 text-sm"
-              data-testid="auto-renew-opt-in"
-            >
-              <input
-                type="checkbox"
-                name="autoRenew"
-                defaultChecked
-                className="mt-0.5 size-5 shrink-0 accent-primary"
-              />
-              <span className="flex flex-col gap-1">
-                <span className="font-medium">
-                  Renovar automaticamente quando os créditos estiverem acabando
-                </span>
-                <span className="text-muted-foreground">
-                  Você recebe um aviso 24 horas antes de cada renovação e pode
-                  desativar quando quiser. Depois do pagamento, cadastre o
-                  cartão da renovação aqui mesmo.
-                </span>
-              </span>
-            </label>
-          )}
+      <section className="flex flex-col gap-3" id="avulsos">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold">Créditos avulsos</h2>
+          <p className="text-sm text-muted-foreground">
+            Acabaram os créditos antes do fim do mês? Compre um pacote extra,
+            pago uma vez só, sem mudar a sua mensalidade. Se acontece todo mês,
+            vale mais subir de plano.
+          </p>
+        </div>
+        <form action={purchaseAction}>
           <ul
             className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
             data-testid="credit-packs"
@@ -189,71 +172,41 @@ export default async function CreditsPage(
               <li
                 key={pack.key}
                 id={`pacote-${pack.key}`}
-                className={cn(
-                  "relative flex scroll-mt-24 flex-col gap-3 rounded-xl border bg-card p-4",
-                  (chosen ? chosen.key === pack.key : pack.highlighted) &&
-                    "border-primary shadow-sm ring-1 ring-primary",
-                )}
+                className="flex scroll-mt-24 flex-col gap-3 rounded-xl border bg-card p-4"
               >
-                {chosen?.key === pack.key ? (
-                  <span className="absolute -top-2.5 left-4 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">
-                    <Sparkles className="size-3" aria-hidden /> Você escolheu
-                    este
-                  </span>
-                ) : pack.highlighted && !chosen ? (
-                  <span className="absolute -top-2.5 left-4 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">
-                    <Sparkles className="size-3" aria-hidden /> Melhor
-                    custo-benefício
-                  </span>
-                ) : null}
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="flex flex-col">
-                    <span className="text-xl font-semibold">{pack.name}</span>
-                    <span className="text-sm text-muted-foreground tabular-nums">
+                    <span className="text-base font-semibold">
                       {pack.credits.toLocaleString("pt-BR")} créditos
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {formatBrl(packUnitPriceDisplayCents(pack))} por produto
                     </span>
                   </span>
                   <span className="text-lg font-semibold tabular-nums">
                     {formatBrl(pack.priceCents)}
                   </span>
                 </div>
-                <span className="text-sm text-muted-foreground">
-                  {formatBrl(packUnitPriceDisplayCents(pack))} por produto
-                  {packDiscountPercent(pack) > 0 && (
-                    <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-                      Economize {packDiscountPercent(pack)}%
-                    </span>
-                  )}
-                </span>
                 <Button
                   type="submit"
                   name="packKey"
                   value={pack.key}
                   size="lg"
-                  variant={
-                    (chosen ? chosen.key === pack.key : pack.highlighted)
-                      ? "default"
-                      : "outline"
-                  }
+                  variant="outline"
                   className="h-11 w-full"
                 >
-                  Comprar {pack.credits.toLocaleString("pt-BR")}
+                  Comprar {pack.credits.toLocaleString("pt-BR")} avulsos
                 </Button>
               </li>
             ))}
           </ul>
         </form>
         <p className="text-xs text-muted-foreground">
-          Pagamento por Pix ou cartão no Mercado Pago. Os créditos entram
+          Pagamento único por Pix ou cartão no Mercado Pago. Os créditos entram
           automaticamente após a confirmação. Pedidos em espera são liberados na
           ordem de chegada.
         </p>
       </section>
-
-      {autoRenew.state !== "needs_card" &&
-      (!autoRenew.showCheckoutOptIn || autoRenew.enabled) ? (
-        <AutoRenewSection view={autoRenew} />
-      ) : null}
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Quanto tempo você economiza?</h2>

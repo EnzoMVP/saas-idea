@@ -400,9 +400,15 @@ Confirmado lendo o código do tarball `pdfkit@0.20.2`:
 `processing_mode: "automatic_async"` com `automatic_payments.payment_profile_id` e
 `stored_credential: { payment_initiator: "merchant", reason: "recurring" }`). Implementado com `fetch` direto
 na API REST em `packages/orders/src/auto-renew/provider.ts` (o SDK 3.6.1 não tipa esses campos).
-- **Por que não Assinaturas (`preapproval`)**: cobra valor fixo em data fixa (mensal etc.). A renovação aqui é
-  por consumo (quando o saldo chega no limiar), então o momento da cobrança é nosso — precisa de cobrança MIT
-  sob demanda.
+- **Por que não Assinaturas (`preapproval`)**: cobra valor fixo em data fixa (mensal etc.). Desde 2026-11-11 o
+  produto é um **plano mensal** (spec §5.5), o que `preapproval` cobriria no caso simples, mas continuamos com
+  Pagamentos automáticos porque o momento e o valor da cobrança seguem sendo nossos: troca para plano maior cobrada
+  na hora com o mês recomeçando, reativação, aviso 3 dias antes com cancelamento, primeira cobrança antes de existir
+  a loja e o mesmo caminho de crédito idempotente. O vencimento fica em `auto_renew_settings.current_period_end`.
+- **Cobrança com a vendedora presente** (primeiro mês, troca, reativação): a mesma order com
+  `stored_credential.payment_initiator: "customer"`; as mensalidades usam `"merchant"`. **[verificar]** no sandbox
+  que o MP aceita `customer` com `payment_profile_id` sem CVV (senão: cobrar o primeiro mês com o token do cartão
+  antes de criar o perfil).
 - **Por que não "cartões salvos" do Checkout API (`/v1/customers/{id}/cards`)**: cada pagamento exige o CVV de
   novo (o MP não guarda o CVV), ou seja, precisa da vendedora presente.
 - **Pagamentos automáticos** cobram o cartão tokenizado sem CVV (MIT), com o cartão guardado pelo MP. Fluxo:

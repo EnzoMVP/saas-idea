@@ -14,7 +14,11 @@ export type OrdersErrorCode =
   /** A usuária já tem loja. */
   | "store_exists"
   /** Cupom de criadora inexistente, desativado ou fora da primeira compra (§5.4.2). */
-  | "invalid_coupon";
+  | "invalid_coupon"
+  /** Plano sem cartão cadastrado (§5.5). */
+  | "card_required"
+  /** Já há uma cobrança do plano em andamento. */
+  | "charge_in_progress";
 
 /** Erro de regra de negócio (mensagem já em português, pode ir para a tela). */
 export class OrdersError extends Error {

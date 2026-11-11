@@ -1,6 +1,6 @@
 "use client";
 // Cupom de criadora na primeira compra (§5.4.2): "Aplicar" confere na hora (existe, está ativo, é a primeira
-// compra) e mostra o bônus. O campo vai junto com o pacote escolhido; o servidor confere de novo ao pagar.
+// compra) e mostra o bônus. O cupom aplicado vai junto com a assinatura; o servidor confere de novo ao pagar.
 import { CheckCircle2Icon, Loader2Icon, TicketIcon, XIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -12,9 +12,12 @@ type Applied = { code: string; creatorName: string; bonusCredits: number };
 export function CouponField({
   initialCode,
   initialError,
+  onAppliedChange,
 }: {
   initialCode: string;
   initialError: string | null;
+  /** Avisa o cupom aplicado (null = sem cupom). */
+  onAppliedChange?: (code: string | null) => void;
 }) {
   const id = useId();
   const [open, setOpen] = useState(initialCode !== "");
@@ -35,9 +38,11 @@ export function CouponField({
         setApplied(r);
         setCode(r.code);
         setError(null);
+        onAppliedChange?.(r.code);
       } else {
         setApplied(null);
         setError(r.message);
+        onAppliedChange?.(null);
       }
     });
 
@@ -60,7 +65,7 @@ export function CouponField({
           Cupom <strong>{applied.code}</strong>
           {applied.creatorName ? `, de ${applied.creatorName},` : ""} aplicado:{" "}
           <strong>+{applied.bonusCredits} créditos de bônus</strong> em qualquer
-          pacote.
+          plano.
         </p>
         <input type="hidden" name="coupon" value={applied.code} />
         <Button
@@ -72,6 +77,7 @@ export function CouponField({
             setApplied(null);
             setCode("");
             setOpen(false);
+            onAppliedChange?.(null);
           }}
         >
           <XIcon />
@@ -110,7 +116,7 @@ export function CouponField({
             setError(null);
           }}
           onKeyDown={(e) => {
-            // Enter aqui confere o cupom (não envia o formulário dos pacotes).
+            // Enter aqui confere o cupom (não envia o formulário).
             if (e.key === "Enter") {
               e.preventDefault();
               apply(code);
@@ -142,7 +148,8 @@ export function CouponField({
         </p>
       ) : (
         <p className="text-xs text-muted-foreground">
-          Na primeira compra, o cupom dá +10 créditos em qualquer pacote.
+          Na assinatura, o cupom dá +10 créditos de bônus (uma vez) em qualquer
+          plano.
         </p>
       )}
     </div>

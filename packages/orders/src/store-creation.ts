@@ -1,12 +1,13 @@
 // Criação da loja depois do pacote pago (spec §5.4.1). Numa transação só:
 // trava os pagamentos sem loja da usuária → confere que há um aprovado → cria a loja → passa todos os
-// pagamentos sem loja para ela → credita cada aprovado (um lançamento `purchase` por pagamento) → liga a
-// renovação automática se ela deixou marcada. Pendentes passam para a loja e são creditados pelo webhook.
+// pagamentos sem loja para ela → credita cada aprovado (um lançamento `purchase` por pagamento) → o plano
+// mensal fica ativo com o cartão da assinatura e o mês conta a partir do pagamento. Pendentes passam para a
+// loja e são creditados pelo webhook.
 
 import { schema, withUser } from "@capaki/db";
 import { storeCreationGate } from "@capaki/domain";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
-import { applyCheckoutOptIn } from "./auto-renew/settle";
+import { applySubscriptionPayment } from "./auto-renew/settle";
 import { OrdersError } from "./errors";
 import { addCouponBonus, addPurchasedCredits } from "./ledger";
 
@@ -49,7 +50,7 @@ export async function createStoreFromPurchase(
           "payment_required",
           gate.state === "pending"
             ? "Seu pagamento ainda não foi confirmado. Assim que ele for aprovado, você cria a loja."
-            : "Para criar a loja, escolha e pague um pacote de créditos primeiro.",
+            : "Para criar a loja, assine um plano primeiro.",
         );
 
       try {
@@ -79,7 +80,7 @@ export async function createStoreFromPurchase(
       for (const p of unclaimed) {
         if (p.status !== "approved") continue;
         await addPurchasedCredits(tx, storeId, p.id, p.credits);
-        await applyCheckoutOptIn(tx, { ...p, storeId });
+        await applySubscriptionPayment(tx, { ...p, storeId }, new Date());
         credits += p.credits;
       }
       // Cupom de criadora (§5.4.2): um bônus só, o do primeiro aprovado com cupom (a lista vem em ordem).

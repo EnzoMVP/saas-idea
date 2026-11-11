@@ -86,10 +86,13 @@ export function SavingsCalculator({
           strong
         />
         <Stat
-          label="Pacote ideal"
-          value={`${e.recommendedPack.credits} créditos`}
+          label="Plano ideal"
+          value={`${e.recommendedPack.name} (${e.recommendedPack.credits}/mês)`}
         />
-        <Stat label="Custo por mês" value={formatBrl(e.monthlyCostCents)} />
+        <Stat
+          label="Custo dos produtos"
+          value={formatBrl(e.monthlyCostCents)}
+        />
         <Stat
           label="Por hora economizada"
           value={formatBrl(e.costPerHourCents)}
@@ -98,13 +101,9 @@ export function SavingsCalculator({
       <p className="flex items-start gap-2 text-sm text-muted-foreground">
         <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
         <span>
-          O pacote de {e.recommendedPack.credits} dura{" "}
-          {e.packMonths >= 2
-            ? `cerca de ${Math.floor(e.packMonths)} meses`
-            : e.packMonths >= 1
-              ? "cerca de 1 mês"
-              : "menos de 1 mês"}{" "}
-          nesse ritmo. Créditos não expiram.
+          {e.packMonths >= 1
+            ? `O plano ${e.recommendedPack.name} (${e.recommendedPack.credits} créditos por mês) cobre esse ritmo; o que sobrar continua com você.`
+            : `Nem o maior plano cobre esse ritmo: complete com créditos avulsos.`}
         </span>
       </p>
       {onPick && (
@@ -113,7 +112,7 @@ export function SavingsCalculator({
           onClick={() => onPick(e.recommendedPack.key)}
           className="text-left text-sm font-medium text-primary underline-offset-4 hover:underline"
         >
-          Ver pacote de {e.recommendedPack.credits} créditos
+          Ver plano {e.recommendedPack.name}
         </button>
       )}
     </div>

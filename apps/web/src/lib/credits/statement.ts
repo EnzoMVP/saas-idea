@@ -1,8 +1,12 @@
 // Extrato para a tela de créditos da vendedora.
 import "server-only";
 import { schema, withStore } from "@capaki/db";
-import { CREDIT_ENTRY_LABELS, type CreditEntryKind } from "@capaki/domain";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import {
+  CREDIT_ENTRY_LABELS,
+  type CreditEntryKind,
+  findCreditPack,
+} from "@capaki/domain";
+import { desc, eq, inArray } from "drizzle-orm";
 
 const { creditLedger, orders, payments } = schema;
 
@@ -47,23 +51,22 @@ export async function getStatement(
     const paymentIds = [
       ...new Set(rows.flatMap((r) => (r.paymentId ? [r.paymentId] : []))),
     ];
-    const renewals = new Set(
+    const sources = new Map(
       paymentIds.length
         ? (
             await tx
-              .select({ id: payments.id })
+              .select({
+                id: payments.id,
+                source: payments.source,
+                packKey: payments.packKey,
+              })
               .from(payments)
-              .where(
-                and(
-                  inArray(payments.id, paymentIds),
-                  eq(payments.source, "auto_renewal"),
-                ),
-              )
-          ).map((p) => p.id)
+              .where(inArray(payments.id, paymentIds))
+          ).map((p) => [p.id, p])
         : [],
     );
     return rows.map((r) => {
-      const renewal = r.paymentId !== null && renewals.has(r.paymentId);
+      const paid = r.paymentId ? sources.get(r.paymentId) : undefined;
       const n = r.orderId ? numbers.get(r.orderId) : undefined;
       const detail =
         r.kind === "manual_adjustment"
@@ -76,7 +79,10 @@ export async function getStatement(
       return {
         id: r.id,
         kind: r.kind,
-        label: renewal ? "Renovação automática" : CREDIT_ENTRY_LABELS[r.kind],
+        label:
+          r.kind === "purchase" && paid
+            ? purchaseLabel(paid.source, paid.packKey)
+            : CREDIT_ENTRY_LABELS[r.kind],
         detail,
         availableDelta: r.balanceDelta - r.reservedDelta,
         balanceAfter: r.balanceAfter,
@@ -86,4 +92,20 @@ export async function getStatement(
       };
     });
   });
+}
+
+/** Compra no extrato pela origem do pagamento (§5.4, §5.5). */
+function purchaseLabel(
+  source: "checkout" | "subscription" | "auto_renewal",
+  packKey: string,
+): string {
+  const name = findCreditPack(packKey)?.name ?? packKey;
+  switch (source) {
+    case "auto_renewal":
+      return `Mensalidade do plano ${name}`;
+    case "subscription":
+      return `Plano ${name} (pago na hora)`;
+    case "checkout":
+      return "Créditos avulsos";
+  }
 }

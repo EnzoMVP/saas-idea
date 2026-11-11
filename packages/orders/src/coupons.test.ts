@@ -9,10 +9,18 @@ const {
   applyPaymentUpdate,
   checkCouponForUser,
   createStoreFromPurchase,
-  createUserPendingPayment,
+  createUserSubscriptionPayment,
   createPendingPayment,
   isOrdersError,
 } = await import("./index");
+
+/** Cartão já cadastrado no Mercado Pago (simulado) da primeira assinatura. */
+const CARD = {
+  providerCustomerId: "simulado-cliente",
+  providerPaymentProfileId: "simulado-perfil",
+  cardBrand: "visa",
+  cardLast4: "4242",
+};
 
 const db = getSystemDb();
 const { payments, stores, creditLedger, autoRenewSettings, creatorCoupons } =
@@ -116,13 +124,13 @@ describe("cupom de criadora", () => {
     expect((await checkCouponForUser(user, "NAOEXISTE123")).ok).toBe(false);
     expect((await checkCouponForUser(user, OFF)).ok).toBe(false);
     await expect(
-      createUserPendingPayment(user, "p30", false, "NAOEXISTE123"),
+      createUserSubscriptionPayment(user, "p30", CARD, "NAOEXISTE123"),
     ).rejects.toSatisfy((e) => isOrdersError(e) && e.code === "invalid_coupon");
   });
 
   it("primeira compra com cupom: pacote + 10 de bônus ao criar a loja", async () => {
     const user = newUser();
-    const p = await createUserPendingPayment(user, "p30", false, CODE);
+    const p = await createUserSubscriptionPayment(user, "p30", CARD, CODE);
     expect(p).toMatchObject({ couponCode: CODE, couponBonusCredits: 10 });
     await approve(p.id, p.amountCents);
     const input = storeInput(user);
@@ -141,8 +149,8 @@ describe("cupom de criadora", () => {
 
   it("dois pagamentos com cupom antes da loja: um bônus só", async () => {
     const user = newUser();
-    const a = await createUserPendingPayment(user, "p30", false, CODE);
-    const b = await createUserPendingPayment(user, "p30", false, CODE);
+    const a = await createUserSubscriptionPayment(user, "p30", CARD, CODE);
+    const b = await createUserSubscriptionPayment(user, "p30", CARD, CODE);
     await approve(a.id, a.amountCents);
     await approve(b.id, b.amountCents);
     const input = storeInput(user);
@@ -153,8 +161,13 @@ describe("cupom de criadora", () => {
 
   it("pagamento com cupom aprovado depois de a loja existir: bônus pelo webhook, uma vez", async () => {
     const user = newUser();
-    const first = await createUserPendingPayment(user, "p30", false);
-    const withCoupon = await createUserPendingPayment(user, "p30", false, CODE);
+    const first = await createUserSubscriptionPayment(user, "p30", CARD);
+    const withCoupon = await createUserSubscriptionPayment(
+      user,
+      "p30",
+      CARD,
+      CODE,
+    );
     await approve(first.id, first.amountCents);
     const input = storeInput(user);
     await createStoreFromPurchase(input);
@@ -169,7 +182,7 @@ describe("cupom de criadora", () => {
 
   it("compra normal da loja (sem cupom) não dá bônus", async () => {
     const user = newUser();
-    const p = await createUserPendingPayment(user, "p30", false);
+    const p = await createUserSubscriptionPayment(user, "p30", CARD);
     await approve(p.id, p.amountCents);
     const input = storeInput(user);
     await createStoreFromPurchase(input);

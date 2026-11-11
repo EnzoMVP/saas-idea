@@ -11,7 +11,7 @@ import {
 } from "@capaki/domain";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import {
-  applyCheckoutOptIn,
+  applySubscriptionPayment,
   settleAutoRenewPayment,
 } from "./auto-renew/settle";
 import { OrdersError } from "./errors";
@@ -24,12 +24,13 @@ const { payments } = schema;
 export type PaymentRow = typeof payments.$inferSelect;
 export type PaymentStatus = PaymentRow["status"];
 
-/** Cria o pagamento pendente do pacote escolhido. O id vira o `external_reference` no provedor. */
+/**
+ * Créditos avulsos (§5.4): cria o pagamento pendente do pacote escolhido, pago uma vez só no Checkout Pro.
+ * O id vira o `external_reference` no provedor.
+ */
 export async function createPendingPayment(
   storeId: string,
   packKey: string,
-  /** "Renovar automaticamente" marcado no checkout (só conta na primeira compra, §5.5). */
-  autoRenewOptIn = false,
 ): Promise<PaymentRow> {
   const pack = findCreditPack(packKey);
   if (!pack)
@@ -42,7 +43,6 @@ export async function createPendingPayment(
         packKey: pack.key,
         credits: pack.credits,
         amountCents: pack.priceCents,
-        autoRenewOptIn,
       })
       .returning();
     if (!row) throw new Error("falha ao criar pagamento");
@@ -100,10 +100,19 @@ export async function checkCouponForUser(
   return { ...check, creatorName: coupon?.creatorName ?? "" };
 }
 
-export async function createUserPendingPayment(
+/**
+ * Primeira assinatura, antes de existir a loja (§5.4.1): pagamento da usuária (`store_id` nulo) do plano
+ * escolhido, com o cartão já cadastrado no Mercado Pago (a cobrança sai em seguida, no cartão salvo).
+ */
+export async function createUserSubscriptionPayment(
   userId: string,
   packKey: string,
-  autoRenewOptIn = false,
+  card: {
+    providerCustomerId: string;
+    providerPaymentProfileId: string;
+    cardBrand: string;
+    cardLast4: string;
+  },
   /** Cupom de criadora digitado (vazio = sem cupom). */
   couponRaw: string | null = null,
 ): Promise<PaymentRow> {
@@ -125,7 +134,8 @@ export async function createUserPendingPayment(
         packKey: pack.key,
         credits: pack.credits,
         amountCents: pack.priceCents,
-        autoRenewOptIn,
+        source: "subscription",
+        ...card,
         couponCode: coupon?.code ?? null,
         couponBonusCredits: coupon?.bonusCredits ?? 0,
       })
@@ -333,8 +343,12 @@ export async function applyPaymentUpdate(
     await addCouponBonus(tx, payment.storeId, payment);
     const promoted = await promoteHeldOrders(tx, payment.storeId, now);
     jobs.push(...promoted.jobs);
-    const approvedRow = row ?? { ...payment, status: "approved" as const };
-    await applyCheckoutOptIn(tx, approvedRow);
+    const approvedRow = row ?? {
+      ...payment,
+      status: "approved" as const,
+      approvedAt: now,
+    };
+    await applySubscriptionPayment(tx, approvedRow, now);
     jobs.push(...(await settleAutoRenewPayment(tx, approvedRow, now)));
     return {
       result: {

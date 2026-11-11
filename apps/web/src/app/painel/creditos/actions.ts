@@ -1,7 +1,7 @@
 "use server";
 
-import { findCreditPack, showAutoRenewOptInAtCheckout } from "@capaki/domain";
-import { getAutoRenewStatus, isOrdersError } from "@capaki/orders";
+import { findCreditPack } from "@capaki/domain";
+import { isOrdersError } from "@capaki/orders";
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -10,20 +10,14 @@ import { requireSeller } from "@/lib/auth/session";
 import { CHOSEN_PACK_COOKIE } from "@/lib/credits/chosen-pack";
 import { simulateApprovedPayment, startPurchase } from "@/lib/payments";
 
-/** Botão "Comprar" de um pacote: cria o pagamento e leva ao checkout do Mercado Pago. */
+/** Créditos avulsos (§5.4): cria o pagamento único e leva ao checkout do Mercado Pago (Pix ou cartão). */
 export async function purchaseAction(formData: FormData): Promise<void> {
   const { store } = await requireSeller();
   const packKey = String(formData.get("packKey") ?? "");
   if (!findCreditPack(packKey)) redirect("/painel/creditos?pagamento=falha");
   let url: string;
   try {
-    // A opção só existe na primeira compra (§5.5); depois, a renovação se configura no painel.
-    const optIn =
-      formData.get("autoRenew") === "on" &&
-      showAutoRenewOptInAtCheckout(
-        (await getAutoRenewStatus(store.id)).approvedPurchases,
-      );
-    url = (await startPurchase(store.id, packKey, optIn)).redirectUrl;
+    url = (await startPurchase(store.id, packKey)).redirectUrl;
     (await cookies()).delete(CHOSEN_PACK_COOKIE);
   } catch (err) {
     console.error("[créditos] falha ao iniciar compra", err);

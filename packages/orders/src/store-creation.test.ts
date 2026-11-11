@@ -2,6 +2,7 @@
 // criar loja duas vezes, dois pagamentos e corrida webhook × criação.
 import { randomUUID } from "node:crypto";
 import { getSystemDb, schema } from "@capaki/db";
+import { addOneMonth } from "@capaki/domain";
 import { eq, inArray, or } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
@@ -9,10 +10,18 @@ vi.mock("@capaki/queue", () => ({ enqueue: vi.fn(async () => "job-id") }));
 const {
   applyPaymentUpdate,
   createStoreFromPurchase,
-  createUserPendingPayment,
+  createUserSubscriptionPayment,
   getUnclaimedPayment,
   listUnclaimedPayments,
 } = await import("./index");
+
+/** Cartão já cadastrado no Mercado Pago (simulado) da primeira assinatura. */
+const CARD = {
+  providerCustomerId: "simulado-cliente",
+  providerPaymentProfileId: "simulado-perfil",
+  cardBrand: "visa",
+  cardLast4: "4242",
+};
 
 const db = getSystemDb();
 const { payments, stores, creditLedger, autoRenewSettings } = schema;
@@ -99,7 +108,7 @@ describe("criar loja sem pagamento", () => {
 
   it("é recusado com pagamento pendente ou recusado", async () => {
     const user = newUser();
-    const p = await createUserPendingPayment(user, "p80");
+    const p = await createUserSubscriptionPayment(user, "p80", CARD);
     expect(p.storeId).toBeNull();
     expect(p.userId).toBe(user);
     await expect(
@@ -118,7 +127,7 @@ describe("criar loja sem pagamento", () => {
 
   it("estornado não libera a loja", async () => {
     const user = newUser();
-    const p = await createUserPendingPayment(user, "p30");
+    const p = await createUserSubscriptionPayment(user, "p30", CARD);
     await approve(p.id, p.amountCents);
     await applyPaymentUpdate({
       paymentId: p.id,
@@ -135,7 +144,7 @@ describe("criar loja sem pagamento", () => {
 describe("compra antes da loja", () => {
   it("webhook repetido: aprova uma vez, sem crédito até a loja existir", async () => {
     const user = newUser();
-    const p = await createUserPendingPayment(user, "p80", true);
+    const p = await createUserSubscriptionPayment(user, "p80", CARD);
     const first = await approve(p.id, p.amountCents);
     expect(first).toMatchObject({ credited: false, awaitingStore: true });
     expect(first.payment.status).toBe("approved");
@@ -158,33 +167,30 @@ describe("compra antes da loja", () => {
     const entries = await purchasesOf(input.storeId);
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({ kind: "purchase", paymentId: p.id });
-    // Renovar automaticamente (marcado na primeira compra) fica ligada para a loja nova.
+    // O plano mensal fica ativo na loja nova, com o cartão da assinatura e vencimento um mês depois do pagamento.
     const [settings] = await db
       .select()
       .from(autoRenewSettings)
       .where(eq(autoRenewSettings.storeId, input.storeId));
-    expect(settings).toMatchObject({ enabled: true, packKey: "p80" });
+    expect(settings).toMatchObject({
+      enabled: true,
+      packKey: "p80",
+      providerCustomerId: CARD.providerCustomerId,
+      providerPaymentProfileId: CARD.providerPaymentProfileId,
+      cardLast4: "4242",
+    });
+    const paidAt = first.payment.approvedAt as Date;
+    expect(settings?.currentPeriodEnd?.toISOString()).toBe(
+      addOneMonth(paidAt).toISOString(),
+    );
     // O pagamento deixou de ser "sem loja".
     expect(await listUnclaimedPayments(user)).toHaveLength(0);
     expect(await getUnclaimedPayment(user, p.id)).toBeNull();
   });
 
-  it("opção desmarcada: renovação não é ligada", async () => {
-    const user = newUser();
-    const p = await createUserPendingPayment(user, "p30", false);
-    await approve(p.id, p.amountCents);
-    const input = storeInput(user);
-    await createStoreFromPurchase(input);
-    const [settings] = await db
-      .select()
-      .from(autoRenewSettings)
-      .where(eq(autoRenewSettings.storeId, input.storeId));
-    expect(settings).toBeUndefined();
-  });
-
   it("criar a loja duas vezes: a segunda é recusada e o crédito não duplica", async () => {
     const user = newUser();
-    const p = await createUserPendingPayment(user, "p30");
+    const p = await createUserSubscriptionPayment(user, "p30", CARD);
     await approve(p.id, p.amountCents);
     const input = storeInput(user);
     await createStoreFromPurchase(input);
@@ -201,7 +207,7 @@ describe("compra antes da loja", () => {
 
   it("criar a loja duas vezes ao mesmo tempo: uma loja só, crédito uma vez", async () => {
     const user = newUser();
-    const p = await createUserPendingPayment(user, "p80");
+    const p = await createUserSubscriptionPayment(user, "p80", CARD);
     await approve(p.id, p.amountCents);
     const results = await Promise.allSettled([
       createStoreFromPurchase(storeInput(user)),
@@ -218,11 +224,11 @@ describe("compra antes da loja", () => {
 
   it("segunda compra com a usuária já tendo loja (corrida): store_exists", async () => {
     const user = newUser();
-    const p1 = await createUserPendingPayment(user, "p30");
+    const p1 = await createUserSubscriptionPayment(user, "p30", CARD);
     await approve(p1.id, p1.amountCents);
     await createStoreFromPurchase(storeInput(user));
     // Pagamento sem loja criado depois (não deveria acontecer pela UI): não cria segunda loja.
-    const p2 = await createUserPendingPayment(user, "p30");
+    const p2 = await createUserSubscriptionPayment(user, "p30", CARD);
     await approve(p2.id, p2.amountCents);
     await expect(
       createStoreFromPurchase(storeInput(user)),
@@ -235,8 +241,8 @@ describe("compra antes da loja", () => {
 
   it("dois pagamentos aprovados: os dois entram na loja", async () => {
     const user = newUser();
-    const a = await createUserPendingPayment(user, "p30");
-    const b = await createUserPendingPayment(user, "p80");
+    const a = await createUserSubscriptionPayment(user, "p30", CARD);
+    const b = await createUserSubscriptionPayment(user, "p80", CARD);
     await approve(a.id, a.amountCents);
     await approve(b.id, b.amountCents);
     const input = storeInput(user);
@@ -248,8 +254,8 @@ describe("compra antes da loja", () => {
 
   it("um aprovado e outro pendente: o pendente entra pela loja quando o webhook chegar", async () => {
     const user = newUser();
-    const a = await createUserPendingPayment(user, "p30");
-    const b = await createUserPendingPayment(user, "p80");
+    const a = await createUserSubscriptionPayment(user, "p30", CARD);
+    const b = await createUserSubscriptionPayment(user, "p80", CARD);
     await approve(a.id, a.amountCents);
     const input = storeInput(user);
     const res = await createStoreFromPurchase(input);
@@ -266,8 +272,8 @@ describe("compra antes da loja", () => {
   it("webhook e criação da loja ao mesmo tempo: crédito exatamente uma vez", async () => {
     for (let i = 0; i < 5; i++) {
       const user = newUser();
-      const a = await createUserPendingPayment(user, "p30");
-      const b = await createUserPendingPayment(user, "p80");
+      const a = await createUserSubscriptionPayment(user, "p30", CARD);
+      const b = await createUserSubscriptionPayment(user, "p80", CARD);
       await approve(a.id, a.amountCents);
       const input = storeInput(user);
       await Promise.allSettled([
@@ -286,7 +292,7 @@ describe("compra antes da loja", () => {
   it("a usuária só enxerga os próprios pagamentos sem loja (RLS)", async () => {
     const ana = newUser();
     const bia = newUser();
-    const p = await createUserPendingPayment(ana, "p30");
+    const p = await createUserSubscriptionPayment(ana, "p30", CARD);
     expect(await getUnclaimedPayment(bia, p.id)).toBeNull();
     expect(await listUnclaimedPayments(bia)).toHaveLength(0);
     expect((await getUnclaimedPayment(ana, p.id))?.id).toBe(p.id);

@@ -50,9 +50,9 @@ export function Hero() {
           </div>
           <ul className="hero-checks order-1 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground lg:order-none">
             {[
-              "Sem mensalidade",
+              "Créditos todo mês",
               "Crédito só ao aprovar o pedido",
-              "Créditos não expiram",
+              "Cancele quando quiser",
             ].map((item) => (
               <li key={item} className="inline-flex items-center gap-1.5">
                 <Check
@@ -163,15 +163,16 @@ export function FinalCta() {
           <span className="text-primary italic">prontinha</span>.
         </h2>
         <p className="max-w-xl text-pretty text-muted-foreground sm:text-lg">
-          Escolha seu pacote de créditos, monte a loja com seus materiais e
-          mande o link para as suas clientes ainda hoje.
+          Escolha seu plano mensal, monte a loja com seus materiais e mande o
+          link para as suas clientes ainda hoje.
         </p>
         <Link href={CREATE_STORE_HREF} className={ctaClass("lg")}>
-          Escolher meu pacote
+          Escolher meu plano
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
         <p className="text-xs text-muted-foreground">
-          Sem mensalidade. Créditos não expiram.
+          Plano mensal no cartão. Créditos que sobram continuam com você.
+          Cancele quando quiser.
         </p>
       </div>
     </section>

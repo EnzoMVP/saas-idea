@@ -32,7 +32,7 @@ const STORE_LINK = `${new URL(APP_URL).host}/sua-loja`;
 const STEPS: TutorialStep[] = [
   {
     title: "Crie sua loja",
-    text: "Com o pacote de créditos escolhido, cadastre-se com e-mail ou Google e deixe a loja com a sua cara.",
+    text: "Com o plano escolhido, cadastre-se com e-mail ou Google e deixe a loja com a sua cara.",
     bullets: [
       "Nome da loja e link só seu",
       "Foto de perfil e capa do perfil",

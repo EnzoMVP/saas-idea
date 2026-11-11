@@ -6,20 +6,17 @@ import { expect, type Page } from "@playwright/test";
 import { and, eq } from "drizzle-orm";
 
 /**
- * Primeira compra (spec §5.4.1): a loja só é criada depois do pacote pago. No servidor de teste o
- * Mercado Pago não está configurado, então o pagamento é aprovado pelo botão de simulação.
+ * Primeira assinatura (spec §5.4.1): a loja só é criada depois do plano pago. No servidor de teste o
+ * Mercado Pago não está configurado, então o cartão é o de teste simulado (aprovado na hora).
  */
 export async function buyFirstPack(
   page: Page,
   packName = "Popular",
 ): Promise<void> {
-  await expect(page.getByText("Escolha seu pacote de créditos")).toBeVisible();
-  await page.getByRole("button", { name: `Comprar ${packName}` }).click();
-  await expect(
-    page.getByRole("heading", { name: "Aguardando pagamento" }),
-  ).toBeVisible();
+  await expect(page.getByText("Escolha seu plano mensal")).toBeVisible();
+  await page.getByRole("radio", { name: new RegExp(packName) }).check();
   await page
-    .getByRole("button", { name: "Simular pagamento aprovado" })
+    .getByRole("button", { name: new RegExp(`^Assinar ${packName}`) })
     .click();
   await expect(page.getByLabel("Nome da loja")).toBeVisible({
     timeout: 15_000,

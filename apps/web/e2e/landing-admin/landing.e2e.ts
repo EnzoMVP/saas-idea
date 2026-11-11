@@ -73,7 +73,11 @@ test.describe("landing", () => {
       "href",
       "/escolher-pacote?pacote=p80",
     );
-    await expect(page.getByText("Créditos não expiram").first()).toBeVisible();
+    await expect(
+      page
+        .getByText("Créditos que sobram acumulam para o mês seguinte")
+        .first(),
+    ).toBeVisible();
   });
 
   test("dúvidas abrem e fecham", async ({ page }) => {

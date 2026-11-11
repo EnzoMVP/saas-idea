@@ -25,7 +25,7 @@ export function faqItems(brand: string): FaqItem[] {
     },
     {
       q: "Preciso ter CNPJ?",
-      a: "Não. Você cria a loja com seu e-mail ou conta Google e compra créditos com Pix ou cartão no seu nome.",
+      a: "Não. Você cria a loja com seu e-mail ou conta Google e assina o plano com o cartão no seu nome.",
     },
     {
       q: "Qual impressora eu preciso?",
@@ -33,11 +33,11 @@ export function faqItems(brand: string): FaqItem[] {
     },
     {
       q: "Quanto custa?",
-      a: `Não tem mensalidade. Você começa comprando um pacote de créditos e cria a loja logo depois do pagamento: cada produto personalizado aprovado usa 1 crédito, a partir de ${formatBRL(lowestUnitPriceCents())}. Os créditos não expiram.`,
+      a: `É um plano mensal: você escolhe quantos créditos recebe por mês e cria a loja logo depois da assinatura. Cada produto personalizado aprovado usa 1 crédito, a partir de ${formatBRL(lowestUnitPriceCents())} por produto. A cobrança é no cartão, todo mês na mesma data, e os créditos que sobram continuam com você no mês seguinte. Sem fidelidade: cancele quando quiser.`,
     },
     {
       q: "O que acontece se meus créditos acabarem?",
-      a: "Nada se perde. Os pedidos novos ficam em espera e, quando você recarrega, entram para aprovação na ordem em que chegaram. Para não acumular, a loja pausa novos pedidos depois de 10 itens em espera.",
+      a: "Nada se perde. Os pedidos novos ficam em espera e entram para aprovação, na ordem em que chegaram, quando chegam os créditos do mês seguinte ou quando você compra créditos avulsos (pagos uma vez só) ou sobe de plano. Para não acumular, a loja pausa novos pedidos depois de 10 itens em espera.",
     },
     {
       q: "Qual a diferença entre modelo pronto e faça você mesmo?",

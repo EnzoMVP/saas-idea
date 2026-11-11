@@ -68,7 +68,7 @@ test("tela de créditos: pacotes, calculadora e extrato", async ({
   await expect(page.getByTestId("available-credits")).toHaveText("0");
   await expect(
     page.getByText(
-      "Saldo baixo: recarregue para não deixar pedidos em espera.",
+      "Saldo baixo: compre créditos avulsos ou suba de plano para não deixar pedidos em espera.",
     ),
   ).toBeVisible();
   await expect(page.getByText("O que é um crédito?")).toBeVisible();
@@ -141,7 +141,9 @@ test("comprar créditos (simulado) libera o pedido em espera", async ({
   const store = await loginAs(context, "espera");
   const held = seedOrder(store, "espera");
   await page.goto("/painel/creditos");
-  await page.getByRole("button", { name: "Comprar 30", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Comprar 30 avulsos", exact: true })
+    .click();
 
   // sem MERCADOPAGO_ACCESS_TOKEN: volta com o pagamento pendente e o botão de simulação
   await expect(page).toHaveURL(/pagamento=simulado&id=[0-9a-f-]{36}/);
@@ -168,7 +170,7 @@ test("comprar créditos (simulado) libera o pedido em espera", async ({
   await expect(entries(page).nth(0)).toContainText("Reserva para pedido");
   await expect(entries(page).nth(0)).toContainText(`Pedido #${held.number}`);
   await expect(entries(page).nth(0)).toContainText("-2");
-  await expect(entries(page).nth(1)).toContainText("Compra de créditos");
+  await expect(entries(page).nth(1)).toContainText("Créditos avulsos");
   await expect(entries(page).nth(1)).toContainText("30 créditos");
   await expect(entries(page).nth(1)).toContainText("+30");
   await shot(page, "22-compra-simulada", true);

@@ -105,7 +105,7 @@ const sections: LegalSection[] = [
             número de WhatsApp.
           </li>
           <li>
-            Antes do cadastro, ao escolher um pacote: e-mail e WhatsApp, para
+            Antes do cadastro, ao escolher um plano: e-mail e WhatsApp, para
             ajudar a terminar a criação da loja e enviar novidades e ofertas da
             plataforma. Dá para pedir para sair a qualquer momento.
           </li>
@@ -114,8 +114,9 @@ const sections: LegalSection[] = [
             capas, fontes e configurações.
           </li>
           <li>
-            Compras de créditos: pacote, valor, data e status do pagamento. Os
-            dados de cartão são tratados apenas pelo Mercado Pago; nós não os
+            Plano e compras de créditos: plano, valor, data e status de cada
+            pagamento, e a bandeira e os 4 últimos dígitos do cartão do plano.
+            Os dados de cartão são tratados apenas pelo Mercado Pago; nós não os
             recebemos.
           </li>
           <li>

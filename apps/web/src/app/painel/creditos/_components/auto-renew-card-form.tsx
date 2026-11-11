@@ -1,8 +1,8 @@
 "use client";
 
-// Cadastro do cartão da renovação automática (§5.5). Número, validade e CVV são digitados nos campos
-// seguros do Mercado Pago (iframes do MercadoPago.js, pesquisa técnica §14.1): o nosso servidor só
-// recebe o token de uso único, a bandeira e os 4 últimos dígitos.
+// Cartão do plano mensal (§5.5): cadastrar/trocar o cartão ou assinar o plano (primeira compra). Número,
+// validade e CVV são digitados nos campos seguros do Mercado Pago (iframes do MercadoPago.js, pesquisa
+// técnica §14.1): o nosso servidor só recebe o token de uso único, a bandeira e os 4 últimos dígitos.
 // Sem Mercado Pago configurado (desenvolvimento), oferece um cartão de teste simulado.
 import { FlaskConical, Lock } from "lucide-react";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
@@ -10,7 +10,25 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { saveAutoRenewCardAction } from "../auto-renew-actions";
+import {
+  type AutoRenewActionResult,
+  type CardInput,
+  saveAutoRenewCardAction,
+} from "../auto-renew-actions";
+
+interface CardFormProps {
+  /** O que fazer com o cartão (padrão: salvar como cartão do plano). */
+  onSubmitCard?: (card: CardInput) => Promise<AutoRenewActionResult>;
+  /** Texto do botão (padrão "Salvar cartão"). */
+  submitLabel?: string;
+  /** Linha sob os campos (padrão: "Nada é cobrado agora"). */
+  note?: string;
+  /** Mostra o toast de sucesso (desligue quando a tela muda sozinha depois). */
+  toastOnSuccess?: boolean;
+  disabled?: boolean;
+  onDone: () => void;
+  onCancel?: () => void;
+}
 
 const SDK_URL = "https://sdk.mercadopago.com/js/v2";
 
@@ -65,36 +83,32 @@ function loadSdk(): Promise<void> {
 
 export function AutoRenewCardForm({
   entry,
-  packKey,
-  onDone,
-  onCancel,
-}: {
-  entry: { publicKey: string } | { simulated: true };
-  packKey: string;
-  onDone: () => void;
-  onCancel?: () => void;
-}) {
+  ...props
+}: CardFormProps & { entry: { publicKey: string } | { simulated: true } }) {
   return "simulated" in entry ? (
-    <SimulatedCard packKey={packKey} onDone={onDone} onCancel={onCancel} />
+    <SimulatedCard {...props} />
   ) : (
-    <SecureFieldsCard
-      publicKey={entry.publicKey}
-      packKey={packKey}
-      onDone={onDone}
-      onCancel={onCancel}
-    />
+    <SecureFieldsCard publicKey={entry.publicKey} {...props} />
   );
 }
 
-function SimulatedCard({
-  packKey,
+function useSubmitCard({
+  onSubmitCard = saveAutoRenewCardAction,
+  toastOnSuccess = true,
   onDone,
-  onCancel,
-}: {
-  packKey: string;
-  onDone: () => void;
-  onCancel?: () => void;
-}) {
+}: CardFormProps) {
+  return async (card: CardInput) => {
+    const res = await onSubmitCard(card);
+    if (res.ok) {
+      if (toastOnSuccess) toast.success(res.message);
+      onDone();
+    } else toast.error(res.message);
+  };
+}
+
+function SimulatedCard(props: CardFormProps) {
+  const { onCancel, submitLabel, disabled } = props;
+  const submitCard = useSubmitCard(props);
   const [pending, start] = useTransition();
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-dashed border-violet-300 bg-violet-50 p-3 text-violet-950 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-100">
@@ -110,32 +124,31 @@ function SimulatedCard({
         <Button
           type="button"
           size="lg"
-          className="h-11"
-          disabled={pending}
+          className="h-auto min-h-11 whitespace-normal py-2"
+          disabled={pending || disabled}
           onClick={() =>
-            start(async () => {
-              const res = await saveAutoRenewCardAction({
+            start(() =>
+              submitCard({
                 token: `simulado-${crypto.randomUUID()}`,
                 paymentMethodId: "visa",
                 paymentTypeId: "credit_card",
                 last4: "4242",
-                packKey,
-              });
-              if (res.ok) {
-                toast.success(res.message);
-                onDone();
-              } else toast.error(res.message);
-            })
+              }),
+            )
           }
         >
-          Usar cartão de teste •••• 4242
+          {pending
+            ? "Enviando…"
+            : submitLabel
+              ? `${submitLabel} (cartão de teste •••• 4242)`
+              : "Usar cartão de teste •••• 4242"}
         </Button>
         {onCancel && (
           <Button
             type="button"
             size="lg"
             variant="ghost"
-            className="h-11"
+            className="h-auto min-h-11 whitespace-normal py-2"
             onClick={onCancel}
           >
             Cancelar
@@ -148,15 +161,10 @@ function SimulatedCard({
 
 function SecureFieldsCard({
   publicKey,
-  packKey,
-  onDone,
-  onCancel,
-}: {
-  publicKey: string;
-  packKey: string;
-  onDone: () => void;
-  onCancel?: () => void;
-}) {
+  ...props
+}: CardFormProps & { publicKey: string }) {
+  const { onCancel, submitLabel, note, disabled } = props;
+  const submitCard = useSubmitCard(props);
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const ids = {
     number: `mp-number-${uid}`,
@@ -240,17 +248,12 @@ function SecureFieldsCard({
         toast.error("Confira os dados do cartão.");
         return;
       }
-      const res = await saveAutoRenewCardAction({
+      await submitCard({
         token: token.id,
         paymentMethodId: method.id,
         paymentTypeId: method.type as "credit_card",
         last4: token.last_four_digits ?? "",
-        packKey,
       });
-      if (res.ok) {
-        toast.success(res.message);
-        onDone();
-      } else toast.error(res.message);
     });
   }
 
@@ -309,24 +312,24 @@ function SecureFieldsCard({
         />
       </div>
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Lock className="size-3.5" aria-hidden /> Dados protegidos pelo Mercado
-        Pago. Nada é cobrado agora.
+        <Lock className="size-3.5 shrink-0" aria-hidden />
+        {note ?? "Dados protegidos pelo Mercado Pago. Nada é cobrado agora."}
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button
           type="submit"
           size="lg"
-          className="h-11"
-          disabled={!ready || pending}
+          className="h-auto min-h-11 whitespace-normal py-2"
+          disabled={!ready || pending || disabled}
         >
-          {pending ? "Salvando…" : "Salvar cartão"}
+          {pending ? "Enviando…" : (submitLabel ?? "Salvar cartão")}
         </Button>
         {onCancel && (
           <Button
             type="button"
             size="lg"
             variant="ghost"
-            className="h-11"
+            className="h-auto min-h-11 whitespace-normal py-2"
             onClick={onCancel}
           >
             Cancelar

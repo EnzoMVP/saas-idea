@@ -154,18 +154,24 @@ export default async function PanelHome() {
               ? ` · ${store.creditReserved} reservado${store.creditReserved > 1 ? "s" : ""} em pedidos`
               : ""}
           </p>
+          {autoRenew.state === "active" ? (
+            <p className="mt-1 text-xs text-white/90" data-testid="plan-line">
+              Plano {autoRenew.pack.name}: +{autoRenew.pack.credits} créditos em{" "}
+              {autoRenew.periodEnd}
+            </p>
+          ) : null}
         </div>
         <Link
           href={chosen ? chosenPackHref(chosen.key) : "/painel/creditos"}
           className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-white px-4 text-sm font-semibold text-primary shadow-sm transition hover:bg-white/90 sm:w-auto"
         >
-          {chosen ? `Comprar o pacote ${chosen.name}` : "Comprar créditos"}
+          {chosen ? `Comprar o pacote ${chosen.name}` : "Créditos e plano"}
         </Link>
-        {credits <= LOW_BALANCE_THRESHOLD && autoRenew.state !== "on" ? (
+        {credits <= LOW_BALANCE_THRESHOLD ? (
           <p className="w-full rounded-xl bg-white/15 px-3 py-2 text-sm">
             {credits === 0
-              ? "Sem créditos, os pedidos novos ficam em espera até você recarregar."
-              : "Seus créditos estão acabando. Recarregue para não segurar pedidos."}
+              ? "Sem créditos, os pedidos novos ficam em espera. Compre créditos avulsos ou suba de plano para liberar."
+              : "Seus créditos estão acabando. Compre créditos avulsos ou suba de plano para não segurar pedidos."}
           </p>
         ) : null}
       </section>

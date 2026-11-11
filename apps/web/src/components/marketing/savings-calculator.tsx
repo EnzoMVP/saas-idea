@@ -31,13 +31,14 @@ export function workDaysLabel(days: number): string {
     : `Mais de ${formatNumber(whole, 0)} ${unit}`;
 }
 
-/** Quanto o pacote recomendado dura no ritmo informado; avisa quando não cobre o mês. */
+/** Se o plano recomendado cobre o mês no ritmo informado (o que sobra acumula); senão, o que fazer. */
 export function packDurationLabel(months: number, products: number): string {
   if (months <= 0) return "";
   if (months < 1)
-    return `Não cobre os ${formatNumber(products, 0)} produtos do mês: compre mais de um pacote.`;
-  if (months < 2) return "Dura cerca de 1 mês no seu ritmo.";
-  return `Dura cerca de ${formatNumber(Math.floor(months), 0)} meses no seu ritmo. Créditos não expiram.`;
+    return `Não cobre os ${formatNumber(products, 0)} produtos do mês: complete com créditos avulsos.`;
+  const left = Math.round(months * products - products);
+  if (left <= 0) return "Cobre exatamente o seu mês.";
+  return `Cobre o seu mês e sobram ${formatNumber(left, 0)} créditos, que continuam com você.`;
 }
 
 /** Valor exibido que corre até o alvo (250ms); sem movimento, troca direto. */
@@ -181,7 +182,7 @@ export function SavingsCalculator() {
 
         <div className="paper-grain flex flex-col gap-6 border-t border-border/80 bg-accent/50 p-6 sm:p-10 lg:border-t-0 lg:border-l">
           <p className="sr-only" aria-live="polite" aria-atomic="true">
-            {`${formatNumber(result.hoursSaved)} horas economizadas por mês. Pacote ideal: ${result.recommendedPack.name}.`}
+            {`${formatNumber(result.hoursSaved)} horas economizadas por mês. Plano ideal: ${result.recommendedPack.name}.`}
           </p>
           <div className="flex flex-col gap-1">
             <p className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground">
@@ -204,15 +205,16 @@ export function SavingsCalculator() {
 
           <dl className="grid grid-cols-2 gap-x-6 border-y border-border/80 text-sm">
             <div className="col-span-2 border-b border-border/80 py-4">
-              <dt className="text-muted-foreground">Pacote ideal</dt>
+              <dt className="text-muted-foreground">Plano ideal</dt>
               <dd
                 className="mt-1 text-lg font-semibold"
                 data-testid="recommended-pack"
               >
                 {result.recommendedPack.name}:{" "}
-                {formatNumber(result.recommendedPack.credits, 0)} créditos por{" "}
+                {formatNumber(result.recommendedPack.credits, 0)} créditos por
+                mês a{" "}
                 <span className="whitespace-nowrap">
-                  {formatBRLShort(result.recommendedPack.priceCents)}
+                  {formatBRLShort(result.recommendedPack.priceCents)}/mês
                 </span>
               </dd>
               <dd className="mt-1 text-xs text-muted-foreground">
@@ -220,7 +222,9 @@ export function SavingsCalculator() {
               </dd>
             </div>
             <div className="py-4">
-              <dt className="text-muted-foreground">Custo no mês</dt>
+              <dt className="text-muted-foreground">
+                Custo dos produtos no mês
+              </dt>
               <dd
                 className="mt-1 text-lg font-semibold whitespace-nowrap tabular-nums"
                 data-testid="monthly-cost"
@@ -247,12 +251,12 @@ export function SavingsCalculator() {
               "h-auto min-h-13 w-full py-3 text-center whitespace-normal",
             )}
           >
-            Comprar o pacote {result.recommendedPack.name}
+            Assinar o plano {result.recommendedPack.name}
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
           <p className="text-xs text-muted-foreground">
-            Custo calculado pelo preço por produto do pacote. Créditos não
-            expiram: o que sobrar fica para o mês seguinte.
+            Custo calculado pelo preço por produto do plano. O que sobrar do mês
+            fica para o mês seguinte.
           </p>
         </div>
       </div>

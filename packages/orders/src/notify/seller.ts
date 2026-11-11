@@ -7,7 +7,6 @@ import {
   availableCredits,
   findCreditPack,
   formatBrl,
-  isAutoRenewReady,
 } from "@capaki/domain";
 import type { JobPayloads } from "@capaki/queue";
 import { and, eq, sql } from "drizzle-orm";
@@ -65,8 +64,8 @@ export function buildSellerNotification(
     : "/painel/pedidos";
   const r = ctx.autoRenew;
   const renewal = r
-    ? `pacote ${r.packName} (${r.credits} créditos, ${formatBrl(r.amountCents)})`
-    : "pacote escolhido";
+    ? `plano ${r.packName} (${r.credits} créditos, ${formatBrl(r.amountCents)})`
+    : "seu plano";
   const card = r?.card ? ` no cartão ${r.card}` : "";
   const left =
     ctx.available === 1
@@ -75,28 +74,28 @@ export function buildSellerNotification(
   switch (kind) {
     case "auto_renew_notice":
       return {
-        title: "Seus créditos estão acabando",
-        subject: "Seus créditos estão acabando: renovação automática agendada",
-        body: `${left}. Em ${r ? formatChargeDate(r.chargeAfter) : "24 horas"} vamos renovar o ${renewal}${card}. Não quer renovar agora? Desative em Créditos antes disso.`,
-        url: "/painel/creditos#renovacao",
+        title: "Sua mensalidade vence em breve",
+        subject: "Sua mensalidade vence em breve",
+        body: `Em ${r ? formatChargeDate(r.chargeAfter) : "alguns dias"} vamos cobrar o ${renewal}${card} e os créditos do mês entram no seu saldo. ${left} agora, e eles continuam com você. Quer trocar ou cancelar o plano? Faça isso em Créditos antes da cobrança.`,
+        url: "/painel/creditos#plano",
         tag: "auto-renew",
-        actionLabel: "Ver renovação automática",
+        actionLabel: "Ver meu plano",
       };
     case "auto_renew_succeeded":
       return {
-        title: "Créditos renovados",
-        subject: `Créditos renovados: +${r?.credits ?? ""} créditos`.trim(),
-        body: `A renovação automática cobrou o ${renewal}${card}. Os créditos já estão no seu saldo.`,
+        title: "Créditos do mês adicionados",
+        subject: `Mensalidade paga: +${r?.credits ?? ""} créditos`.trim(),
+        body: `Cobramos o ${renewal}${card}. Os créditos do mês já estão no seu saldo, somados aos que sobraram.`,
         url: "/painel/creditos",
         tag: "auto-renew",
         actionLabel: "Ver créditos",
       };
     case "auto_renew_failed":
       return {
-        title: "Não conseguimos renovar seus créditos",
-        subject: "Não conseguimos renovar seus créditos",
-        body: `A cobrança do ${renewal}${card} foi recusada e a renovação automática foi desativada. Confira o cartão ou compre um pacote para não deixar pedidos em espera.`,
-        url: "/painel/creditos#renovacao",
+        title: "Não conseguimos cobrar sua mensalidade",
+        subject: "Não conseguimos cobrar sua mensalidade",
+        body: `A cobrança do ${renewal}${card} foi recusada e o plano ficou parado. Sua loja continua no ar com os créditos que você tem. Troque o cartão e reative o plano em Créditos.`,
+        url: "/painel/creditos#plano",
         tag: "auto-renew",
         actionLabel: "Resolver agora",
       };
@@ -113,7 +112,7 @@ export function buildSellerNotification(
       return {
         title: `Pedido ${n} em espera`,
         subject: `Pedido ${n} em espera: faltam créditos`,
-        body: `Chegou um pedido${who}${total}, mas seus créditos acabaram. Compre créditos para liberar.`,
+        body: `Chegou um pedido${who}${total}, mas seus créditos acabaram. Compre créditos avulsos ou suba de plano para liberar.`,
         url: "/painel/creditos",
         tag: `order-${ctx.orderId}`,
         actionLabel: "Comprar créditos",
@@ -124,8 +123,8 @@ export function buildSellerNotification(
         subject: "Seus créditos estão acabando",
         body:
           ctx.available === 1
-            ? "Resta 1 crédito disponível. Recarregue para não deixar pedidos em espera."
-            : `Restam ${ctx.available} créditos disponíveis. Recarregue para não deixar pedidos em espera.`,
+            ? "Resta 1 crédito disponível. Compre créditos avulsos ou suba de plano para não deixar pedidos em espera."
+            : `Restam ${ctx.available} créditos disponíveis. Compre créditos avulsos ou suba de plano para não deixar pedidos em espera.`,
         url: "/painel/creditos",
         tag: "low-balance",
         actionLabel: "Comprar créditos",
@@ -199,23 +198,6 @@ export async function notifySeller(
         : null,
     };
   }
-  // Com a renovação automática pronta, o aviso dela substitui o de saldo baixo.
-  if (data.kind === "low_balance") {
-    const [settings] = await db
-      .select()
-      .from(autoRenewSettings)
-      .where(eq(autoRenewSettings.storeId, store.id));
-    if (
-      settings &&
-      isAutoRenewReady({
-        enabled: settings.enabled,
-        hasCard: Boolean(settings.providerPaymentProfileId),
-        pack: findCreditPack(settings.packKey) ?? null,
-      })
-    )
-      return { push: 0, email: false };
-  }
-
   const sentAt = new Date();
   if (data.kind === "auto_renew_notice" && autoRenew)
     autoRenew.chargeAfter = new Date(

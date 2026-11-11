@@ -1,4 +1,4 @@
-// Primeiro uso guiado (spec §6.2). Sem loja: primeiro o pacote pago (§5.4.1). Tutorial de ponta a ponta, etapas que podem ser puladas. ?passo=N escolhe a etapa.
+// Primeiro uso guiado (spec §6.2). Sem loja: primeiro o plano pago (§5.4.1). Tutorial de ponta a ponta, etapas que podem ser puladas. ?passo=N escolhe a etapa.
 import { schema, withStore } from "@capaki/db";
 import { normalizeCouponCode, storeCreationGate } from "@capaki/domain";
 import { checkCouponForUser, listUnclaimedPayments } from "@capaki/orders";
@@ -141,7 +141,7 @@ export default async function OnboardingPage({
   );
   if (store && packFromLanding) redirect(chosenPackHref(packFromLanding.key));
 
-  // Sem loja: primeiro o pacote pago (§5.4.1), depois a etapa 1 (criar a loja).
+  // Sem loja: primeiro o plano pago (§5.4.1), depois a etapa 1 (criar a loja).
   if (!store) {
     const sp = await searchParams;
     // Conta criada: o contato deixado antes (§5.4.1) deixa de ser só um contato.
@@ -219,7 +219,8 @@ export default async function OnboardingPage({
         ) : gate.state === "failed" || (result === "falha" && choosing) ? (
           <PurchaseNotice tone="error">
             <strong>O pagamento não foi concluído.</strong> Nenhum valor foi
-            cobrado. Escolha o pacote e tente de novo.
+            cobrado. Escolha o plano e tente de novo (confira os dados ou use
+            outro cartão).
           </PurchaseNotice>
         ) : null}
         {choosing ? (
@@ -580,7 +581,7 @@ export default async function OnboardingPage({
             title="Quando chegar um pedido"
             items={[
               "Você recebe um aviso e o pedido aparece em Pedidos, com a prévia e o arquivo de impressão.",
-              "Cada produto personalizado usa 1 crédito. Sem créditos, o pedido fica em espera até você recarregar.",
+              "Cada produto personalizado usa 1 crédito. Todo mês entram os créditos do seu plano; se acabarem antes, o pedido fica em espera até você comprar créditos avulsos ou subir de plano.",
               "Pagamento e entrega você combina com a cliente pelo WhatsApp (o botão já abre a conversa).",
             ]}
           />

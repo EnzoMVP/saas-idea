@@ -110,10 +110,11 @@ export interface CardTokenInput {
 
 /**
  * Cadastra o cartão para cobranças futuras: reaproveita o cliente da vendedora (por e-mail) ou cria,
- * e cria um perfil de pagamento novo com o cartão. `idempotencyKey` = id da loja + token.
+ * e cria um perfil de pagamento novo com o cartão. `ownerKey` = id da loja, ou `user-{id}` na primeira
+ * assinatura (ainda sem loja); a chave de idempotência = dono + token.
  */
 export async function registerCard(input: {
-  storeId: string;
+  ownerKey: string;
   email: string;
   existingCustomerId: string | null;
   card: CardTokenInput;
@@ -121,7 +122,7 @@ export async function registerCard(input: {
 }): Promise<SavedCard> {
   if (recurringSimulationEnabled())
     return {
-      providerCustomerId: `simulado-${input.storeId}`,
+      providerCustomerId: `simulado-${input.ownerKey}`,
       providerPaymentProfileId: `simulado-${input.card.token}`,
       cardBrand: input.card.paymentMethodId,
       cardLast4: input.card.last4,
@@ -138,8 +139,8 @@ export async function registerCard(input: {
     const created = await call<{ id: string }>(
       "POST",
       "/v1/customers",
-      { email: input.email, description: `Loja ${input.storeId}` },
-      `customer-${input.storeId}`,
+      { email: input.email, description: input.ownerKey },
+      `customer-${input.ownerKey}`,
     );
     customerId = created.id;
   }
@@ -147,7 +148,7 @@ export async function registerCard(input: {
     "POST",
     `/v1/customers/${customerId}/payment-profiles`,
     {
-      description: "Renovação automática de créditos",
+      description: "Plano mensal de créditos",
       statement_descriptor: input.statementDescriptor.slice(0, 22),
       payment_methods: [
         {
@@ -158,7 +159,7 @@ export async function registerCard(input: {
         },
       ],
     },
-    `profile-${input.storeId}-${input.card.token}`,
+    `profile-${input.ownerKey}-${input.card.token}`,
   );
   return {
     providerCustomerId: customerId,
@@ -219,13 +220,16 @@ export interface RecurringChargeResult {
 }
 
 /**
- * Cobra o pacote no cartão salvo (MIT, sem a vendedora presente). `payment.id` é o external_reference
- * E a chave de idempotência: repetir a chamada (timeout, worker reiniciado) nunca cria outra cobrança.
+ * Cobra o plano no cartão salvo. `payment.id` é o external_reference E a chave de idempotência: repetir a
+ * chamada (timeout, worker reiniciado) nunca cria outra cobrança.
+ * - `initiator: "merchant"`: mensalidade no vencimento, sem a vendedora presente (MIT);
+ * - `initiator: "customer"`: ela está na tela (primeira assinatura, troca para plano maior, reativação).
  */
 export async function chargeSavedCard(input: {
   payment: { id: string; amountCents: number; credits: number };
   card: { providerCustomerId: string; providerPaymentProfileId: string };
   firstPayment: boolean;
+  initiator?: "merchant" | "customer";
 }): Promise<RecurringChargeResult> {
   const { payment, card } = input;
   if (recurringSimulationEnabled())
@@ -248,7 +252,7 @@ export async function chargeSavedCard(input: {
       processing_mode: "automatic_async",
       external_reference: payment.id,
       total_amount: amount,
-      description: `Renovação automática: ${payment.credits} créditos`,
+      description: `Plano mensal: ${payment.credits} créditos`,
       payer: { customer_id: card.providerCustomerId },
       transactions: {
         payments: [
@@ -258,7 +262,7 @@ export async function chargeSavedCard(input: {
               payment_profile_id: card.providerPaymentProfileId,
             },
             stored_credential: {
-              payment_initiator: "merchant",
+              payment_initiator: input.initiator ?? "merchant",
               reason: "recurring",
               first_payment: input.firstPayment,
             },

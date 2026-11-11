@@ -28,9 +28,10 @@ Objetivo da landing (spec §8): fazer a vendedora criar a loja e comprar crédit
 
 - **A vendedora não faz capa.** A cliente personaliza, o sistema gera o arquivo de impressão.
 - O pagamento da cliente **não passa** pela plataforma: a vendedora combina Pix, cartão ou dinheiro
-  direto e não paga porcentagem das vendas. A plataforma só vende créditos.
+  direto e não paga porcentagem das vendas. A plataforma vende planos mensais de créditos.
 - **1 crédito = 1 produto personalizado** (configuração única; 30 agendas iguais = 1 crédito),
-  consumido só quando a vendedora aprova o pedido. Créditos não expiram. Sem mensalidade.
+  consumido só quando a vendedora aprova o pedido. Plano mensal no cartão: os créditos do plano entram
+  todo mês e os que sobram acumulam; créditos avulsos para os meses mais cheios.
 - A biblioteca de capas é privada da loja; não existe vitrine pública de lojas.
 
 ## Operating Context
@@ -74,7 +75,7 @@ Objetivo da landing (spec §8): fazer a vendedora criar a loja e comprar crédit
 
 1. Tirar trabalho da vendedora: cada tela tem que poupar tempo de arte, de mensagem ou de conferência.
 2. Celular primeiro, para a vendedora e para a cliente.
-3. Preço honesto e previsível: sem mensalidade, sem porcentagem, crédito só sai na aprovação.
+3. Preço honesto e previsível: plano mensal sem fidelidade, sem porcentagem, crédito só sai na aprovação.
 4. Não prometer o que não existe: nada de prova social inventada nem recurso fora do MVP.
 5. O arquivo de impressão é sagrado: prévia e PDF usam a mesma geometria; erro de medida é crítico.
 

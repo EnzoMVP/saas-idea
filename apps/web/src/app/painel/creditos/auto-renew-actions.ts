@@ -1,16 +1,18 @@
 "use server";
 
-// Renovação automática de créditos (§5.5): liga/desliga, pacote e cartão.
-import { findCreditPack } from "@capaki/domain";
+// Plano mensal (§5.5): trocar de plano, cancelar/reativar e o cartão.
+import { findCreditPack, formatBrl } from "@capaki/domain";
 import {
+  cancelPlan,
+  changePlan,
   isOrdersError,
+  type PlanChargeResult,
   ProviderError,
   recurringProviderEnabled,
   recurringSimulationEnabled,
   removeAutoRenewCard,
+  resumePlan,
   saveAutoRenewCard,
-  setAutoRenewEnabled,
-  setAutoRenewPack,
 } from "@capaki/orders";
 import { refresh } from "next/cache";
 import { z } from "zod";
@@ -22,25 +24,24 @@ export interface AutoRenewActionResult {
   message: string;
 }
 
-async function run(
-  fn: () => Promise<void>,
-  okMessage: string,
+const CARD_REFUSED =
+  "O Mercado Pago não aceitou este cartão. Confira os dados ou tente outro cartão.";
+
+async function run<T>(
+  fn: () => Promise<T>,
+  okMessage: (value: T) => AutoRenewActionResult,
 ): Promise<AutoRenewActionResult> {
   try {
-    await fn();
+    const value = await fn();
     refresh();
-    return { ok: true, message: okMessage };
+    return okMessage(value);
   } catch (err) {
     if (isOrdersError(err)) return { ok: false, message: err.message };
     if (err instanceof ProviderError) {
-      console.error("[renovação] Mercado Pago recusou", err.status, err.body);
-      return {
-        ok: false,
-        message:
-          "O Mercado Pago não aceitou este cartão. Confira os dados ou tente outro cartão.",
-      };
+      console.error("[plano] Mercado Pago recusou", err.status, err.body);
+      return { ok: false, message: CARD_REFUSED };
     }
-    console.error("[renovação] falha", err);
+    console.error("[plano] falha", err);
     return {
       ok: false,
       message: "Não deu certo agora. Tente de novo em instantes.",
@@ -48,41 +49,59 @@ async function run(
   }
 }
 
-export async function setAutoRenewEnabledAction(
-  enabled: boolean,
-): Promise<AutoRenewActionResult> {
+/** Mensagem da cobrança feita na hora (troca para plano maior ou reativação). */
+function chargeMessage(res: PlanChargeResult): AutoRenewActionResult {
+  switch (res.status) {
+    case "resumed":
+      return {
+        ok: true,
+        message: "Plano reativado. A próxima cobrança fica para o vencimento.",
+      };
+    case "scheduled":
+      return {
+        ok: true,
+        message: `Combinado: a partir do próximo vencimento o seu plano é o ${res.pack.name} (${formatBrl(res.pack.priceCents)}/mês).`,
+      };
+    case "approved":
+      return {
+        ok: true,
+        message: `Pagamento aprovado: plano ${res.pack.name} ativo e ${res.pack.credits} créditos adicionados. O mês recomeça hoje.`,
+      };
+    case "pending":
+      return {
+        ok: true,
+        message:
+          "Pagamento em processamento no Mercado Pago. Os créditos entram assim que ele confirmar.",
+      };
+    case "rejected":
+      return { ok: false, message: `${CARD_REFUSED} Nada mudou no seu plano.` };
+  }
+}
+
+export async function cancelPlanAction(): Promise<AutoRenewActionResult> {
   const { store } = await requireSeller();
   return run(
-    () => setAutoRenewEnabled(store.id, enabled),
-    enabled
-      ? "Renovação automática ativada."
-      : "Renovação automática desativada. Nenhuma cobrança será feita.",
+    () => cancelPlan(store.id),
+    () => ({
+      ok: true,
+      message:
+        "Plano cancelado. Nada mais será cobrado e os créditos que você tem continuam no saldo.",
+    }),
   );
 }
 
-/** Liga já escolhendo o pacote (primeira vez no painel, sem configuração ainda). */
-export async function enableAutoRenewWithPackAction(
+export async function resumePlanAction(): Promise<AutoRenewActionResult> {
+  const { store } = await requireSeller();
+  return run(() => resumePlan(store.id), chargeMessage);
+}
+
+export async function changePlanAction(
   packKey: string,
 ): Promise<AutoRenewActionResult> {
   const { store } = await requireSeller();
   if (!findCreditPack(packKey))
-    return { ok: false, message: "Pacote inválido." };
-  return run(
-    () => setAutoRenewEnabled(store.id, true, packKey),
-    "Renovação automática ativada.",
-  );
-}
-
-export async function setAutoRenewPackAction(
-  packKey: string,
-): Promise<AutoRenewActionResult> {
-  const { store } = await requireSeller();
-  const pack = findCreditPack(packKey);
-  if (!pack) return { ok: false, message: "Pacote inválido." };
-  return run(
-    () => setAutoRenewPack(store.id, pack.key),
-    `As próximas renovações serão do pacote ${pack.name}.`,
-  );
+    return { ok: false, message: "Plano inválido." };
+  return run(() => changePlan(store.id, packKey), chargeMessage);
 }
 
 const cardSchema = z.object({
@@ -90,11 +109,12 @@ const cardSchema = z.object({
   paymentMethodId: z.string().regex(/^[a-z0-9_]{2,30}$/),
   paymentTypeId: z.enum(["credit_card", "debit_card", "prepaid_card"]),
   last4: z.string().regex(/^\d{4}$/),
-  packKey: z.string(),
 });
 
+export type CardInput = z.input<typeof cardSchema>;
+
 export async function saveAutoRenewCardAction(
-  input: z.input<typeof cardSchema>,
+  input: CardInput,
 ): Promise<AutoRenewActionResult> {
   const session = await requireSeller();
   const parsed = cardSchema.safeParse(input);
@@ -105,17 +125,19 @@ export async function saveAutoRenewCardAction(
       ok: false,
       message: "Cadastro de cartão indisponível no momento.",
     };
-  const { packKey, ...card } = parsed.data;
   return run(
     () =>
       saveAutoRenewCard({
         storeId: session.store.id,
         email: session.email,
-        card,
+        card: parsed.data,
         statementDescriptor: BRAND_NAME.toUpperCase(),
-        fallbackPackKey: findCreditPack(packKey)?.key ?? "p80",
+        fallbackPackKey: "p80",
       }),
-    "Cartão cadastrado. A renovação automática está ativada.",
+    () => ({
+      ok: true,
+      message: "Cartão salvo. As próximas mensalidades saem nele.",
+    }),
   );
 }
 
@@ -123,6 +145,10 @@ export async function removeAutoRenewCardAction(): Promise<AutoRenewActionResult
   const { store } = await requireSeller();
   return run(
     () => removeAutoRenewCard(store.id),
-    "Cartão removido e renovação automática desativada.",
+    () => ({
+      ok: true,
+      message:
+        "Cartão removido e plano cancelado. Os créditos que você tem continuam no saldo.",
+    }),
   );
 }

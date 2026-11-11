@@ -30,7 +30,7 @@ function client(): Order {
 
 const centsToDecimal = (cents: number) => (cents / 100).toFixed(2);
 
-// Mapeamento de status compartilhado com a cobrança da renovação automática (worker).
+// Mapeamento de status compartilhado com a cobrança do plano mensal (worker).
 export { decimalToCents, mapOrderStatus };
 
 export const PAYMENT_RETURN_PATH = "/painel/creditos";

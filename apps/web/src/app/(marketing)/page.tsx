@@ -13,7 +13,7 @@ import { BRAND_NAME } from "@/lib/brand";
 
 const TITLE = `${BRAND_NAME}: chega de refazer capa, você só imprime`;
 const DESCRIPTION =
-  "Para quem vende papelaria personalizada: chega de montar cada pedido no WhatsApp e refazer capa. Você manda o link da sua loja e o pedido chega com a arte pronta e o PDF no tamanho certo. Sem mensalidade.";
+  "Para quem vende papelaria personalizada: chega de montar cada pedido no WhatsApp e refazer capa. Você manda o link da sua loja e o pedido chega com a arte pronta e o PDF no tamanho certo. Planos mensais a partir de R$ 1,50 por produto.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -42,7 +42,7 @@ export default function LandingPage() {
       <Suspense>
         <Pricing />
       </Suspense>
-      {/* Logo depois dos pacotes e da calculadora: como a loja funciona, depois da compra. */}
+      {/* Logo depois dos planos e da calculadora: como a loja funciona, depois da assinatura. */}
       <Suspense>
         <StoreTutorial />
       </Suspense>

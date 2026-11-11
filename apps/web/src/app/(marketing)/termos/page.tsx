@@ -162,16 +162,31 @@ const sections: LegalSection[] = [
   },
   {
     id: "creditos",
-    title: "Créditos, pacotes e pagamento",
+    title: "Plano mensal, créditos e pagamento",
     body: (
       <>
         <h3>Como os créditos funcionam</h3>
         <ul>
           <li>
-            Não há mensalidade. A loja é criada depois da compra do primeiro
-            pacote de créditos, e a Vendedora compra pacotes de créditos (a
-            partir de {minPack} créditos) pelos preços exibidos na Plataforma no
-            momento da compra.
+            O serviço é contratado por <strong>plano mensal</strong>: a cada
+            mês, a Vendedora recebe os créditos do plano escolhido (a partir de{" "}
+            {minPack} créditos por mês), pelo preço exibido na Plataforma no
+            momento da assinatura. A loja é criada depois do pagamento do
+            primeiro mês.
+          </li>
+          <li>
+            A mensalidade é cobrada automaticamente no cartão cadastrado, todo
+            mês na mesma data. A Vendedora recebe um aviso antes de cada
+            cobrança e pode cancelar o plano a qualquer momento, sem multa nem
+            fidelidade; o cancelamento impede as cobranças seguintes e não
+            devolve mensalidades já pagas. Se a cobrança for recusada, o plano
+            fica parado até a Vendedora reativá-lo.
+          </li>
+          <li>
+            A troca para um plano de maior valor é cobrada na hora e o mês
+            recomeça na data da troca; a troca para um plano de menor valor vale
+            a partir do vencimento seguinte. Além do plano, a Vendedora pode
+            comprar créditos avulsos, pagos uma única vez.
           </li>
           <li>
             Quando a Cliente envia um pedido, os créditos necessários ficam
@@ -182,38 +197,45 @@ const sections: LegalSection[] = [
           <li>
             Sem saldo disponível, os pedidos novos ficam em espera (até{" "}
             {MAX_HELD_ITEMS_PER_STORE} itens por loja) e são liberados por ordem
-            de chegada quando houver recarga. Nenhum conteúdo é apagado por
-            falta de crédito.
+            de chegada quando entrarem novos créditos. Nenhum conteúdo é apagado
+            por falta de crédito, e a loja continua no ar mesmo sem plano ativo.
           </li>
           <li>
             Correções feitas pela Vendedora em itens de um pedido não consomem
             créditos adicionais.
           </li>
           <li>
-            <strong>Créditos não expiram</strong> enquanto a conta existir.
-            Créditos são pessoais da loja e não podem ser transferidos, vendidos
-            ou convertidos em dinheiro.
+            <strong>Créditos que sobram no mês continuam no saldo</strong>{" "}
+            enquanto a conta existir, mesmo depois de cancelar o plano. Créditos
+            são pessoais da loja e não podem ser transferidos, vendidos ou
+            convertidos em dinheiro.
           </li>
         </ul>
         <h3>Pagamento</h3>
         <p>
-          Os pacotes são pagos por Pix ou cartão por meio do Mercado Pago. Não
-          recebemos nem armazenamos dados de cartão. Os créditos são liberados
+          O plano mensal é pago com cartão (crédito ou débito) e os créditos
+          avulsos por Pix ou cartão, sempre por meio do Mercado Pago. Não
+          recebemos nem armazenamos dados de cartão: guardamos só a bandeira e
+          os 4 últimos dígitos para exibição. Os créditos são liberados
           automaticamente após a confirmação do pagamento pelo Mercado Pago.
-          Podemos alterar os preços dos pacotes a qualquer momento; a alteração
-          não afeta créditos já comprados.
+          Podemos alterar os preços dos planos com aviso prévio de 30 dias por
+          e-mail; a alteração vale a partir da mensalidade seguinte ao aviso e
+          não afeta créditos já recebidos.
         </p>
         <h3>Arrependimento e reembolso</h3>
         <p>
-          Como a compra é feita pela internet, a Vendedora pode desistir da
-          compra de um pacote em até <strong>7 (sete) dias</strong> contados da
-          confirmação do pagamento, nos termos do art. 49 do Código de Defesa do
-          Consumidor, desde que os créditos daquele pacote{" "}
+          Como a contratação é feita pela internet, a Vendedora pode desistir da
+          assinatura (primeira mensalidade) ou de uma compra de créditos avulsos
+          em até <strong>7 (sete) dias</strong> contados da confirmação do
+          pagamento, nos termos do art. 49 do Código de Defesa do Consumidor,
+          desde que os créditos daquele pagamento{" "}
           <strong>não tenham sido utilizados</strong>. O pedido deve ser feito
           pelo e-mail {OP.email}; o valor é devolvido pelo mesmo meio de
           pagamento. Fora dessa hipótese, créditos comprados não são
           reembolsáveis, salvo quando a lei determinar ou quando houver falha da
-          Plataforma que impeça o uso do serviço.
+          Plataforma que impeça o uso do serviço. Mensalidades seguintes não são
+          reembolsáveis depois de cobradas; para não pagar o próximo mês, basta
+          cancelar o plano antes do vencimento.
         </p>
         <p>
           Contestações de pagamento (chargeback) consideradas indevidas, ou

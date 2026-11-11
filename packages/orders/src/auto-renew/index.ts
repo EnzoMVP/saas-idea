@@ -1,10 +1,11 @@
-// Renovação automática de créditos (§5.5): configuração da vendedora, varredura do worker
-// (avisar → esperar 24 h → cobrar) e conclusão do ciclo quando o pagamento é resolvido.
+// Plano mensal (§5.5): assinatura no cartão, troca de plano, cancelar/reativar, varredura do worker
+// (avisar → vencimento → cobrar) e conclusão do ciclo quando o pagamento é resolvido.
 //
 // Garantias contra cobrança dupla:
 // - um ciclo aberto por loja (índice único parcial em auto_renew_cycles);
 // - a decisão de cobrar e a criação do pagamento acontecem numa transação com a loja e o ciclo travados;
 // - um pagamento por ciclo (índice único) e o id do pagamento é a chave de idempotência no provedor;
+// - cobrança na hora (troca/reativação) recusa se já há cobrança do plano em andamento;
 // - os créditos só entram pelo `applyPaymentUpdate` (pagamento travado + índice único no extrato).
 
 import { getSystemDb, schema, type Tx, withStore } from "@capaki/db";
@@ -17,13 +18,17 @@ import {
   findCreditPack,
   isAutoRenewReady,
   OPEN_AUTO_RENEW_CYCLE_STATUSES,
+  planChangeKind,
+  reactivationNeedsCharge,
 } from "@capaki/domain";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import { OrdersError } from "../errors";
 import { dispatchJobs, job, type QueuedJob } from "../jobs";
 import { lockStore } from "../ledger";
 import {
   applyPaymentUpdate,
+  checkCouponForUser,
+  createUserSubscriptionPayment,
   type PaymentRow,
   type PaymentUpdateResult,
 } from "../payments";
@@ -31,9 +36,11 @@ import {
   type CardTokenInput,
   chargeSavedCard,
   fetchRecurringOrder,
+  ProviderError,
   registerCard,
   removeCard,
 } from "./provider";
+import { paymentCard } from "./settle";
 
 export * from "./provider";
 export * from "./settle";
@@ -46,24 +53,30 @@ export type AutoRenewCycleRow = typeof autoRenewCycles.$inferSelect;
 export interface AutoRenewStatus {
   settings: AutoRenewSettingsRow | null;
   pack: CreditPack | null;
-  /** Ligada, com cartão e pacote: vai renovar sozinha. */
+  /** Ativo, com cartão e vencimento: cobra sozinho no vencimento. */
   ready: boolean;
   /** Ciclo aberto (aviso dado ou cobrança em andamento). */
   openCycle: AutoRenewCycleRow | null;
   /** Último ciclo encerrado (para mostrar "renovado em…" ou "cobrança recusada"). */
   lastClosedCycle: AutoRenewCycleRow | null;
-  /** Já houve compra aprovada (a opção do checkout só aparece na primeira). */
-  approvedPurchases: number;
+  /** Cobrança do plano feita na hora ainda aguardando o Mercado Pago (troca/reativação). */
+  pendingCharge: PaymentRow | null;
 }
 
 function settingsState(
   s: AutoRenewSettingsRow | null,
   storeActive = true,
-): { enabled: boolean; hasCard: boolean; pack: CreditPack | null } {
+): {
+  enabled: boolean;
+  hasCard: boolean;
+  pack: CreditPack | null;
+  periodEnd: Date | null;
+} {
   return {
     enabled: Boolean(s?.enabled) && storeActive,
     hasCard: Boolean(s?.providerPaymentProfileId && s.providerCustomerId),
     pack: s ? (findCreditPack(s.packKey) ?? null) : null,
+    periodEnd: s?.currentPeriodEnd ?? null,
   };
 }
 
@@ -81,15 +94,17 @@ export async function getAutoRenewStatus(
       .where(eq(autoRenewCycles.storeId, storeId))
       .orderBy(desc(autoRenewCycles.createdAt))
       .limit(5);
-    const approved = await tx
-      .select({ id: payments.id })
+    const [pendingCharge] = await tx
+      .select()
       .from(payments)
       .where(
         and(
           eq(payments.storeId, storeId),
-          inArray(payments.status, ["approved", "refunded"]),
+          eq(payments.source, "subscription"),
+          eq(payments.status, "pending"),
         ),
       )
+      .orderBy(desc(payments.createdAt))
       .limit(1);
     const open = recent.find((c) =>
       (OPEN_AUTO_RENEW_CYCLE_STATUSES as readonly string[]).includes(c.status),
@@ -102,7 +117,7 @@ export async function getAutoRenewStatus(
       ready: isAutoRenewReady(state),
       openCycle: open ?? null,
       lastClosedCycle: closed ?? null,
-      approvedPurchases: approved.length,
+      pendingCharge: pendingCharge ?? null,
     };
   });
 }
@@ -126,61 +141,206 @@ async function skipNotifiedCycle(
 }
 
 /**
- * Liga/desliga pela vendedora. Desligar com aviso pendente cancela a cobrança agendada na hora;
- * uma cobrança já enviada ao provedor não é desfeita (os créditos entram normalmente).
+ * Cancelar o plano: nada mais é cobrado (o aviso pendente é cancelado na hora). Os créditos que sobraram
+ * continuam no saldo e a loja segue no ar. Uma cobrança já enviada ao provedor não é desfeita.
  */
-export async function setAutoRenewEnabled(
+export async function cancelPlan(
   storeId: string,
-  enabled: boolean,
-  packKey?: string,
   now = new Date(),
 ): Promise<void> {
-  const pack = packKey ? findCreditPack(packKey) : undefined;
-  if (packKey && !pack)
-    throw new OrdersError("invalid_input", "Pacote de créditos inválido.");
   await getSystemDb().transaction(async (tx) => {
     await lockStore(tx, storeId);
-    const [current] = await tx
+    await tx
+      .update(autoRenewSettings)
+      .set({ enabled: false, disabledReason: null, updatedAt: now })
+      .where(eq(autoRenewSettings.storeId, storeId));
+    await skipNotifiedCycle(tx, storeId, "disabled", now);
+  });
+}
+
+export type PlanChargeResult =
+  /** Plano religado sem cobrança (o mês pago ainda não venceu). */
+  | { status: "resumed" }
+  /** Plano de menor valor: passa a valer no próximo vencimento. */
+  | { status: "scheduled"; pack: CreditPack }
+  /** Cobrança feita na hora e já aprovada (créditos no saldo). */
+  | { status: "approved"; pack: CreditPack }
+  /** Cobrança enviada; o Mercado Pago confirma em instantes (webhook). */
+  | { status: "pending"; pack: CreditPack }
+  /** Cartão recusado: nada mudou no plano. */
+  | { status: "rejected"; pack: CreditPack };
+
+/**
+ * Cobra um plano na hora no cartão salvo da loja (a vendedora está na tela): troca para um plano maior,
+ * reativação depois do vencimento ou primeira assinatura de uma loja antiga. Aprovado → os créditos entram,
+ * o plano fica ativo com este pacote e o mês recomeça (`applySubscriptionPayment`).
+ */
+export async function chargePlanNow(
+  storeId: string,
+  packKey: string,
+): Promise<PlanChargeResult> {
+  const pack = findCreditPack(packKey);
+  if (!pack) throw new OrdersError("invalid_input", "Plano inválido.");
+  const { payment, card } = await getSystemDb().transaction(async (tx) => {
+    await lockStore(tx, storeId);
+    const [settings] = await tx
       .select()
       .from(autoRenewSettings)
       .where(eq(autoRenewSettings.storeId, storeId))
       .for("update");
-    const key = pack?.key ?? current?.packKey;
-    if (!key)
+    if (!settings?.providerCustomerId || !settings.providerPaymentProfileId)
       throw new OrdersError(
-        "invalid_input",
-        "Escolha o pacote da renovação automática.",
+        "card_required",
+        "Cadastre o cartão do plano primeiro.",
       );
-    await tx
-      .insert(autoRenewSettings)
-      .values({ storeId, enabled, packKey: key, disabledReason: null })
-      .onConflictDoUpdate({
-        target: autoRenewSettings.storeId,
-        set: { enabled, packKey: key, disabledReason: null, updatedAt: now },
-      });
-    if (!enabled) await skipNotifiedCycle(tx, storeId, "disabled", now);
+    const [charging] = await tx
+      .select({ id: autoRenewCycles.id })
+      .from(autoRenewCycles)
+      .where(
+        and(
+          eq(autoRenewCycles.storeId, storeId),
+          eq(autoRenewCycles.status, "charging"),
+        ),
+      );
+    const [pending] = await tx
+      .select({ id: payments.id })
+      .from(payments)
+      .where(
+        and(
+          eq(payments.storeId, storeId),
+          eq(payments.source, "subscription"),
+          eq(payments.status, "pending"),
+        ),
+      );
+    if (charging || pending)
+      throw new OrdersError(
+        "charge_in_progress",
+        "Já tem uma cobrança do plano em andamento. Aguarde a confirmação.",
+      );
+    const [row] = await tx
+      .insert(payments)
+      .values({
+        storeId,
+        packKey: pack.key,
+        credits: pack.credits,
+        amountCents: pack.priceCents,
+        source: "subscription",
+      })
+      .returning();
+    if (!row) throw new Error("falha ao criar o pagamento do plano");
+    return {
+      payment: row,
+      card: {
+        providerCustomerId: settings.providerCustomerId,
+        providerPaymentProfileId: settings.providerPaymentProfileId,
+      },
+    };
   });
+  const res = await submitPlanCharge(payment, card);
+  const status = res?.payment.status ?? "pending";
+  if (status === "approved") return { status: "approved", pack };
+  if (status === "pending") return { status: "pending", pack };
+  return { status: "rejected", pack };
 }
 
-/** Troca o pacote cobrado nas próximas renovações (vale também para um aviso já dado). */
-export async function setAutoRenewPack(
+/** Envia a cobrança na hora (vendedora presente) e aplica a resposta, se já veio. */
+async function submitPlanCharge(
+  payment: PaymentRow,
+  card: { providerCustomerId: string; providerPaymentProfileId: string },
+): Promise<PaymentUpdateResult | null> {
+  let res: Awaited<ReturnType<typeof chargeSavedCard>>;
+  try {
+    res = await chargeSavedCard({
+      payment,
+      card,
+      firstPayment: false,
+      initiator: "customer",
+    });
+  } catch (err) {
+    // Recusa do provedor (HTTP 4xx): o pagamento fica recusado, nada foi cobrado. Erro de rede/5xx deixa
+    // pendente: a conciliação reenvia com a mesma chave de idempotência (nunca cobra duas vezes).
+    if (err instanceof ProviderError && err.status >= 400 && err.status < 500)
+      await applyPaymentUpdate({
+        paymentId: payment.id,
+        status: "rejected",
+        providerPaymentId: null,
+        paidAmountCents: null,
+        raw: { error: err.message, body: err.body },
+      });
+    throw err;
+  }
+  await getSystemDb()
+    .update(payments)
+    .set({ providerPreferenceId: res.providerOrderId })
+    .where(eq(payments.id, payment.id));
+  return res.update ? applyPaymentUpdate(res.update) : null;
+}
+
+/**
+ * Reativar o plano (cancelado ou parado por recusa): dentro do mês pago só religa; vencido, cobra o plano
+ * na hora e o mês recomeça.
+ */
+export async function resumePlan(
   storeId: string,
-  packKey: string,
   now = new Date(),
-): Promise<void> {
-  const pack = findCreditPack(packKey);
-  if (!pack)
-    throw new OrdersError("invalid_input", "Pacote de créditos inválido.");
+): Promise<PlanChargeResult> {
+  const [settings] = await withStore(storeId, (tx) =>
+    tx
+      .select()
+      .from(autoRenewSettings)
+      .where(eq(autoRenewSettings.storeId, storeId)),
+  );
+  if (!settings)
+    throw new OrdersError("invalid_input", "Escolha um plano primeiro.");
+  if (!settings.providerPaymentProfileId)
+    throw new OrdersError(
+      "card_required",
+      "Cadastre o cartão do plano primeiro.",
+    );
+  if (reactivationNeedsCharge(settings.currentPeriodEnd, now))
+    return chargePlanNow(storeId, settings.packKey);
   await getSystemDb().transaction(async (tx) => {
     await lockStore(tx, storeId);
     await tx
-      .insert(autoRenewSettings)
-      .values({ storeId, enabled: false, packKey: pack.key })
-      .onConflictDoUpdate({
-        target: autoRenewSettings.storeId,
-        set: { packKey: pack.key, updatedAt: now },
-      });
-    // Aviso já dado mostra o pacote novo (o valor cobrado é sempre o do pacote no momento da cobrança).
+      .update(autoRenewSettings)
+      .set({ enabled: true, disabledReason: null, updatedAt: now })
+      .where(eq(autoRenewSettings.storeId, storeId));
+  });
+  return { status: "resumed" };
+}
+
+/**
+ * Trocar de plano (§5.5). Mais caro → cobra o plano novo na hora (o mês recomeça). Mais barato → passa a
+ * valer no próximo vencimento (um aviso de mensalidade já dado mostra o plano novo).
+ */
+export async function changePlan(
+  storeId: string,
+  packKey: string,
+  now = new Date(),
+): Promise<PlanChargeResult> {
+  const pack = findCreditPack(packKey);
+  if (!pack) throw new OrdersError("invalid_input", "Plano inválido.");
+  const [settings] = await withStore(storeId, (tx) =>
+    tx
+      .select()
+      .from(autoRenewSettings)
+      .where(eq(autoRenewSettings.storeId, storeId)),
+  );
+  const current = settings ? (findCreditPack(settings.packKey) ?? null) : null;
+  const kind = planChangeKind(current, pack);
+  if (kind === "same") return { status: "scheduled", pack };
+  // Plano parado (cancelado/recusado/vencido) também começa na hora, qualquer que seja o valor.
+  const running =
+    settings?.enabled === true &&
+    !reactivationNeedsCharge(settings.currentPeriodEnd, now);
+  if (kind === "upgrade" || !running) return chargePlanNow(storeId, pack.key);
+  await getSystemDb().transaction(async (tx) => {
+    await lockStore(tx, storeId);
+    await tx
+      .update(autoRenewSettings)
+      .set({ packKey: pack.key, updatedAt: now })
+      .where(eq(autoRenewSettings.storeId, storeId));
+    // Aviso já dado mostra o plano novo (o valor cobrado é sempre o do plano no momento da cobrança).
     await tx
       .update(autoRenewCycles)
       .set({
@@ -195,11 +355,12 @@ export async function setAutoRenewPack(
         ),
       );
   });
+  return { status: "scheduled", pack };
 }
 
 /**
- * Cadastra (ou troca) o cartão da renovação. O token vem do MercadoPago.js no navegador.
- * Cadastrar o cartão liga a renovação (é para isso que ela cadastra).
+ * Cadastra (ou troca) o cartão do plano. O token vem do MercadoPago.js no navegador. Não muda a situação
+ * do plano (plano parado continua parado até ela reativar).
  */
 export async function saveAutoRenewCard(input: {
   storeId: string;
@@ -215,7 +376,7 @@ export async function saveAutoRenewCard(input: {
       .where(eq(autoRenewSettings.storeId, input.storeId)),
   );
   const saved = await registerCard({
-    storeId: input.storeId,
+    ownerKey: input.storeId,
     email: input.email,
     existingCustomerId: current?.providerCustomerId ?? null,
     card: input.card,
@@ -223,25 +384,14 @@ export async function saveAutoRenewCard(input: {
   });
   const packKey = current?.packKey ?? input.fallbackPackKey;
   if (!findCreditPack(packKey))
-    throw new OrdersError("invalid_input", "Pacote de créditos inválido.");
+    throw new OrdersError("invalid_input", "Plano inválido.");
   await withStore(input.storeId, (tx) =>
     tx
       .insert(autoRenewSettings)
-      .values({
-        storeId: input.storeId,
-        enabled: true,
-        packKey,
-        ...saved,
-        disabledReason: null,
-      })
+      .values({ storeId: input.storeId, enabled: false, packKey, ...saved })
       .onConflictDoUpdate({
         target: autoRenewSettings.storeId,
-        set: {
-          enabled: true,
-          ...saved,
-          disabledReason: null,
-          updatedAt: new Date(),
-        },
+        set: { ...saved, updatedAt: new Date() },
       }),
   );
   // O cartão antigo deixa de ser usado; remover no provedor é só limpeza.
@@ -254,11 +404,11 @@ export async function saveAutoRenewCard(input: {
       providerCustomerId: current.providerCustomerId,
       providerPaymentProfileId: current.providerPaymentProfileId,
     }).catch((err) =>
-      console.warn("[renovação] falha ao remover cartão antigo", err),
+      console.warn("[plano] falha ao remover cartão antigo", err),
     );
 }
 
-/** Remove o cartão: a renovação fica desligada e o aviso pendente é cancelado. */
+/** Remove o cartão: sem cartão não há plano, então o plano é cancelado e o aviso pendente também. */
 export async function removeAutoRenewCard(
   storeId: string,
   now = new Date(),
@@ -275,6 +425,7 @@ export async function removeAutoRenewCard(
       .update(autoRenewSettings)
       .set({
         enabled: false,
+        disabledReason: null,
         providerPaymentProfileId: null,
         cardBrand: null,
         cardLast4: null,
@@ -288,7 +439,55 @@ export async function removeAutoRenewCard(
     await removeCard({
       providerCustomerId: removed.providerCustomerId,
       providerPaymentProfileId: removed.providerPaymentProfileId,
-    }).catch((err) => console.warn("[renovação] falha ao remover cartão", err));
+    }).catch((err) => console.warn("[plano] falha ao remover cartão", err));
+}
+
+export type FirstSubscriptionResult = {
+  paymentId: string;
+  status: PaymentRow["status"];
+};
+
+/**
+ * Primeira assinatura, antes de existir a loja (§5.4.1): cadastra o cartão, cria o pagamento da usuária
+ * (com o cupom, se houver) e cobra o plano na hora. Aprovado → ela cria a loja e os créditos entram nela.
+ * Cupom inválido → OrdersError `invalid_coupon` antes de qualquer cobrança.
+ */
+export async function startFirstSubscription(input: {
+  userId: string;
+  email: string;
+  packKey: string;
+  card: CardTokenInput;
+  coupon: string | null;
+  statementDescriptor: string;
+}): Promise<FirstSubscriptionResult> {
+  const pack = findCreditPack(input.packKey);
+  if (!pack) throw new OrdersError("invalid_input", "Plano inválido.");
+  // Confere o cupom antes de mexer no cartão (o pagamento confere de novo).
+  if (input.coupon?.trim()) {
+    const check = await checkCouponForUser(input.userId, input.coupon);
+    if (!check.ok) throw new OrdersError("invalid_coupon", check.message);
+  }
+  const saved = await registerCard({
+    ownerKey: `user-${input.userId}`,
+    email: input.email,
+    existingCustomerId: null,
+    card: input.card,
+    statementDescriptor: input.statementDescriptor,
+  });
+  const payment = await createUserSubscriptionPayment(
+    input.userId,
+    pack.key,
+    saved,
+    input.coupon,
+  );
+  const res = await submitPlanCharge(payment, {
+    providerCustomerId: saved.providerCustomerId,
+    providerPaymentProfileId: saved.providerPaymentProfileId,
+  });
+  return {
+    paymentId: payment.id,
+    status: res?.payment.status ?? "pending",
+  };
 }
 
 interface PendingCharge {
@@ -335,10 +534,8 @@ export async function autoRenewTick(
         .for("update");
       const active = storeRow?.status === "active" && !storeRow.closedAt;
       const state = settingsState(settings ?? null, active);
-      const available = availableCredits(store);
       const tick = decideAutoRenewTick({
         settings: state,
-        available,
         openCycle: open
           ? {
               status: open.status as "notified" | "charging",
@@ -363,12 +560,12 @@ export async function autoRenewTick(
               packKey: pack.key,
               credits: pack.credits,
               amountCents: pack.priceCents,
-              availableAtNotice: available,
+              availableAtNotice: availableCredits(store),
               notifiedAt: now,
               chargeAfter: tick.chargeAfter,
             })
             .returning({ id: autoRenewCycles.id });
-          if (!cycle) throw new Error("falha ao abrir o ciclo de renovação");
+          if (!cycle) throw new Error("falha ao abrir o ciclo da mensalidade");
           jobs.push(
             job("notify.seller", {
               storeId,
@@ -412,7 +609,7 @@ export async function autoRenewTick(
             })
             .returning();
           if (!payment)
-            throw new Error("falha ao criar o pagamento da renovação");
+            throw new Error("falha ao criar o pagamento da mensalidade");
           await tx
             .update(autoRenewCycles)
             .set({
@@ -455,7 +652,7 @@ export async function autoRenewTick(
 }
 
 /**
- * Envia a cobrança ao provedor (idempotente: chave = id do pagamento). Erro de rede deixa o ciclo
+ * Envia a mensalidade ao provedor (idempotente: chave = id do pagamento). Erro de rede deixa o ciclo
  * "cobrando"; a conciliação repete a MESMA chamada, que o provedor não duplica.
  */
 export async function submitAutoRenewCharge(
@@ -530,13 +727,73 @@ export async function reconcileAutoRenewCharges(
         handled++;
       }
     } catch (err) {
-      console.error(`[renovação] conciliação do ciclo ${cycle.id} falhou`, err);
+      console.error(`[plano] conciliação do ciclo ${cycle.id} falhou`, err);
     }
   }
   return handled;
 }
 
-/** Varredura do worker (`cron.auto-renew`): todas as lojas com renovação ligada ou ciclo aberto. */
+/**
+ * Cobranças do plano feitas na hora (assinatura, troca, reativação) sem resposta há 30 min (até 7 dias):
+ * sem order no provedor (a chamada falhou) → reenvia com a mesma chave; com order → consulta o status
+ * (webhook perdido).
+ */
+export async function reconcilePlanCharges(now = new Date()): Promise<number> {
+  const db = getSystemDb();
+  const cutoff = new Date(
+    now.getTime() - AUTO_RENEW_RECONCILE_MINUTES * 60_000,
+  );
+  const oldest = new Date(now.getTime() - 7 * 24 * 60 * 60_000);
+  const rows = await db
+    .select()
+    .from(payments)
+    .where(
+      and(
+        eq(payments.source, "subscription"),
+        eq(payments.status, "pending"),
+        lt(payments.createdAt, cutoff),
+        gte(payments.createdAt, oldest),
+      ),
+    );
+  let handled = 0;
+  for (const payment of rows) {
+    try {
+      if (!payment.providerPreferenceId) {
+        const [settings] = payment.storeId
+          ? await db
+              .select()
+              .from(autoRenewSettings)
+              .where(eq(autoRenewSettings.storeId, payment.storeId))
+          : [];
+        const card =
+          paymentCard(payment) ??
+          (settings?.providerCustomerId && settings.providerPaymentProfileId
+            ? {
+                providerCustomerId: settings.providerCustomerId,
+                providerPaymentProfileId: settings.providerPaymentProfileId,
+              }
+            : null);
+        if (!card) continue;
+        await submitPlanCharge(payment, card);
+        handled++;
+        continue;
+      }
+      const update = await fetchRecurringOrder(payment.providerPreferenceId);
+      if (update) {
+        await applyPaymentUpdate(update);
+        handled++;
+      }
+    } catch (err) {
+      console.error(
+        `[plano] conciliação do pagamento ${payment.id} falhou`,
+        err,
+      );
+    }
+  }
+  return handled;
+}
+
+/** Varredura do worker (`cron.auto-renew`): todas as lojas com plano ativo ou ciclo aberto. */
 export async function runAutoRenewSweep(now = new Date()): Promise<{
   notified: number;
   skipped: number;
@@ -565,15 +822,16 @@ export async function runAutoRenewSweep(now = new Date()): Promise<{
         counts.charged++;
         await submitAutoRenewCharge(charge).catch((err) =>
           console.error(
-            `[renovação] cobrança ${charge.payment.id} sem resposta; a conciliação repete`,
+            `[plano] cobrança ${charge.payment.id} sem resposta; a conciliação repete`,
             err,
           ),
         );
       }
     } catch (err) {
-      console.error(`[renovação] loja ${storeId} falhou`, err);
+      console.error(`[plano] loja ${storeId} falhou`, err);
     }
   }
-  counts.reconciled = await reconcileAutoRenewCharges(now);
+  counts.reconciled =
+    (await reconcileAutoRenewCharges(now)) + (await reconcilePlanCharges(now));
   return counts;
 }

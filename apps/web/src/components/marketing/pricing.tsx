@@ -30,17 +30,18 @@ export function Pricing() {
           id="precos-title"
           title={
             <>
-              Escolha seu pacote e{" "}
+              Escolha seu plano e{" "}
               <span className="text-primary italic">crie sua loja</span>.
             </>
           }
           description={
             <>
-              Sem mensalidade: você paga por produto.{" "}
+              Planos mensais: todo mês você recebe os créditos do plano.{" "}
               <strong className="font-semibold text-foreground">
                 1 crédito = 1 produto personalizado.
               </strong>{" "}
-              Depois da compra, você monta a loja e manda o link.
+              Os créditos que sobram continuam com você. Depois da assinatura,
+              você monta a loja e manda o link.
             </>
           }
         />
@@ -106,7 +107,7 @@ export function Pricing() {
                         format="integer"
                         className="tabular-nums"
                       />{" "}
-                      créditos
+                      créditos todo mês
                     </p>
                   </div>
                   {discount > 0 ? (
@@ -161,15 +162,16 @@ export function Pricing() {
                         : "text-muted-foreground",
                     )}
                   >
-                    Pacote de {formatNumber(pack.credits, 0)} créditos por{" "}
+                    Plano mensal:{" "}
                     <strong
                       className={cn(
                         "font-semibold whitespace-nowrap tabular-nums",
                         highlighted ? "text-[var(--paper)]" : "text-foreground",
                       )}
                     >
-                      {formatBRLShort(pack.priceCents)}
-                    </strong>
+                      {formatBRLShort(pack.priceCents)}/mês
+                    </strong>{" "}
+                    por {formatNumber(pack.credits, 0)} créditos a cada mês
                   </p>
                 </div>
 
@@ -185,11 +187,11 @@ export function Pricing() {
                     "price-cta w-full",
                   )}
                 >
-                  Comprar {pack.name}
+                  Assinar {pack.name}
                   <ArrowRight className="size-4" aria-hidden="true" />
                   <span className="sr-only">
-                    : {pack.credits} créditos por{" "}
-                    {formatBRLShort(pack.priceCents)}
+                    : {pack.credits} créditos por mês,{" "}
+                    {formatBRLShort(pack.priceCents)} por mês
                   </span>
                 </Link>
               </PricingCard>
@@ -199,8 +201,8 @@ export function Pricing() {
 
         <ul className="mx-auto mt-12 grid max-w-3xl gap-3 text-sm text-muted-foreground sm:grid-cols-3">
           {[
-            "Créditos não expiram",
-            "Pix ou cartão pelo Mercado Pago",
+            "Créditos que sobram acumulam para o mês seguinte",
+            "Cobrança mensal no cartão, cancele quando quiser",
             "Crédito só sai quando você aprova o pedido",
           ].map((item) => (
             <li key={item} className="flex items-start gap-2">

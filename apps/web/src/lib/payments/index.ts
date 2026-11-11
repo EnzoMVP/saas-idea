@@ -1,16 +1,15 @@
-// Compra de créditos pela vendedora (§6.10).
+// Créditos avulsos pela vendedora (§5.4, §6.10), no Checkout Pro. O plano mensal é cobrado no cartão salvo
+// (`@capaki/orders`, auto-renew).
 import "server-only";
 import {
   applyPaymentUpdate,
   createPendingPayment,
-  createUserPendingPayment,
   getPayment,
   getUnclaimedPayment,
   OrdersError,
   type PaymentRow,
   type PaymentUpdateResult,
   setPaymentPreference,
-  setUserPaymentPreference,
 } from "@capaki/orders";
 import {
   createCheckout,
@@ -23,40 +22,15 @@ export function paymentSimulationEnabled(): boolean {
   return !mercadoPagoEnabled() && process.env.NODE_ENV !== "production";
 }
 
-/** Cria o pagamento pendente e devolve para onde levar a vendedora. */
+/** Cria o pagamento pendente dos créditos avulsos e devolve para onde levar a vendedora. */
 export async function startPurchase(
   storeId: string,
   packKey: string,
-  /** "Renovar automaticamente" marcado no checkout (§5.5). */
-  autoRenewOptIn = false,
 ): Promise<{ paymentId: string; redirectUrl: string }> {
   assertPaymentsAvailable();
-  const payment = await createPendingPayment(storeId, packKey, autoRenewOptIn);
+  const payment = await createPendingPayment(storeId, packKey);
   return checkout(payment, (orderId) =>
     setPaymentPreference(storeId, payment.id, orderId),
-  );
-}
-
-/**
- * Primeira compra, antes de existir a loja (§5.4.1): o pagamento fica com a usuária e os créditos
- * entram quando ela criar a loja.
- */
-export async function startFirstPurchase(
-  userId: string,
-  packKey: string,
-  autoRenewOptIn: boolean,
-  /** Cupom de criadora (§5.4.2); vazio = sem cupom. Inválido → OrdersError `invalid_coupon`. */
-  coupon: string | null = null,
-): Promise<{ paymentId: string; redirectUrl: string }> {
-  assertPaymentsAvailable();
-  const payment = await createUserPendingPayment(
-    userId,
-    packKey,
-    autoRenewOptIn,
-    coupon,
-  );
-  return checkout(payment, (orderId) =>
-    setUserPaymentPreference(userId, payment.id, orderId),
   );
 }
 

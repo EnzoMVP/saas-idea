@@ -1,48 +1,96 @@
-// Efeitos da renovação automática dentro da transação do pagamento (`applyPaymentUpdate`).
+// Efeitos do plano mensal dentro da transação do pagamento (`applyPaymentUpdate`).
 // Arquivo separado para não criar ciclo de import com payments.ts.
 
 import { schema, type Tx } from "@capaki/db";
 import {
   autoRenewCycleOutcome,
   canTransitionAutoRenewCycle,
+  periodEndAfterCharge,
 } from "@capaki/domain";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { job, type QueuedJob } from "../jobs";
 
 const { autoRenewSettings, autoRenewCycles, payments } = schema;
 
 type PaymentRow = typeof payments.$inferSelect;
 
+/** Cartão gravado no pagamento da primeira assinatura (antes da loja). */
+export function paymentCard(payment: PaymentRow): {
+  providerCustomerId: string;
+  providerPaymentProfileId: string;
+  cardBrand: string | null;
+  cardLast4: string | null;
+} | null {
+  if (!payment.providerCustomerId || !payment.providerPaymentProfileId)
+    return null;
+  return {
+    providerCustomerId: payment.providerCustomerId,
+    providerPaymentProfileId: payment.providerPaymentProfileId,
+    cardBrand: payment.cardBrand,
+    cardLast4: payment.cardLast4,
+  };
+}
+
 /**
- * Primeira compra aprovada com "Renovar automaticamente" marcado: liga a renovação com o pacote
- * comprado. Se a vendedora já mexeu na configuração, a escolha dela prevalece.
- * Chamado por `applyPaymentUpdate` na mesma transação.
+ * Plano cobrado na hora e aprovado (primeira assinatura, troca para um plano maior, reativação depois do
+ * vencimento): o plano fica ativo com este pacote e o mês recomeça agora. Aviso de mensalidade já dado
+ * deixa de valer (o vencimento mudou). Chamado por `applyPaymentUpdate` e pela criação da loja, na mesma
+ * transação.
  */
-export async function applyCheckoutOptIn(
+export async function applySubscriptionPayment(
   tx: Tx,
   payment: PaymentRow,
+  now: Date,
 ): Promise<void> {
-  // Compra antes da loja: aplicada quando a loja é criada (`createStoreFromPurchase`).
   if (
-    payment.source !== "checkout" ||
-    !payment.autoRenewOptIn ||
-    !payment.storeId
+    payment.source !== "subscription" ||
+    !payment.storeId ||
+    payment.status !== "approved"
   )
     return;
+  const paidAt = payment.approvedAt ?? now;
+  const periodEnd = periodEndAfterCharge({
+    kind: "start",
+    previousPeriodEnd: null,
+    paidAt,
+  });
+  const card = paymentCard(payment);
   await tx
     .insert(autoRenewSettings)
     .values({
       storeId: payment.storeId,
       enabled: true,
       packKey: payment.packKey,
+      currentPeriodEnd: periodEnd,
+      disabledReason: null,
+      ...(card ?? {}),
     })
-    .onConflictDoNothing();
+    .onConflictDoUpdate({
+      target: autoRenewSettings.storeId,
+      set: {
+        enabled: true,
+        packKey: payment.packKey,
+        currentPeriodEnd: periodEnd,
+        disabledReason: null,
+        ...(card ?? {}),
+        updatedAt: now,
+      },
+    });
+  await tx
+    .update(autoRenewCycles)
+    .set({ status: "skipped", outcomeReason: "plan_changed", finishedAt: now })
+    .where(
+      and(
+        eq(autoRenewCycles.storeId, payment.storeId),
+        eq(autoRenewCycles.status, "notified"),
+      ),
+    );
 }
 
 /**
- * Pagamento de renovação resolvido: encerra o ciclo (sucesso ou falha). Falha desliga a renovação
- * (nada de cobrar de novo sozinho) até a vendedora religar ou trocar o cartão.
- * Chamado por `applyPaymentUpdate` na mesma transação.
+ * Mensalidade resolvida: encerra o ciclo. Aprovada → o vencimento passa para o mês seguinte. Recusada →
+ * o plano para (nada de cobrar de novo sozinho) até a vendedora trocar o cartão e reativar; a loja segue
+ * no ar com os créditos que sobraram. Chamado por `applyPaymentUpdate` na mesma transação.
  */
 export async function settleAutoRenewPayment(
   tx: Tx,
@@ -73,6 +121,24 @@ export async function settleAutoRenewPayment(
       .update(autoRenewSettings)
       .set({ enabled: false, disabledReason: "charge_failed", updatedAt: now })
       .where(eq(autoRenewSettings.storeId, storeId));
+  else {
+    const [settings] = await tx
+      .select({ currentPeriodEnd: autoRenewSettings.currentPeriodEnd })
+      .from(autoRenewSettings)
+      .where(eq(autoRenewSettings.storeId, storeId))
+      .for("update");
+    await tx
+      .update(autoRenewSettings)
+      .set({
+        currentPeriodEnd: periodEndAfterCharge({
+          kind: "renewal",
+          previousPeriodEnd: settings?.currentPeriodEnd ?? null,
+          paidAt: payment.approvedAt ?? now,
+        }),
+        updatedAt: now,
+      })
+      .where(eq(autoRenewSettings.storeId, storeId));
+  }
   return [
     job("notify.seller", {
       storeId,

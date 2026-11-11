@@ -200,12 +200,26 @@ export const payments = pgTable(
       .notNull()
       .default("pending"),
     raw: jsonb("raw"),
-    /** checkout = compra pela vendedora (Checkout Pro); auto_renewal = cobrança da renovação automática (§5.5). */
-    source: text("source", { enum: ["checkout", "auto_renewal"] })
+    /**
+     * checkout = créditos avulsos (Checkout Pro, Pix ou cartão);
+     * subscription = plano cobrado na hora no cartão salvo (primeira assinatura, troca para plano maior,
+     * reativação depois do vencimento); auto_renewal = mensalidade cobrada pelo worker no vencimento (§5.5).
+     */
+    source: text("source", {
+      enum: ["checkout", "subscription", "auto_renewal"],
+    })
       .notNull()
       .default("checkout"),
-    /** Na primeira compra: a vendedora deixou marcada "Renovar automaticamente" (§5.5). */
+    /** Antigo ("Renovar automaticamente" no checkout, antes do plano mensal). Só leitura de dados velhos. */
     autoRenewOptIn: boolean("auto_renew_opt_in").notNull().default(false),
+    /**
+     * Primeira assinatura, antes de existir a loja (§5.4.1): o cartão cadastrado no Mercado Pago (cliente +
+     * perfil de pagamento). Ao criar a loja, vira o cartão do plano (`auto_renew_settings`).
+     */
+    providerCustomerId: text("provider_customer_id"),
+    providerPaymentProfileId: text("provider_payment_profile_id"),
+    cardBrand: text("card_brand"),
+    cardLast4: text("card_last4"),
     /** Cupom de criadora usado nesta compra (§5.4.2), já normalizado; null = sem cupom. */
     couponCode: text("coupon_code"),
     /** Bônus do cupom (créditos extras, além de `credits`). Entra uma vez por loja. */
@@ -242,16 +256,19 @@ export const payments = pgTable(
 ).enableRLS();
 
 /**
- * Renovação automática de créditos (§5.5): uma linha por loja. O cartão fica no Mercado Pago
+ * Plano mensal da loja (§5.5): uma linha por loja. O cartão fica no Mercado Pago
  * (cliente + perfil de pagamento); aqui só os ids e o final do cartão para exibir.
  */
 export const autoRenewSettings = pgTable(
   "auto_renew_settings",
   {
     storeId: storeId(() => stores.id).primaryKey(),
+    /** Plano ativo: cobra a mensalidade no vencimento. false = cancelado ou parado por cobrança recusada. */
     enabled: boolean("enabled").notNull().default(false),
-    /** Pacote cobrado a cada renovação (chave de CREDIT_PACKS). */
+    /** Plano cobrado no próximo vencimento (chave de CREDIT_PACKS). */
     packKey: text("pack_key").notNull(),
+    /** Vencimento do mês atual = próxima cobrança. null = o plano nunca começou (lojas antigas/de teste). */
+    currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
     providerCustomerId: text("provider_customer_id"),
     providerPaymentProfileId: text("provider_payment_profile_id"),
     cardBrand: text("card_brand"),

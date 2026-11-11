@@ -43,8 +43,10 @@ O pagamento da cliente final **não passa** pela plataforma. A plataforma só ve
 | Item                | `OrderItem`         | Uma configuração única de produto + quantidade                  |
 | Crédito             | `Credit`            | 1 crédito = 1 produto personalizado (configuração única)        |
 | Extrato             | `CreditLedgerEntry` | Movimentação de crédito (auditoria)                             |
-| Renovação automática | `AutoRenewSettings` | Recompra automática do pacote quando os créditos acabam (§5.5) |
-| Ciclo de renovação  | `AutoRenewCycle`    | Um aviso + (24 h) + uma cobrança da renovação automática        |
+| Plano (mensal)      | `CreditPack`        | Inicial, Popular ou Escala: créditos que entram todo mês (§5.4) |
+| Assinatura          | `AutoRenewSettings` | Plano da loja: plano atual, cartão, vencimento, ativo (§5.5)    |
+| Mensalidade         | `AutoRenewCycle`    | Um aviso + (vencimento) + uma cobrança do plano (§5.5)          |
+| Créditos avulsos    | `payments.source = checkout` | Pacote extra pago uma vez, fora do plano (§5.4)        |
 | Folha               | `Sheet`             | A4 ou A3, onde as peças são impostas                            |
 | Sangria             | `bleed`             | Excesso impresso além do corte                                  |
 | Dobra               | `wrap`              | Excesso que dobra em volta do papelão (capa dura com dobra)     |
@@ -344,35 +346,44 @@ envio ──► aguardando_creditos ──(recarga, FIFO)──► aguardando_ap
   o PDF é refeito e as versões ficam no histórico.
 - A cliente corrige cancelando e refazendo (enquanto pendente).
 
-### 5.4 Pacotes
+### 5.4 Planos mensais
 
-| Pacote     | Créditos | Preço     | Por produto | Economia |
-| ---------- | -------- | --------- | ----------- | -------- |
-| Inicial    | 30       | R$ 89,90  | R$ 3,00     | —        |
-| Popular ⭐ | 80       | R$ 159,90 | R$ 2,00     | 33%      |
-| Escala     | 400      | R$ 599,00 | R$ 1,50     | 50%      |
+Decisão do dono (2026-11-11): a vendedora **assina um plano mensal**; todo mês entram os créditos do plano.
+
+| Plano      | Créditos por mês | Preço por mês | Por produto | Economia |
+| ---------- | ---------------- | ------------- | ----------- | -------- |
+| Inicial    | 30               | R$ 89,90      | R$ 3,00     | —        |
+| Popular ⭐ | 80               | R$ 159,90     | R$ 2,00     | 33%      |
+| Escala     | 400              | R$ 599,00     | R$ 1,50     | 50%      |
 
 - Economia = desconto no preço por produto em relação ao Inicial, arredondado (`packDiscountPercent`).
-  O Popular é o pacote em destaque.
-- Créditos **não expiram**.
-- Pagamento via **Mercado Pago Checkout Pro** (Pix + cartão), conta no CPF. Créditos liberados
-  automaticamente pelo webhook. A plataforma nunca toca em dados de cartão. Sem boleto.
-- **Extrato** de toda movimentação: compra, reserva, liberação, consumo, ajuste manual (com motivo).
-- **Sem créditos de cortesia no cadastro.** A loja só é criada depois do primeiro pacote pago (§5.4.1).
+  O Popular é o plano em destaque. Na landing e nas telas de compra, o **preço por produto** continua sendo o
+  número principal; o preço por mês aparece junto ("R$ 159,90/mês").
+- **Créditos que sobram acumulam**: continuam no saldo no mês seguinte e depois de cancelar o plano (nunca expiram
+  enquanto a conta existir).
+- **Cobrança só no cartão** (crédito ou débito), desde o primeiro mês: cartão salvo no Mercado Pago ("Pagamentos
+  automáticos", pesquisa técnica §14.1). A plataforma nunca toca em dados de cartão (só ids, bandeira e final).
+- **Créditos avulsos**: além do plano, a vendedora compra um pacote extra pago uma vez só (os mesmos tamanhos e
+  preços da tabela), por **Mercado Pago Checkout Pro** (Pix + cartão). Créditos liberados pelo webhook. Sem boleto.
+- **Acabaram antes do fim do mês**: créditos avulsos ou subir de plano (§5.5). Enquanto isso, os pedidos novos ficam
+  em espera (§5.2).
+- **Extrato** de toda movimentação: plano (pago na hora), mensalidade, créditos avulsos, reserva, liberação, consumo,
+  ajuste manual (com motivo), bônus do cupom.
+- **Sem créditos de cortesia no cadastro.** A loja só é criada depois do primeiro mês pago (§5.4.1).
   O admin pode conceder créditos por ajuste manual (§9).
-- **Renovação automática** opcional (cartão salvo): ver §5.5.
 
-### 5.4.1 Loja só depois do primeiro pacote pago
+### 5.4.1 Loja só depois do primeiro mês pago
 
-Decisão do dono: a vendedora **compra um pacote antes de criar/montar a loja** (quem já pagou termina a loja).
+Decisão do dono: a vendedora **assina um plano antes de criar/montar a loja** (quem já pagou termina a loja).
 Na landing, todo "Criar minha loja" pede primeiro o contato (e-mail e WhatsApp, `/comecar`) e segue para a conta e
-os pacotes. Motivo: montar a loja dá trabalho, e quem já pagou
+os planos. Motivo: montar a loja dá trabalho, e quem já pagou
 tem motivo para terminar.
 
-- **Fluxo**: "Criar minha loja" (ou um pacote em `#precos` → `/escolher-pacote?pacote=`) → **deixa e-mail e
-  WhatsApp** (`/comecar`) → cria conta → escolhe o pacote (se ainda não escolheu) e paga no
-  Mercado Pago (mesmo checkout; em desenvolvimento o pagamento é simulado) → **só com pagamento aprovado** cria a
-  loja (nome, link, WhatsApp) → os créditos do pacote entram no extrato da loja nova → tutorial obrigatório (§6.2.1).
+- **Fluxo**: "Criar minha loja" (ou um plano em `#precos` → `/escolher-pacote?pacote=`) → **deixa e-mail e
+  WhatsApp** (`/comecar`) → cria conta → escolhe o plano (se ainda não escolheu) e **paga o primeiro mês no cartão**
+  (campos seguros do Mercado Pago; o cartão fica salvo para as mensalidades; em desenvolvimento, cartão de teste
+  simulado) → **só com pagamento aprovado** cria a loja (nome, link, WhatsApp) → os créditos do plano entram no
+  extrato da loja nova e o plano fica ativo → tutorial obrigatório (§6.2.1).
 - **Contato primeiro (remarketing)**: a primeira coisa ao tocar em **"Criar minha loja"** (ou num pacote) é informar
   só o e-mail e o WhatsApp (`/comecar`), antes da conta e de comprar créditos: quem desiste já demonstrou interesse.
   O `/cadastro` sem esse contato manda para lá; tocar num pacote depois de já ter deixado o contato vai direto ao
@@ -384,36 +395,43 @@ tem motivo para terminar.
   Antirrobô sem captcha: até 8 envios a cada 10 min por IP e um campo-isca escondido. Retenção: o contato é apagado
   depois de **12 meses sem nova interação** (`cron.cleanup`); pedido de saída pelo e-mail de privacidade.
 - **Tudo em `/painel/comecar`** enquanto não há loja (o `/painel` sem loja leva para lá):
-  - sem compra: pacotes (o escolhido na landing marcado) + "Renovar automaticamente quando os créditos estiverem
-    acabando" **já marcada** (§5.5);
-  - pagamento pendente: "Aguardando pagamento", com atualização automática (a tela consulta a cada poucos segundos);
-    dá para escolher outro pacote;
-  - recusado/cancelado: aviso e os pacotes de novo para tentar outra vez (estornado volta a pedir o pacote);
+  - sem compra: "Escolha seu plano mensal" (o escolhido na landing marcado), o cupom (§5.4.2) e o cartão; o botão
+    "Assinar Popular · R$ 159,90/mês" cadastra o cartão e cobra o primeiro mês na hora. A tela diz o que acontece:
+    hoje X e N créditos; depois X todo mês na mesma data; o que sobra continua; aviso 3 dias antes; cancela quando
+    quiser;
+  - pagamento pendente (o Mercado Pago ainda não respondeu): "Aguardando pagamento", com atualização automática;
+    dá para escolher outro plano;
+  - recusado: aviso ("nada foi cobrado") e os planos de novo para tentar outra vez (estornado volta a pedir o plano);
   - aprovado: o formulário da loja, com "X créditos vão entrar na sua loja".
-- **Modelagem**: o pagamento da primeira compra fica com a **usuária** (`payments.store_id` nulo, `payments.user_id`
-  preenchido; RLS própria: só a usuária vê os pagamentos sem loja dela, contexto `app.user_id`). Webhook aprovado
+- **Modelagem**: o pagamento do primeiro mês fica com a **usuária** (`payments.store_id` nulo, `payments.user_id`
+  preenchido, `source = subscription`, com o cartão cadastrado: `provider_customer_id`, `provider_payment_profile_id`,
+  bandeira e final; RLS própria: só a usuária vê os pagamentos sem loja dela, contexto `app.user_id`). Webhook aprovado
   de pagamento sem loja só marca `approved` (nenhum crédito ainda). **Criar a loja**, numa transação: trava os
   pagamentos sem loja da usuária, exige ao menos um aprovado (senão recusa: `payment_required`), cria a loja, passa
   **todos** os pagamentos sem loja dela para a loja nova e credita cada aprovado com um lançamento `purchase` (o
   índice único por pagamento no extrato impede duplicar). Pendentes passam para a loja e são creditados pelo webhook
   normalmente. Dois pagamentos aprovados antes da loja = os dois entram. Pagamento aprovado e "não usado" =
   aprovado com `store_id` nulo. Regra pura em `packages/domain` (`storeCreationGate`).
-- **Renovação automática**: marcada na primeira compra e aprovada → ligada para a loja criada, com o pacote comprado
-  (mesma regra de §5.5).
+- **Plano**: ao criar a loja, o plano do pagamento aprovado fica ativo (`auto_renew_settings`) com o cartão desse
+  pagamento e o vencimento **um mês depois do pagamento** (`addOneMonth`); se o pagamento for aprovado depois da
+  loja (webhook), o mesmo acontece nessa hora.
 - **No servidor**: a criação da loja é recusada sem pagamento aprovado não usado (não é só a tela que esconde).
   Uma loja por usuária (índice único).
-- **Lojas existentes e de teste/seed** continuam como estão (nada retroativo).
+- **Lojas existentes e de teste/seed** continuam como estão: sem plano, assinam pela tela de Créditos quando quiserem.
+  As que tinham a renovação automática antiga pronta (ligada + cartão) viraram plano ativo com vencimento um mês
+  depois da migração `0019_plano_mensal`.
 
 ### 5.4.2 Cupom de criadora
 
 Criadoras de conteúdo divulgam um **cupom** (letras maiúsculas e números, ex.: `MARI10`). Na **primeira compra** da
-pessoa, o cupom dá **+10 créditos de bônus em qualquer pacote**; o preço não muda.
+pessoa (a assinatura), o cupom dá **+10 créditos de bônus, uma vez, em qualquer plano**; o preço não muda e as
+mensalidades seguintes não têm bônus.
 
-- **Onde**: na escolha do pacote da primeira compra (`/painel/comecar`), "Tenho um cupom de criadora" → campo +
+- **Onde**: na escolha do plano da primeira compra (`/painel/comecar`), "Tenho um cupom de criadora" → campo +
   "Aplicar". O que ela digita vira maiúsculo, sem espaços nem acentos ("mari 10" → `MARI10`). "Aplicar" confere na
   hora e mostra "Cupom MARI10, de Mariana, aplicado: +10 créditos de bônus". O link `/painel/comecar?cupom=MARI10` já
-  vem com o cupom aplicado. O servidor confere de novo ao pagar; cupom recusado volta para os pacotes com o motivo
-  (nada é cobrado).
+  vem com o cupom aplicado. O servidor confere de novo ao assinar, **antes de cadastrar o cartão ou cobrar**; cupom
+  recusado mostra o motivo no campo (nada é cobrado).
 - **Válido** = cadastrado pelo admin, **ativo** e a pessoa **nunca teve compra aprovada** (nem loja). Senão:
   "Esse cupom não existe ou não está mais valendo" / "O cupom de criadora vale só na primeira compra".
 - **Modelagem**: `creator_coupons` (código único, criadora, bônus, ativo; só sistema/admin lê). O pagamento guarda
@@ -424,42 +442,53 @@ pessoa, o cupom dá **+10 créditos de bônus em qualquer pacote**; o preço nã
 - **Admin → Cupons** (§9): criar (código + criadora) e desativar/reativar (o código não muda); ranking por compras
   aprovadas no período (30 dias, 90 dias, desde o início): compras, receita, lojas criadas, aguardando pagamento,
   última compra e o cupom que mais vende. Cada cupom abre a lista de quem comprou (loja, e-mail, pacote, valor,
-  situação). Estornos não contam como compra.
+  situação). Estornos não contam como compra. Só a primeira assinatura conta (mensalidades não).
 
-### 5.5 Renovação automática
+### 5.5 Plano mensal (assinatura, mensalidade, troca e cancelamento)
 
-A vendedora pode deixar o pacote ser recomprado sozinho quando os créditos estiverem acabando.
+Cada loja tem uma assinatura (`auto_renew_settings`): plano atual, cartão, **vencimento** (`current_period_end`) e se
+está ativa. Regras puras em `packages/domain/src/auto-renew.ts`.
 
-- **Onde liga/desliga.** Na **primeira compra** (nenhum pagamento aprovado ainda) a tela de compra mostra
-  "Renovar automaticamente quando os créditos estiverem acabando", **já marcada**; ela pode desmarcar ali.
-  Quando essa compra é aprovada com a opção marcada, a renovação fica ligada com o pacote comprado (se ela já
-  tinha mexido na configuração, vale a escolha dela). Depois, em **Créditos → Renovação automática**
-  (`/painel/creditos#renovacao`), liga/desliga a qualquer momento, troca o pacote e cadastra/troca/remove o cartão.
-- **Cartão.** A cobrança é no cartão (crédito ou débito) salvo no Mercado Pago — Pix não serve para cobrança
-  sem a vendedora presente. O cartão é digitado nos campos seguros do Mercado Pago (MercadoPago.js); a plataforma
-  só guarda os ids do cliente/perfil de pagamento, a bandeira e os 4 últimos dígitos. Ligada sem cartão = não
-  renova (o painel pede o cartão). Cadastrar o cartão liga a renovação.
-- **"Perto do fim" (limiar).** Disponível (saldo − reservado) **≤ 10% dos créditos do pacote da renovação,
-  arredondado para cima, mínimo 5**: Inicial 5, Popular 8, Escala 40 (`autoRenewThreshold`).
-- **Aviso sempre antes da cobrança.** Ao chegar no limiar abre-se um ciclo e a vendedora recebe **push + e-mail**
-  ("Seus créditos estão acabando… em DD/MM às HH:MM vamos renovar o pacote X no cartão •••• 1234") e um
-  **aviso no painel** (Início e Créditos) com o botão "Não renovar agora". A cobrança só sai **24 horas depois do
-  aviso entregue** (push/e-mail enviados); aviso que não saiu em 1 h é reenviado e o prazo recomeça. Sem aviso
-  entregue, não há cobrança.
-- **Conferência na hora de cobrar.** Passadas as 24 h, só cobra se a renovação continua ligada, com cartão,
-  a loja ativa (não suspensa nem encerrada) e o disponível ainda ≤ limiar. Senão o ciclo é encerrado sem cobrança
-  (`skipped`: desligada, sem cartão ou saldo recuperado — ex. comprou um pacote na mão). O valor é o do pacote
-  escolhido no momento da cobrança.
+- **Mensalidade.** Todo mês, no vencimento, o plano é cobrado no cartão salvo e os créditos dele entram no saldo,
+  **somados aos que sobraram**. O vencimento passa para o mesmo dia do mês seguinte, contado do vencimento anterior
+  (não do horário em que a cobrança saiu); mês sem esse dia → último dia do mês (31/01 → 28/02). O saldo não importa:
+  a mensalidade é cobrada mesmo com créditos sobrando.
+- **Aviso sempre antes da cobrança.** **3 dias antes do vencimento** abre-se um ciclo e a vendedora recebe **push +
+  e-mail** ("Sua mensalidade vence em breve… em DD/MM às HH:MM vamos cobrar o plano X no cartão •••• 1234") e um
+  **aviso no painel** (Início e Créditos) com "Cancelar plano". A cobrança sai **no vencimento e nunca antes de 24 h
+  depois do aviso entregue** (push/e-mail enviados); aviso que não saiu em 1 h é reenviado e o prazo recomeça. Sem
+  aviso entregue, não há cobrança.
+- **Conferência na hora de cobrar.** Só cobra se o plano continua ativo, com cartão e a loja ativa (não suspensa nem
+  encerrada). Senão o ciclo é encerrado sem cobrança (`skipped`: cancelado, sem cartão ou plano trocado na hora). O
+  valor é o do plano escolhido no momento da cobrança.
+- **Trocar de plano** (Créditos → Seu plano): para um **mais caro**, cobra o plano novo **na hora** no cartão salvo
+  (com a vendedora presente; o botão pede confirmação "Confirmar cobrança de R$ X"); aprovado, os créditos dele entram,
+  o plano muda e **o mês recomeça** hoje (um aviso de mensalidade já dado é cancelado: `plan_changed`). Para um **mais
+  barato**, nada é cobrado: vale a partir do próximo vencimento (um aviso já dado passa a mostrar o plano novo).
+- **Cancelar** (Créditos → Seu plano, ou "Cancelar plano" no aviso; pede confirmação): nada mais é cobrado (aviso
+  pendente cancelado na hora). **A loja segue no ar** com os créditos que sobraram; só não entram créditos novos.
+  Uma cobrança já enviada ao Mercado Pago não é desfeita.
+- **Reativar**: dentro do mês já pago só religa (nada é cobrado agora; a cobrança fica para o vencimento). Com o mês
+  vencido, cobra o plano na hora (com confirmação) e o mês recomeça.
+- **Recusada.** Mensalidade recusada/cancelada: o ciclo termina `failed`, o plano **para** (não tenta de novo
+  sozinho) e a vendedora recebe push + e-mail "Não conseguimos cobrar sua mensalidade". A loja segue no ar com os
+  créditos que tem. Ela troca o cartão e reativa.
+- **Cartão.** Digitado nos campos seguros do Mercado Pago (MercadoPago.js); a plataforma só guarda os ids do
+  cliente/perfil de pagamento, a bandeira e os 4 últimos dígitos. Trocar o cartão não muda a situação do plano.
+  Remover o cartão só aparece com o plano parado (sem cartão não há plano).
 - **Um ciclo por vez, uma cobrança por ciclo.** No máximo um ciclo aberto por loja (avisado ou cobrando) e no
   máximo um pagamento por ciclo (índices únicos); o id do pagamento é a chave de idempotência no Mercado Pago;
-  os créditos entram pelo mesmo caminho da compra (pagamento travado + um lançamento `purchase` por pagamento no
-  extrato). O extrato mostra "Renovação automática".
-- **Recusada.** Cobrança recusada/cancelada: o ciclo termina `failed`, a renovação é **desligada** (não tenta de
-  novo sozinha) e a vendedora recebe push + e-mail "Não conseguimos renovar seus créditos". Ela religa ou troca o
-  cartão no painel. Desligar depois de a cobrança já ter sido enviada não desfaz a cobrança.
+  os créditos entram pelo mesmo caminho de qualquer compra (pagamento travado + um lançamento `purchase` por
+  pagamento). Cobrança na hora (troca/reativação) é recusada se já há cobrança do plano em andamento.
+- **Pagamentos** (`payments.source`): `subscription` = plano cobrado na hora (primeiro mês, troca para plano maior,
+  reativação depois do vencimento; `payment_initiator: customer`); `auto_renewal` = mensalidade cobrada pelo worker
+  (`merchant`); `checkout` = créditos avulsos (Checkout Pro). O extrato mostra "Plano X (pago na hora)",
+  "Mensalidade do plano X" ou "Créditos avulsos".
 - **Worker.** `cron.auto-renew` a cada 15 min: abre ciclos (aviso), cobra os vencidos e concilia cobranças sem
-  resposta há 30 min (consulta a order; sem order, reenvia com a mesma chave de idempotência).
-- Com a renovação pronta (ligada + cartão), o aviso de saldo baixo (§6.9) é substituído pelo aviso da renovação.
+  resposta há 30 min (mensalidades e cobranças na hora: consulta a order; sem order, reenvia com a mesma chave de
+  idempotência). Recusa HTTP do Mercado Pago marca o pagamento recusado; erro de rede deixa pendente para a
+  conciliação.
+- O aviso de saldo baixo (§6.9) continua valendo com o plano ativo (sugere créditos avulsos ou subir de plano).
 
 ## 6. Área da vendedora
 
@@ -485,7 +514,7 @@ A vendedora pode deixar o pacote ser recomprado sozinho quando os créditos esti
 No topo, "Como a sua loja funciona" (aberto no primeiro acesso): materiais → produtos → capas e modelos prontos →
 a cliente personaliza (só os textos) → a vendedora recebe o arquivo pronto. Cada etapa explica a regra que importa.
 
-1. Loja: nome, link (`slug`), foto de perfil, banner, WhatsApp. Só depois do primeiro pacote pago (§5.4.1). Criada a loja, começa o tutorial guiado
+1. Loja: nome, link (`slug`), foto de perfil, banner, WhatsApp. Só depois do primeiro mês pago (§5.4.1). Criada a loja, começa o tutorial guiado
    obrigatório (§6.2.1), que cobre materiais, capas, produto e modelo pronto; esta lista continua como o
    passo a passo completo (com fontes, folha de teste e divulgação) no Início. **Mesma ordem e mesmas regras do
    tutorial**: as etapas 2 a 5 contam como feitas pelos mesmos dados no banco que o tutorial confere.
@@ -717,8 +746,8 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 ### 6.9 Notificações à vendedora (sem WhatsApp automático)
 
 - **Push (PWA) + e-mail** para: pedido novo, pedido em espera por falta de crédito, saldo baixo
-  (≤ 5 disponíveis; não sai quando a renovação automática está pronta), pedido perto de expirar, e na renovação
-  automática (§5.5): aviso de renovação agendada (24 h antes), créditos renovados, cobrança recusada.
+  (≤ 5 disponíveis; sugere créditos avulsos ou subir de plano), pedido perto de expirar, e no plano mensal (§5.5):
+  mensalidade agendada (3 dias antes), mensalidade paga (créditos do mês adicionados), cobrança recusada.
 - **Aviso no Início do painel**: sempre que chegaram pedidos desde a última vez que a vendedora viu a lista, um bloco
   destacado no topo do Início — "3 pedidos novos desde sua última visita" — lista os mais recentes (nº, cliente,
   hora; até 5, "e mais N") com link para cada um, botão "Ver todos os pedidos" e "Já vi, dispensar".
@@ -728,12 +757,13 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
     ou **dispensa o aviso** — nunca só por abrir o Início — e só até o momento em que aquela tela foi montada
     (pedido que chega nesse meio-tempo continua novo).
 
-### 6.10 Compra de créditos
+### 6.10 Créditos e plano
 
-Tela de vendas: o que é um crédito, pacotes, destaque no de 100, calculadora de horas economizadas (§8).
-A primeira compra acontece antes da loja, em `/painel/comecar` (§5.4.1). Na primeira compra, a opção "Renovar automaticamente quando os créditos estiverem acabando" (marcada) fica acima dos
-botões de compra; depois, o bloco "Renovação automática" (liga/desliga, pacote, cartão, aviso pendente) fica na
-mesma tela (§5.5).
+Tela `/painel/creditos`, nesta ordem: aviso da mensalidade (se houver), saldo, **"Seu plano"** (`#plano`: plano,
+situação, próxima cobrança, cancelar/reativar, trocar de plano, cartão; §5.5), **"Créditos avulsos"** (`#avulsos`:
+os pacotes pagos uma vez no Checkout Pro), o que é um crédito, calculadora de horas economizadas (§8) e extrato.
+A primeira assinatura acontece antes da loja, em `/painel/comecar` (§5.4.1). O Início mostra o saldo e, com o plano
+ativo, "Plano X: +N créditos em DD/MM".
 
 ## 7. Retenção de dados (LGPD e custo)
 
@@ -769,14 +799,18 @@ prontos no lançamento (licenças de capas e fontes são responsabilidade da ven
 Em `dominio.com.br/`. Objetivo único: fazer a vendedora começar e comprar créditos.
 O texto fala da **dor da vendedora** (montar pedido no WhatsApp, refazer capa, nome errado, tempo perdido), não do
 trabalho da cliente: "a cliente monta o pedido" passa a impressão de esforço e afasta a cliente final.
-Seções: o que é; **a dor que resolvemos** (logo abaixo do hero); demo (3D); **pacotes e preços com a calculadora**
+Seções: o que é; **a dor que resolvemos** (logo abaixo do hero); demo (3D); **planos e preços com a calculadora**
 (mesma seção, com um botão "Veja como a loja funciona"); como funciona (passo a passo da loja, logo abaixo da
 calculadora); dúvidas frequentes; chamada para começar. A chamada "Criar loja" fica sempre visível
-(cabeçalho fixo) e leva aos pacotes. O pacote em destaque leva o selo "Melhor escolha".
+(cabeçalho fixo) e leva aos planos. O plano em destaque leva o selo "Melhor escolha".
+**Planos**: o preço por produto é o número principal; abaixo, "Plano mensal: R$ X/mês por N créditos a cada mês"
+e o botão "Assinar X". Nada de "sem mensalidade" nem "créditos não expiram": a landing diz que é um plano
+mensal no cartão, que os créditos entram todo mês, que o que sobra acumula e que dá para cancelar quando quiser.
 
 **Calculadora**: "Quantos produtos personalizados você faz por mês?" (10–500) + "Quanto tempo você leva hoje
-em cada um?" (padrão **20 min**, editável) → horas economizadas no mês, pacote ideal, custo e custo por hora economizada.
-O botão da calculadora compra o pacote ideal.
+em cada um?" (padrão **20 min**, editável) → horas economizadas no mês, plano ideal (com o preço por mês e se cobre o
+mês), custo dos produtos no mês (produtos × preço por produto do plano) e custo por hora economizada.
+O botão da calculadora assina o plano ideal.
 
 ## 9. Painel administrativo (dono da plataforma)
 
@@ -801,7 +835,7 @@ produtos gerados, receita do mês). Fora do MVP: entrar como a vendedora.
 
 ## 11. Pendências do dono
 
-1. ~~Créditos de cortesia no cadastro~~: decidido, não há; a loja exige o primeiro pacote pago (§5.4.1).
+1. ~~Créditos de cortesia no cadastro~~: decidido, não há; a loja exige o primeiro mês pago (§5.4.1).
 2. Domínio da plataforma. O nome está decidido: **Capricha** (`NEXT_PUBLIC_BRAND_NAME`; identidade em `DESIGN.md`).
 3. Validar presets de tamanho (A6, colegial, universitário, A4) com fornecedores.
 4. Texto final dos Termos de Uso e da Política de Privacidade.
