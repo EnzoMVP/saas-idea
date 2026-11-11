@@ -31,8 +31,9 @@ O pagamento da cliente final **não passa** pela plataforma. A plataforma só ve
 | Modelo pronto       | `Design`            | Capa + produto + layout de textos + opções padrão               |
 | Regras do modelo    | `DesignRules`       | O que a cliente muda nos modelos prontos (do produto, herdadas) |
 | Layout de texto     | `TextLayout`        | Conjunto de caixas de texto (até 5)                             |
-| Caixa de texto      | `TextBox`           | Texto, fonte, cor, tamanho, posição, tarja                      |
+| Caixa de texto      | `TextBox`           | Texto, fonte, cor ou degradê, tamanho, posição, tarja           |
 | Tarja               | `TextBox.plate`     | Fundo opcional atrás do texto                                   |
+| Degradê             | `TextBox.gradient`  | Texto em duas cores (`colorHex` → `toHex`) e direção            |
 | Contracapa          | `BackCover`         | Peça de trás: imagem, "igual à capa" ou cor sólida              |
 | Miolo               | `Interior`          | Páginas internas: sempre uma opção da vendedora                 |
 | Envelope canguru    | `PocketEnvelope`    | Bolso interno: sempre uma opção da vendedora                    |
@@ -203,6 +204,11 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 - Até **5 caixas de texto** por capa (todas as ferramentas valem no modelo pronto, no "Faça você mesmo" e no
   painel — §4.2). Cada uma: texto, fonte, cor, tamanho, posição (arrastar), alinhamento,
   **tarja** opcional (com/sem, cor, opacidade, cantos arredondados).
+- Cor do texto: **uma cor** ou **degradê** (aba "Cor" → "Uma cor | Degradê"). O degradê vai de uma primeira a uma
+  segunda cor, na direção escolhida — da esquerda para a direita, de cima para baixo ou na diagonal —, ao longo da
+  linha escrita (não da caixa inteira: nome curto também mostra as duas cores). Há degradês prontos e as duas cores
+  podem ser trocadas. Editor, 3D, miniatura e PDF desenham o mesmo degradê (`textGradient` do motor; sRGB, sem
+  CMYK). No modelo pronto, o degradê faz parte da aparência que a vendedora define (§6.6).
 - Caixa presa à área segura (arrastar e redimensionar respeitam o limite).
 - Tamanho do texto mudado **direto na capa**: bolinha no canto da caixa selecionada (puxar para fora aumenta,
   para dentro diminui) ou pinça com dois dedos; letra e largura da caixa mudam juntas. Sem controle deslizante.
