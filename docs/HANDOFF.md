@@ -28,5 +28,3 @@ Como rodar: `README.md`. Deploy: `docs/deploy.md`.
 - Logs de acesso de 6 meses (Marco Civil, art. 15): obrigatórios quando a operação for pessoa jurídica; a Política
   já diz "quando a lei exigir". Implementar ao abrir CNPJ.
 - Confirmação de e-mail no cadastro; envio de remarketing (hoje só lista e planilha).
-- Pequenos: `apps/worker/scripts/seed-orders.ts` cria capas sem miniatura; miniaturas de pedido usam URL assinada;
-  conferir margem dupla (`px-4` + `px-4`) em páginas do painel a 360px; `hero-visual.tsx` não usa o `Preview3D`.
