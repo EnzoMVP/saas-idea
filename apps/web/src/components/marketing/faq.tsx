@@ -33,11 +33,11 @@ export function faqItems(brand: string): FaqItem[] {
     },
     {
       q: "Quanto custa?",
-      a: `É um plano mensal: você escolhe quantos créditos recebe por mês e cria a loja logo depois da assinatura. Cada produto personalizado aprovado usa 1 crédito, a partir de ${formatBRL(lowestUnitPriceCents())} por produto. A cobrança é no cartão, todo mês na mesma data, e os créditos que sobram continuam com você no mês seguinte. Sem fidelidade: cancele quando quiser.`,
+      a: `É um plano mensal: você escolhe quantos créditos recebe por mês e cria a loja logo depois da assinatura. Cada produto personalizado aprovado usa 1 crédito, a partir de ${formatBRL(lowestUnitPriceCents())} por produto. A cobrança é no cartão de crédito, pelo Mercado Pago, todo mês na mesma data, e os créditos que sobram continuam com você no mês seguinte. Sem fidelidade: cancele quando quiser.`,
     },
     {
       q: "O que acontece se meus créditos acabarem?",
-      a: "Nada se perde. Os pedidos novos ficam em espera e entram para aprovação, na ordem em que chegaram, quando chegam os créditos do mês seguinte ou quando você compra créditos avulsos (pagos uma vez só) ou sobe de plano. Para não acumular, a loja pausa novos pedidos depois de 10 itens em espera.",
+      a: "Nada se perde. Os pedidos novos ficam em espera e entram para aprovação, na ordem em que chegaram, quando chegam os créditos do mês seguinte ou quando você sobe de plano: subir vale na hora, você paga só a diferença pelos dias que faltam e a diferença de créditos entra na mesma hora. Para não acumular, a loja pausa novos pedidos depois de 10 itens em espera.",
     },
     {
       q: "Qual a diferença entre modelo pronto e faça você mesmo?",

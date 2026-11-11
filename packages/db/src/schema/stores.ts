@@ -1,4 +1,4 @@
-import type { AutoRenewCycleStatus, CreditEntryKind } from "@capaki/domain";
+import type { CreditEntryKind, SubscriptionStatus } from "@capaki/domain";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -174,9 +174,78 @@ export const creditLedger = pgTable(
 ).enableRLS();
 
 /**
- * Compras de créditos via Mercado Pago. A primeira compra acontece antes de existir a loja (§5.4.1):
- * `store_id` nulo + `user_id` da compradora. Ao criar a loja, os pagamentos sem loja da usuária
- * recebem o `store_id` e os aprovados são creditados (um lançamento `purchase` por pagamento).
+ * Assinatura mensal no Mercado Pago (§5.5, `/preapproval`): quem guarda o cartão e cobra todo mês é o
+ * Mercado Pago. A primeira assinatura acontece antes de existir a loja (§5.4.1): `store_id` nulo até a
+ * loja ser criada. No máximo uma assinatura não cancelada por pessoa.
+ */
+export const subscriptions = pgTable(
+  "subscriptions",
+  {
+    id: id(),
+    userId: text("user_id").notNull(),
+    storeId: uuid("store_id").references(() => stores.id, {
+      onDelete: "cascade",
+    }),
+    /** id do preapproval no Mercado Pago (null até a criação responder). */
+    mpPreapprovalId: text("mp_preapproval_id"),
+    /** Plano atual (chave de CREDIT_PACKS): créditos de cada cobrança. */
+    packKey: text("pack_key").notNull(),
+    /** Plano menor agendado para a próxima cobrança (o valor no Mercado Pago já foi trocado). */
+    nextPackKey: text("next_pack_key"),
+    /** Valor cobrado por mês no Mercado Pago agora (centavos). */
+    priceCents: integer("price_cents").notNull(),
+    status: text("status").$type<SubscriptionStatus>().notNull(),
+    /** Fim do mês pago (próxima cobrança). null = nenhuma cobrança aprovada ainda. */
+    currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+    /** Cupom de criadora da primeira assinatura (§5.4.2): bônus no primeiro pagamento aprovado. */
+    couponCode: text("coupon_code"),
+    couponBonusCredits: integer("coupon_bonus_credits").notNull().default(0),
+    /** Só para exibir ("Visa •••• 4242"): o cartão fica no Mercado Pago. */
+    cardBrand: text("card_brand"),
+    cardLast4: text("card_last4"),
+    /** O valor no Mercado Pago precisa ser atualizado para `priceCents` (falhou na hora; o worker repete). */
+    amountSyncPending: boolean("amount_sync_pending").notNull().default(false),
+    /** Última conferência com o Mercado Pago (worker). */
+    syncedAt: timestamp("synced_at", { withTimezone: true }),
+    /** user = cancelou no painel; provider = cancelada/pausada no Mercado Pago; first_charge_failed. */
+    cancelReason: text("cancel_reason", {
+      enum: ["user", "provider", "first_charge_failed"],
+    }),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("subscriptions_mp_preapproval_key").on(t.mpPreapprovalId),
+    uniqueIndex("subscriptions_live_user_key")
+      .on(t.userId)
+      .where(sql`${t.status} <> 'cancelled'`),
+    index("subscriptions_store_idx").on(t.storeId, t.createdAt),
+    check(
+      "subscriptions_status_check",
+      sql`${t.status} IN ('pending', 'authorized', 'active', 'past_due', 'cancelled')`,
+    ),
+    tenantPolicy(),
+    // Assinatura sem loja: só a própria usuária vê (contexto `app.user_id`, ver `withUser`).
+    pgPolicy("subscriptions_user_unclaimed", {
+      for: "all",
+      to: RUNTIME_ROLE,
+      using: sql.raw(
+        "store_id IS NULL AND user_id = nullif(current_setting('app.user_id', true), '')",
+      ),
+      withCheck: sql.raw(
+        "store_id IS NULL AND user_id = nullif(current_setting('app.user_id', true), '')",
+      ),
+    }),
+  ],
+).enableRLS();
+
+/**
+ * Pagamentos via Mercado Pago: cada cobrança da assinatura (`source = subscription`, uma por fatura
+ * mensal) e cada diferença paga ao subir de plano (`upgrade`). `checkout` = compras antigas de pacotes.
+ * A primeira cobrança acontece antes de existir a loja (§5.4.1): `store_id` nulo + `user_id`. Ao criar a
+ * loja, os pagamentos sem loja da usuária recebem o `store_id` e os aprovados são creditados (um
+ * lançamento `purchase` por pagamento).
  */
 export const payments = pgTable(
   "payments",
@@ -201,25 +270,23 @@ export const payments = pgTable(
       .default("pending"),
     raw: jsonb("raw"),
     /**
-     * checkout = créditos avulsos (Checkout Pro, Pix ou cartão);
-     * subscription = plano cobrado na hora no cartão salvo (primeira assinatura, troca para plano maior,
-     * reativação depois do vencimento); auto_renewal = mensalidade cobrada pelo worker no vencimento (§5.5).
+     * subscription = cobrança mensal da assinatura (§5.5); upgrade = diferença paga ao subir de plano;
+     * checkout = compra antiga de pacote (antes do plano mensal), só leitura.
      */
     source: text("source", {
-      enum: ["checkout", "subscription", "auto_renewal"],
+      enum: ["checkout", "subscription", "upgrade"],
     })
       .notNull()
       .default("checkout"),
-    /** Antigo ("Renovar automaticamente" no checkout, antes do plano mensal). Só leitura de dados velhos. */
+    /** Antigo ("Renovar automaticamente" no checkout). Só leitura de dados velhos. */
     autoRenewOptIn: boolean("auto_renew_opt_in").notNull().default(false),
-    /**
-     * Primeira assinatura, antes de existir a loja (§5.4.1): o cartão cadastrado no Mercado Pago (cliente +
-     * perfil de pagamento). Ao criar a loja, vira o cartão do plano (`auto_renew_settings`).
-     */
-    providerCustomerId: text("provider_customer_id"),
-    providerPaymentProfileId: text("provider_payment_profile_id"),
-    cardBrand: text("card_brand"),
-    cardLast4: text("card_last4"),
+    subscriptionId: uuid("subscription_id").references(() => subscriptions.id, {
+      onDelete: "set null",
+    }),
+    /** Fatura da assinatura no Mercado Pago (`/authorized_payments/{id}`): uma linha por fatura. */
+    providerInvoiceId: text("provider_invoice_id"),
+    /** Upgrade: plano para o qual subiu (vira o plano da assinatura quando aprovado). */
+    upgradeToPackKey: text("upgrade_to_pack_key"),
     /** Cupom de criadora usado nesta compra (§5.4.2), já normalizado; null = sem cupom. */
     couponCode: text("coupon_code"),
     /** Bônus do cupom (créditos extras, além de `credits`). Entra uma vez por loja. */
@@ -229,6 +296,8 @@ export const payments = pgTable(
   },
   (t) => [
     uniqueIndex("payments_provider_payment_key").on(t.providerPaymentId),
+    uniqueIndex("payments_provider_invoice_key").on(t.providerInvoiceId),
+    index("payments_subscription_idx").on(t.subscriptionId, t.createdAt),
     index("payments_store_idx").on(t.storeId, t.createdAt),
     index("payments_coupon_idx")
       .on(t.couponCode)
@@ -252,78 +321,6 @@ export const payments = pgTable(
         "store_id IS NULL AND user_id = nullif(current_setting('app.user_id', true), '')",
       ),
     }),
-  ],
-).enableRLS();
-
-/**
- * Plano mensal da loja (§5.5): uma linha por loja. O cartão fica no Mercado Pago
- * (cliente + perfil de pagamento); aqui só os ids e o final do cartão para exibir.
- */
-export const autoRenewSettings = pgTable(
-  "auto_renew_settings",
-  {
-    storeId: storeId(() => stores.id).primaryKey(),
-    /** Plano ativo: cobra a mensalidade no vencimento. false = cancelado ou parado por cobrança recusada. */
-    enabled: boolean("enabled").notNull().default(false),
-    /** Plano cobrado no próximo vencimento (chave de CREDIT_PACKS). */
-    packKey: text("pack_key").notNull(),
-    /** Vencimento do mês atual = próxima cobrança. null = o plano nunca começou (lojas antigas/de teste). */
-    currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
-    providerCustomerId: text("provider_customer_id"),
-    providerPaymentProfileId: text("provider_payment_profile_id"),
-    cardBrand: text("card_brand"),
-    cardLast4: text("card_last4"),
-    /** Por que foi desligada pelo sistema (ex.: cobrança recusada). null = ligada/desligada pela vendedora. */
-    disabledReason: text("disabled_reason", { enum: ["charge_failed"] }),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  () => [tenantPolicy()],
-).enableRLS();
-
-/**
- * Cada renovação: aviso → (24 h) → cobrança. No máximo UM ciclo aberto por loja (índice parcial) e
- * no máximo um pagamento por ciclo (índice único): nunca cobra duas vezes.
- */
-export const autoRenewCycles = pgTable(
-  "auto_renew_cycles",
-  {
-    id: id(),
-    storeId: storeId(() => stores.id),
-    status: text("status").$type<AutoRenewCycleStatus>().notNull(),
-    packKey: text("pack_key").notNull(),
-    credits: integer("credits").notNull(),
-    amountCents: integer("amount_cents").notNull(),
-    /** Disponível no momento do aviso. */
-    availableAtNotice: integer("available_at_notice").notNull(),
-    /** Abertura do ciclo (ou reenvio do aviso). */
-    notifiedAt: timestamp("notified_at", { withTimezone: true }).notNull(),
-    /** Quando o push/e-mail do aviso saiu. A cobrança só sai 24 h depois disso. */
-    noticeSentAt: timestamp("notice_sent_at", { withTimezone: true }),
-    /** A cobrança não sai antes disso (aviso com antecedência). */
-    chargeAfter: timestamp("charge_after", { withTimezone: true }).notNull(),
-    paymentId: uuid("payment_id").references(() => payments.id, {
-      onDelete: "set null",
-    }),
-    chargedAt: timestamp("charged_at", { withTimezone: true }),
-    finishedAt: timestamp("finished_at", { withTimezone: true }),
-    /** skipped: AutoRenewSkipReason; failed: status/detalhe do provedor. */
-    outcomeReason: text("outcome_reason"),
-    createdAt: createdAt(),
-  },
-  (t) => [
-    uniqueIndex("auto_renew_cycles_open_key")
-      .on(t.storeId)
-      .where(sql`${t.status} IN ('notified', 'charging')`),
-    uniqueIndex("auto_renew_cycles_payment_key")
-      .on(t.paymentId)
-      .where(sql`${t.paymentId} IS NOT NULL`),
-    index("auto_renew_cycles_store_idx").on(t.storeId, t.createdAt),
-    check(
-      "auto_renew_cycles_status_check",
-      sql`${t.status} IN ('notified', 'charging', 'succeeded', 'failed', 'skipped')`,
-    ),
-    tenantPolicy(),
   ],
 ).enableRLS();
 
@@ -378,4 +375,25 @@ export const archivedPayments = pgTable(
       .defaultNow(),
   },
   (t) => [index("archived_payments_created_idx").on(t.paymentCreatedAt)],
+).enableRLS();
+
+/**
+ * Avisos recebidos do Mercado Pago (webhook): para depurar e conferir que cada um foi processado.
+ * RLS ligado sem política: só a conexão de sistema lê.
+ */
+export const webhookEvents = pgTable(
+  "webhook_events",
+  {
+    id: id(),
+    provider: text("provider").notNull().default("mercadopago"),
+    /** subscription_preapproval | subscription_authorized_payment | payment ... */
+    topic: text("topic").notNull(),
+    resourceId: text("resource_id").notNull(),
+    receivedAt: timestamp("received_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+    error: text("error"),
+  },
+  (t) => [index("webhook_events_resource_idx").on(t.topic, t.resourceId)],
 ).enableRLS();

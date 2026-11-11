@@ -1,22 +1,23 @@
-// Compra de pacotes de créditos (§5.4, §6.10). O provedor (Mercado Pago) fica em apps/web/src/lib/payments;
-// aqui só o registro do pagamento e a liberação idempotente dos créditos.
+// Pagamentos (§5.4, §5.5): cada cobrança da assinatura mensal e cada diferença paga ao subir de plano.
+// Aqui só o registro do pagamento e a liberação idempotente dos créditos; o Mercado Pago fica em
+// ./subscription.
 
-import { getSystemDb, schema, withStore, withUser } from "@capaki/db";
+import { getSystemDb, schema, type Tx, withStore, withUser } from "@capaki/db";
 import {
   COUPON_ERROR_MESSAGES,
   type CouponCheck,
   checkCreatorCoupon,
-  findCreditPack,
   normalizeCouponCode,
 } from "@capaki/domain";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
-import {
-  applySubscriptionPayment,
-  settleAutoRenewPayment,
-} from "./auto-renew/settle";
 import { OrdersError } from "./errors";
 import { dispatchJobs, type QueuedJob } from "./jobs";
 import { addCouponBonus, addPurchasedCredits } from "./ledger";
+import { runSubscriptionEffects } from "./subscription/effects";
+import {
+  type SubscriptionEffects,
+  settleSubscriptionPayment,
+} from "./subscription/settle";
 import { promoteHeldOrders } from "./transitions";
 
 const { payments } = schema;
@@ -24,36 +25,6 @@ const { payments } = schema;
 export type PaymentRow = typeof payments.$inferSelect;
 export type PaymentStatus = PaymentRow["status"];
 
-/**
- * Créditos avulsos (§5.4): cria o pagamento pendente do pacote escolhido, pago uma vez só no Checkout Pro.
- * O id vira o `external_reference` no provedor.
- */
-export async function createPendingPayment(
-  storeId: string,
-  packKey: string,
-): Promise<PaymentRow> {
-  const pack = findCreditPack(packKey);
-  if (!pack)
-    throw new OrdersError("invalid_input", "Pacote de créditos inválido.");
-  return withStore(storeId, async (tx) => {
-    const [row] = await tx
-      .insert(payments)
-      .values({
-        storeId,
-        packKey: pack.key,
-        credits: pack.credits,
-        amountCents: pack.priceCents,
-      })
-      .returning();
-    if (!row) throw new Error("falha ao criar pagamento");
-    return row;
-  });
-}
-
-/**
- * Primeira compra, antes de existir a loja (§5.4.1): o pagamento fica com a usuária (`store_id` nulo)
- * e só vira crédito quando ela cria a loja (`createStoreFromPurchase`).
- */
 /** Cupom válido para esta pessoa, com o nome da criadora (para a tela mostrar). */
 export type UserCouponCheck =
   | (Extract<CouponCheck, { ok: true }> & { creatorName: string })
@@ -100,65 +71,6 @@ export async function checkCouponForUser(
   return { ...check, creatorName: coupon?.creatorName ?? "" };
 }
 
-/**
- * Primeira assinatura, antes de existir a loja (§5.4.1): pagamento da usuária (`store_id` nulo) do plano
- * escolhido, com o cartão já cadastrado no Mercado Pago (a cobrança sai em seguida, no cartão salvo).
- */
-export async function createUserSubscriptionPayment(
-  userId: string,
-  packKey: string,
-  card: {
-    providerCustomerId: string;
-    providerPaymentProfileId: string;
-    cardBrand: string;
-    cardLast4: string;
-  },
-  /** Cupom de criadora digitado (vazio = sem cupom). */
-  couponRaw: string | null = null,
-): Promise<PaymentRow> {
-  const pack = findCreditPack(packKey);
-  if (!pack)
-    throw new OrdersError("invalid_input", "Pacote de créditos inválido.");
-  let coupon: { code: string; bonusCredits: number } | null = null;
-  if (couponRaw?.trim()) {
-    const check = await checkCouponForUser(userId, couponRaw);
-    if (!check.ok) throw new OrdersError("invalid_coupon", check.message);
-    coupon = check;
-  }
-  return withUser(userId, async (tx) => {
-    const [row] = await tx
-      .insert(payments)
-      .values({
-        storeId: null,
-        userId,
-        packKey: pack.key,
-        credits: pack.credits,
-        amountCents: pack.priceCents,
-        source: "subscription",
-        ...card,
-        couponCode: coupon?.code ?? null,
-        couponBonusCredits: coupon?.bonusCredits ?? 0,
-      })
-      .returning();
-    if (!row) throw new Error("falha ao criar pagamento");
-    return row;
-  });
-}
-
-/** Grava o id da order no provedor de um pagamento sem loja. */
-export async function setUserPaymentPreference(
-  userId: string,
-  paymentId: string,
-  providerPreferenceId: string,
-): Promise<void> {
-  await withUser(userId, (tx) =>
-    tx
-      .update(payments)
-      .set({ providerPreferenceId })
-      .where(eq(payments.id, paymentId)),
-  );
-}
-
 /** Pagamentos da usuária ainda sem loja, do mais novo ao mais antigo. */
 export async function listUnclaimedPayments(
   userId: string,
@@ -192,19 +104,6 @@ export async function getUnclaimedPayment(
   return row ?? null;
 }
 
-export async function setPaymentPreference(
-  storeId: string,
-  paymentId: string,
-  providerPreferenceId: string,
-): Promise<void> {
-  await withStore(storeId, (tx) =>
-    tx
-      .update(payments)
-      .set({ providerPreferenceId })
-      .where(eq(payments.id, paymentId)),
-  );
-}
-
 export interface ProviderPaymentUpdate {
   /** Nosso id (external_reference). */
   paymentId: string;
@@ -215,6 +114,8 @@ export interface ProviderPaymentUpdate {
   paidAmountCents: number | null;
   raw?: unknown;
   now?: Date;
+  /** Cobrança da assinatura: próxima cobrança informada pelo Mercado Pago (fim do mês pago). */
+  nextPaymentDate?: Date | null;
 }
 
 export interface PaymentUpdateResult {
@@ -230,13 +131,33 @@ export interface PaymentUpdateResult {
 }
 
 /**
- * Aplica o status informado pelo provedor. Aprovado → credita o pacote uma única vez e promove a
- * fila de espera, tudo numa transação com o pagamento travado.
+ * Aplica o status informado pelo provedor. Aprovado → credita uma única vez e promove a fila de
+ * espera, tudo numa transação com o pagamento travado. Cobranças da assinatura atualizam a assinatura
+ * na mesma transação (./subscription/settle).
  */
 export async function applyPaymentUpdate(
   update: ProviderPaymentUpdate,
 ): Promise<PaymentUpdateResult> {
-  const { result, jobs } = await getSystemDb().transaction(async (tx) => {
+  const { result, jobs, effects } = await getSystemDb().transaction((tx) =>
+    applyPaymentUpdateTx(tx, update),
+  );
+  await dispatchJobs(jobs);
+  await runSubscriptionEffects(effects);
+  return result;
+}
+
+export interface PaymentUpdateTxResult {
+  result: PaymentUpdateResult;
+  jobs: QueuedJob[];
+  effects: SubscriptionEffects;
+}
+
+/** O mesmo que `applyPaymentUpdate`, dentro de uma transação aberta (quem chama despacha jobs/efeitos). */
+export async function applyPaymentUpdateTx(
+  tx: Tx,
+  update: ProviderPaymentUpdate,
+): Promise<PaymentUpdateTxResult> {
+  {
     const [payment] = await tx
       .select()
       .from(payments)
@@ -245,6 +166,18 @@ export async function applyPaymentUpdate(
     if (!payment)
       throw new OrdersError("not_found", "Pagamento não encontrado.");
     const jobs: QueuedJob[] = [];
+    const now = update.now ?? new Date();
+    const settle = async (after: PaymentRow) => {
+      const r = await settleSubscriptionPayment(
+        tx,
+        payment,
+        after,
+        now,
+        update.nextPaymentDate ?? null,
+      );
+      jobs.push(...r.jobs);
+      return r.effects;
+    };
 
     if (payment.status === "approved") {
       // Já creditado. Só registramos estorno (créditos não são retirados automaticamente).
@@ -254,6 +187,7 @@ export async function applyPaymentUpdate(
           .set({ status: "refunded", raw: update.raw ?? payment.raw })
           .where(eq(payments.id, payment.id))
           .returning();
+        const effects = await settle(row ?? payment);
         return {
           result: {
             payment: row ?? payment,
@@ -261,19 +195,14 @@ export async function applyPaymentUpdate(
             promotedOrderIds: [],
           },
           jobs,
+          effects,
         };
       }
-      // Repetição (webhook duplicado, conciliação): garante o ciclo da renovação encerrado.
-      jobs.push(
-        ...(await settleAutoRenewPayment(
-          tx,
-          payment,
-          update.now ?? new Date(),
-        )),
-      );
+      // Repetição (webhook duplicado, conciliação): nada muda.
       return {
         result: { payment, credited: false, promotedOrderIds: [] },
         jobs,
+        effects: {},
       };
     }
 
@@ -288,14 +217,8 @@ export async function applyPaymentUpdate(
         })
         .where(eq(payments.id, payment.id))
         .returning();
-      // Renovação recusada/cancelada: encerra o ciclo e desliga a renovação.
-      jobs.push(
-        ...(await settleAutoRenewPayment(
-          tx,
-          row ?? payment,
-          update.now ?? new Date(),
-        )),
-      );
+      // Cobrança da assinatura recusada: assinatura em atraso (ou cancelada, se era a primeira).
+      const effects = await settle(row ?? payment);
       return {
         result: {
           payment: row ?? payment,
@@ -303,6 +226,7 @@ export async function applyPaymentUpdate(
           promotedOrderIds: [],
         },
         jobs,
+        effects,
       };
     }
 
@@ -312,10 +236,9 @@ export async function applyPaymentUpdate(
     )
       throw new OrdersError(
         "invalid_amount",
-        `Valor pago (${update.paidAmountCents}) menor que o do pacote (${payment.amountCents}).`,
+        `Valor pago (${update.paidAmountCents}) menor que o cobrado (${payment.amountCents}).`,
       );
 
-    const now = update.now ?? new Date();
     const [row] = await tx
       .update(payments)
       .set({
@@ -327,40 +250,39 @@ export async function applyPaymentUpdate(
       })
       .where(eq(payments.id, payment.id))
       .returning();
-    // Compra antes da loja (§5.4.1): fica aprovada e "não usada"; vira crédito ao criar a loja.
+    const approvedRow: PaymentRow = row ?? {
+      ...payment,
+      status: "approved",
+      approvedAt: now,
+    };
+    const effects = await settle(approvedRow);
+    // Primeira cobrança antes da loja (§5.4.1): fica aprovada e "não usada"; vira crédito ao criar a loja.
     if (!payment.storeId)
       return {
         result: {
-          payment: row ?? payment,
+          payment: approvedRow,
           credited: false,
           awaitingStore: true,
           promotedOrderIds: [],
         },
         jobs,
+        effects,
       };
     await addPurchasedCredits(tx, payment.storeId, payment.id, payment.credits);
     // Primeira compra com cupom aprovada depois de a loja existir: o bônus entra junto (uma vez por loja).
     await addCouponBonus(tx, payment.storeId, payment);
     const promoted = await promoteHeldOrders(tx, payment.storeId, now);
     jobs.push(...promoted.jobs);
-    const approvedRow = row ?? {
-      ...payment,
-      status: "approved" as const,
-      approvedAt: now,
-    };
-    await applySubscriptionPayment(tx, approvedRow, now);
-    jobs.push(...(await settleAutoRenewPayment(tx, approvedRow, now)));
     return {
       result: {
-        payment: row ?? payment,
+        payment: approvedRow,
         credited: true,
         promotedOrderIds: promoted.promotedOrderIds,
       },
       jobs,
+      effects,
     };
-  });
-  await dispatchJobs(jobs);
-  return result;
+  }
 }
 
 /** Para a tela de retorno do checkout: status atual de um pagamento da loja. */

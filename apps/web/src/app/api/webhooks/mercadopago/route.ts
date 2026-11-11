@@ -1,25 +1,40 @@
-// Webhook do Mercado Pago (Orders API). Fluxo seguro (pesquisa técnica §14):
-// valida x-signature → consulta a order na API → credita com idempotência (pagamento travado +
-// índice único no extrato). Erro inesperado devolve 500 para o Mercado Pago tentar de novo.
-import { applyPaymentUpdate, isOrdersError } from "@capaki/orders";
-import type { NextRequest } from "next/server";
+// Webhook do Mercado Pago (assinatura mensal, §5.5). Fluxo seguro (pesquisa técnica §14):
+// valida x-signature → registra o aviso → consulta o recurso na API (nunca confia no corpo) → aplica com
+// idempotência (um pagamento por fatura, pagamento travado + índice único no extrato).
+// Tópicos: subscription_preapproval (assinatura), subscription_authorized_payment (cobrança mensal) e
+// payment (diferença paga ao subir de plano). Erro inesperado devolve 500 para o Mercado Pago repetir.
 import {
-  fetchProviderOrder,
-  mercadoPagoEnabled,
-  validateWebhookSignature,
-} from "@/lib/payments/mercadopago";
+  isOrdersError,
+  processMercadoPagoNotification,
+  subscriptionProviderEnabled,
+} from "@capaki/orders";
+import type { NextRequest } from "next/server";
+import { validateWebhookSignature } from "@/lib/billing/webhook";
 
 interface WebhookBody {
   type?: string;
+  topic?: string;
   action?: string;
-  data?: { id?: string };
+  data?: { id?: string | number };
 }
+
+const TOPICS = new Set([
+  "subscription_preapproval",
+  "subscription_authorized_payment",
+  "payment",
+]);
 
 export async function POST(request: NextRequest): Promise<Response> {
   const url = request.nextUrl;
   const body = (await request.json().catch(() => ({}))) as WebhookBody;
-  const dataId = url.searchParams.get("data.id") ?? body.data?.id ?? null;
-  const type = url.searchParams.get("type") ?? body.type ?? null;
+  const rawId = url.searchParams.get("data.id") ?? body.data?.id ?? null;
+  const dataId = rawId === null ? null : String(rawId);
+  const type =
+    url.searchParams.get("type") ??
+    url.searchParams.get("topic") ??
+    body.type ??
+    body.topic ??
+    null;
 
   const signature = validateWebhookSignature({
     xSignature: request.headers.get("x-signature"),
@@ -30,23 +45,21 @@ export async function POST(request: NextRequest): Promise<Response> {
     console.warn(`[mercadopago] assinatura inválida: ${signature.reason}`);
     return Response.json({ error: "invalid_signature" }, { status: 401 });
   }
-  if (type !== "order" || !dataId || !mercadoPagoEnabled())
+  if (!type || !TOPICS.has(type) || !dataId || !subscriptionProviderEnabled())
     return Response.json({ ignored: true });
 
   try {
-    const update = await fetchProviderOrder(dataId);
-    if (!update) return Response.json({ pending: true });
-    const res = await applyPaymentUpdate(update);
-    return Response.json({
-      status: res.payment.status,
-      credited: res.credited,
+    const res = await processMercadoPagoNotification({
+      topic: type,
+      resourceId: dataId,
     });
+    return Response.json(res);
   } catch (err) {
-    // Regra de negócio (pagamento desconhecido, valor divergente): não adianta repetir; fica no log
-    // para o admin conferir no painel do Mercado Pago.
+    // Regra de negócio (assinatura/pagamento desconhecido, valor divergente): repetir não adianta;
+    // fica no log e em webhook_events para conferir no painel do Mercado Pago.
     if (isOrdersError(err)) {
       console.error(
-        `[mercadopago] order ${dataId}: ${err.code} ${err.message}`,
+        `[mercadopago] ${type} ${dataId}: ${err.code} ${err.message}`,
       );
       return Response.json({ ignored: true, reason: err.code });
     }

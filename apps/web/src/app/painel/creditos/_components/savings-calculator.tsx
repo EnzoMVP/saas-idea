@@ -103,7 +103,7 @@ export function SavingsCalculator({
         <span>
           {e.packMonths >= 1
             ? `O plano ${e.recommendedPack.name} (${e.recommendedPack.credits} créditos por mês) cobre esse ritmo; o que sobrar continua com você.`
-            : `Nem o maior plano cobre esse ritmo: complete com créditos avulsos.`}
+            : `Nem o maior plano cobre esse ritmo: fale com a gente pelo suporte.`}
         </span>
       </p>
       {onPick && (

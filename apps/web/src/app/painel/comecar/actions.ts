@@ -1,23 +1,23 @@
 "use server";
-// Primeira assinatura, antes de existir a loja (spec §5.4.1): plano mensal pago no cartão.
+// Primeira assinatura, antes de existir a loja (spec §5.4.1): assinatura mensal no Mercado Pago, no cartão.
 
 import { findCreditPack } from "@capaki/domain";
 import {
   checkCouponForUser,
   isOrdersError,
+  isProviderRefusal,
   ProviderError,
-  recurringProviderEnabled,
-  recurringSimulationEnabled,
   startFirstSubscription,
+  subscriptionProviderEnabled,
+  subscriptionSimulationEnabled,
   type UserCouponCheck,
 } from "@capaki/orders";
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { getSellerSession } from "@/lib/auth/session";
-import { BRAND_NAME } from "@/lib/brand";
+import { subscriptionBackUrl } from "@/lib/billing/urls";
 import { CHOSEN_PACK_COOKIE } from "@/lib/credits/chosen-pack";
-import { simulateApprovedFirstPurchase } from "@/lib/payments";
 
 export interface SubscribeResult {
   ok: boolean;
@@ -32,12 +32,15 @@ const subscribeSchema = z.object({
   card: z.object({
     token: z.string().min(8).max(200),
     paymentMethodId: z.string().regex(/^[a-z0-9_]{2,30}$/),
-    paymentTypeId: z.enum(["credit_card", "debit_card", "prepaid_card"]),
-    last4: z.string().regex(/^\d{4}$/),
+    issuerId: z.string().max(30).nullable(),
+    last4: z
+      .string()
+      .regex(/^\d{4}$/)
+      .nullable(),
   }),
 });
 
-/** "Assinar" na primeira compra: cadastra o cartão e cobra o plano na hora (com o cupom, se houver). */
+/** "Assinar" na primeira compra: cria a assinatura no Mercado Pago com o cartão (e o cupom, se houver). */
 export async function subscribeAction(
   input: z.input<typeof subscribeSchema>,
 ): Promise<SubscribeResult> {
@@ -51,7 +54,7 @@ export async function subscribeAction(
   const parsed = subscribeSchema.safeParse(input);
   if (!parsed.success || !findCreditPack(parsed.data.packKey))
     return { ok: false, message: "Dados do cartão incompletos." };
-  if (!recurringProviderEnabled() && !recurringSimulationEnabled())
+  if (!subscriptionProviderEnabled() && !subscriptionSimulationEnabled())
     return {
       ok: false,
       message: "Pagamentos indisponíveis no momento. Tente mais tarde.",
@@ -64,17 +67,17 @@ export async function subscribeAction(
       packKey: parsed.data.packKey,
       card: parsed.data.card,
       coupon,
-      statementDescriptor: BRAND_NAME.toUpperCase(),
+      backUrl: subscriptionBackUrl("/painel/comecar"),
     });
     (await cookies()).delete(CHOSEN_PACK_COOKIE);
     refresh();
     if (res.status === "approved")
       return { ok: true, message: "Pagamento aprovado! Agora é a sua loja." };
-    if (res.status === "pending")
+    if (res.status === "processing" || res.status === "scheduled")
       return {
         ok: true,
         message:
-          "Pagamento enviado. Assim que o Mercado Pago confirmar, você cria a loja.",
+          "Assinatura feita. Assim que o Mercado Pago confirmar o pagamento, você cria a loja.",
       };
     return {
       ok: false,
@@ -87,12 +90,13 @@ export async function subscribeAction(
         ? { ok: false, message: err.message, couponError: err.message }
         : { ok: false, message: err.message };
     if (err instanceof ProviderError) {
-      console.error("[assinatura] Mercado Pago recusou", err.status, err.body);
+      console.error("[assinatura] Mercado Pago", err.status, err.body);
       refresh();
       return {
         ok: false,
-        message:
-          "O Mercado Pago não aceitou este cartão e nada foi cobrado. Confira os dados ou tente outro cartão.",
+        message: isProviderRefusal(err)
+          ? "O Mercado Pago não aceitou este cartão e nada foi cobrado. Confira os dados ou tente outro cartão."
+          : "O Mercado Pago não respondeu. Tente de novo em instantes.",
       };
     }
     console.error("[assinatura] falha ao assinar", err);
@@ -113,25 +117,4 @@ export async function checkCouponAction(raw: string): Promise<UserCouponCheck> {
       message: "O cupom de criadora vale só na primeira compra.",
     };
   return checkCouponForUser(session.userId, String(raw).slice(0, 40));
-}
-
-/** Só desenvolvimento (sem MERCADOPAGO_ACCESS_TOKEN): aprova como se o webhook tivesse chegado. */
-export async function simulateFirstPurchaseAction(
-  paymentId: string,
-): Promise<{ ok: boolean; message: string }> {
-  const session = await getSellerSession();
-  if (!session) return { ok: false, message: "Entre de novo." };
-  if (!z.uuid().safeParse(paymentId).success)
-    return { ok: false, message: "Pagamento inválido." };
-  try {
-    const res = await simulateApprovedFirstPurchase(session.userId, paymentId);
-    refresh();
-    return {
-      ok: true,
-      message: `Pagamento aprovado: ${res.payment.credits} créditos esperando a sua loja.`,
-    };
-  } catch (err) {
-    if (isOrdersError(err)) return { ok: false, message: err.message };
-    throw err;
-  }
 }

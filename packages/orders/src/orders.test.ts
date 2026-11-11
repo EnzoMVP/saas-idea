@@ -13,7 +13,6 @@ const {
   cancelOrderByToken,
   changeOrderStatus,
   consumeCredits,
-  createPendingPayment,
   editOrderItem,
   expireDueOrders,
   getBalance,
@@ -746,7 +745,10 @@ describe("compra de créditos", () => {
     const s = await f.createTestStore({ credits: 0 });
     const a = await okOrder(s, [f.cartItem(s), f.cartItem(s)]);
     const b = await okOrder(s);
-    const payment = await createPendingPayment(s.storeId, "p30");
+    const payment = await f.insertPayment({
+      storeId: s.storeId,
+      packKey: "p30",
+    });
     expect(payment).toMatchObject({
       status: "pending",
       credits: 30,
@@ -777,7 +779,10 @@ describe("compra de créditos", () => {
   it("extrato em ordem: a compra vem antes das reservas que ela libera (mesma transação)", async () => {
     const s = await f.createTestStore({ credits: 0 });
     const held = await okOrder(s, [f.cartItem(s), f.cartItem(s)]);
-    const payment = await createPendingPayment(s.storeId, "p30");
+    const payment = await f.insertPayment({
+      storeId: s.storeId,
+      packKey: "p30",
+    });
     await applyPaymentUpdate({
       paymentId: payment.id,
       status: "approved",
@@ -801,7 +806,7 @@ describe("compra de créditos", () => {
 
   it("recusa valor menor que o pacote", async () => {
     const s = await f.createTestStore();
-    const p = await createPendingPayment(s.storeId, "p80");
+    const p = await f.insertPayment({ storeId: s.storeId, packKey: "p80" });
     await expect(
       applyPaymentUpdate({
         paymentId: p.id,
@@ -818,7 +823,7 @@ describe("compra de créditos", () => {
 
   it("pagamento recusado não credita", async () => {
     const s = await f.createTestStore();
-    const p = await createPendingPayment(s.storeId, "p400");
+    const p = await f.insertPayment({ storeId: s.storeId, packKey: "p400" });
     const res = await applyPaymentUpdate({
       paymentId: p.id,
       status: "rejected",
@@ -829,9 +834,6 @@ describe("compra de créditos", () => {
       credited: false,
       payment: { status: "rejected" },
     });
-    await expect(
-      createPendingPayment(s.storeId, "nao-existe"),
-    ).rejects.toMatchObject({ code: "invalid_input" });
   });
 });
 

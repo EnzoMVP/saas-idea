@@ -9,22 +9,13 @@ const {
   applyPaymentUpdate,
   checkCouponForUser,
   createStoreFromPurchase,
-  createUserSubscriptionPayment,
-  createPendingPayment,
   isOrdersError,
+  startFirstSubscription,
 } = await import("./index");
-
-/** Cartão já cadastrado no Mercado Pago (simulado) da primeira assinatura. */
-const CARD = {
-  providerCustomerId: "simulado-cliente",
-  providerPaymentProfileId: "simulado-perfil",
-  cardBrand: "visa",
-  cardLast4: "4242",
-};
+const { insertPayment } = await import("./test/fixtures");
 
 const db = getSystemDb();
-const { payments, stores, creditLedger, autoRenewSettings, creatorCoupons } =
-  schema;
+const { payments, stores, creditLedger, creatorCoupons } = schema;
 
 const tag = randomUUID()
   .slice(0, 6)
@@ -54,9 +45,6 @@ afterAll(async () => {
   const ids = owned.map((s) => s.id);
   if (ids.length) {
     await db.delete(creditLedger).where(inArray(creditLedger.storeId, ids));
-    await db
-      .delete(autoRenewSettings)
-      .where(inArray(autoRenewSettings.storeId, ids));
   }
   await db
     .delete(payments)
@@ -66,6 +54,9 @@ afterAll(async () => {
         ids.length ? inArray(payments.storeId, ids) : undefined,
       ),
     );
+  await db
+    .delete(schema.subscriptions)
+    .where(inArray(schema.subscriptions.userId, users));
   if (ids.length) await db.delete(stores).where(inArray(stores.id, ids));
   await db
     .delete(creatorCoupons)
@@ -124,13 +115,24 @@ describe("cupom de criadora", () => {
     expect((await checkCouponForUser(user, "NAOEXISTE123")).ok).toBe(false);
     expect((await checkCouponForUser(user, OFF)).ok).toBe(false);
     await expect(
-      createUserSubscriptionPayment(user, "p30", CARD, "NAOEXISTE123"),
+      startFirstSubscription({
+        userId: user,
+        email: `${user}@example.com`,
+        packKey: "p30",
+        card: { token: "simulado-ok", paymentMethodId: "visa", last4: "4242" },
+        coupon: "NAOEXISTE123",
+        backUrl: "http://localhost:3000/painel/comecar",
+      }),
     ).rejects.toSatisfy((e) => isOrdersError(e) && e.code === "invalid_coupon");
   });
 
   it("primeira compra com cupom: pacote + 10 de bônus ao criar a loja", async () => {
     const user = newUser();
-    const p = await createUserSubscriptionPayment(user, "p30", CARD, CODE);
+    const p = await insertPayment({
+      userId: user,
+      packKey: "p30",
+      coupon: { code: CODE, bonusCredits: 10 },
+    });
     expect(p).toMatchObject({ couponCode: CODE, couponBonusCredits: 10 });
     await approve(p.id, p.amountCents);
     const input = storeInput(user);
@@ -149,8 +151,16 @@ describe("cupom de criadora", () => {
 
   it("dois pagamentos com cupom antes da loja: um bônus só", async () => {
     const user = newUser();
-    const a = await createUserSubscriptionPayment(user, "p30", CARD, CODE);
-    const b = await createUserSubscriptionPayment(user, "p30", CARD, CODE);
+    const a = await insertPayment({
+      userId: user,
+      packKey: "p30",
+      coupon: { code: CODE, bonusCredits: 10 },
+    });
+    const b = await insertPayment({
+      userId: user,
+      packKey: "p30",
+      coupon: { code: CODE, bonusCredits: 10 },
+    });
     await approve(a.id, a.amountCents);
     await approve(b.id, b.amountCents);
     const input = storeInput(user);
@@ -161,13 +171,12 @@ describe("cupom de criadora", () => {
 
   it("pagamento com cupom aprovado depois de a loja existir: bônus pelo webhook, uma vez", async () => {
     const user = newUser();
-    const first = await createUserSubscriptionPayment(user, "p30", CARD);
-    const withCoupon = await createUserSubscriptionPayment(
-      user,
-      "p30",
-      CARD,
-      CODE,
-    );
+    const first = await insertPayment({ userId: user, packKey: "p30" });
+    const withCoupon = await insertPayment({
+      userId: user,
+      packKey: "p30",
+      coupon: { code: CODE, bonusCredits: 10 },
+    });
     await approve(first.id, first.amountCents);
     const input = storeInput(user);
     await createStoreFromPurchase(input);
@@ -182,11 +191,14 @@ describe("cupom de criadora", () => {
 
   it("compra normal da loja (sem cupom) não dá bônus", async () => {
     const user = newUser();
-    const p = await createUserSubscriptionPayment(user, "p30", CARD);
+    const p = await insertPayment({ userId: user, packKey: "p30" });
     await approve(p.id, p.amountCents);
     const input = storeInput(user);
     await createStoreFromPurchase(input);
-    const again = await createPendingPayment(input.storeId, "p30");
+    const again = await insertPayment({
+      storeId: input.storeId,
+      packKey: "p30",
+    });
     await approve(again.id, again.amountCents);
     expect(await bonusEntries(input.storeId)).toHaveLength(0);
   });

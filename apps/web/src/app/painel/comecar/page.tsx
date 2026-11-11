@@ -1,7 +1,12 @@
 // Primeiro uso guiado (spec §6.2). Sem loja: primeiro o plano pago (§5.4.1). Tutorial de ponta a ponta, etapas que podem ser puladas. ?passo=N escolhe a etapa.
 import { schema, withStore } from "@capaki/db";
 import { normalizeCouponCode, storeCreationGate } from "@capaki/domain";
-import { checkCouponForUser, listUnclaimedPayments } from "@capaki/orders";
+import {
+  checkCouponForUser,
+  getUserSubscription,
+  listUnclaimedPayments,
+  refreshSubscription,
+} from "@capaki/orders";
 import { formatMm } from "@capaki/print-engine";
 import { cn } from "cn";
 import { asc, eq } from "drizzle-orm";
@@ -20,6 +25,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
 import { getSellerSession } from "@/lib/auth/session";
+import { planPackView } from "@/lib/billing/subscription";
 import { APP_URL } from "@/lib/brand";
 import {
   chosenPackHref,
@@ -43,7 +49,6 @@ import {
   imageUrl,
   signupWhatsapp,
 } from "@/lib/panel/store-data";
-import { paymentSimulationEnabled } from "@/lib/payments";
 import { MaterialsProductForm } from "../produtos/novo/materials-product-form";
 import { Explain, HowItWorks, TextSwapExample } from "./_steps/explain";
 import {
@@ -146,6 +151,15 @@ export default async function OnboardingPage({
     const sp = await searchParams;
     // Conta criada: o contato deixado antes (§5.4.1) deixa de ser só um contato.
     await claimLead(session.userId, session.email).catch(() => {});
+    // Assinatura aguardando a primeira cobrança: confere no Mercado Pago (no máximo a cada 15 s), caso o
+    // webhook ainda não tenha chegado.
+    let subscription = await getUserSubscription(session.userId);
+    if (subscription && subscription.status !== "cancelled") {
+      await refreshSubscription(subscription.id).catch((err) =>
+        console.error("[assinatura] conferência na tela de espera", err),
+      );
+      subscription = await getUserSubscription(session.userId);
+    }
     const purchases = await listUnclaimedPayments(session.userId);
     const gate = storeCreationGate(purchases);
     const result = typeof sp.pagamento === "string" ? sp.pagamento : null;
@@ -192,11 +206,16 @@ export default async function OnboardingPage({
         </div>
       );
 
-    const pending =
-      gate.state === "pending"
-        ? purchases.find((p) => p.status === "pending")
-        : undefined;
-    const choosing = !pending || sp.trocar === "1";
+    const processing =
+      subscription &&
+      (subscription.status === "pending" ||
+        subscription.status === "authorized")
+        ? subscription
+        : null;
+    const refused =
+      !processing &&
+      (gate.state === "failed" ||
+        subscription?.cancelReason === "first_charge_failed");
     const chosen = await readChosenPack(sp.pacote);
     // Cupom de criadora (§5.4.2): pelo link (?cupom=) ou devolvido pelo pagamento com o motivo da recusa.
     const couponRaw = typeof sp.cupom === "string" ? sp.cupom.slice(0, 40) : "";
@@ -211,27 +230,28 @@ export default async function OnboardingPage({
     return (
       <div className="mx-auto grid max-w-2xl grid-cols-1 gap-5">
         {greeting}
-        <PurchaseSteps current={choosing ? 1 : 2} />
+        <PurchaseSteps current={processing ? 2 : 1} />
         {result === "erro" ? (
           <PurchaseNotice tone="error">
             Não conseguimos abrir o pagamento agora. Tente de novo em instantes.
           </PurchaseNotice>
-        ) : gate.state === "failed" || (result === "falha" && choosing) ? (
+        ) : refused ? (
           <PurchaseNotice tone="error">
-            <strong>O pagamento não foi concluído.</strong> Nenhum valor foi
-            cobrado. Escolha o plano e tente de novo (confira os dados ou use
-            outro cartão).
+            <strong>O cartão foi recusado.</strong> Nenhum valor foi cobrado.
+            Escolha o plano e tente de novo (confira os dados ou use outro
+            cartão).
           </PurchaseNotice>
         ) : null}
-        {choosing ? (
-          <ChoosePack
-            chosenKey={chosen?.key ?? pending?.packKey ?? null}
-            coupon={coupon}
+        {processing ? (
+          <AwaitingPayment
+            pack={planPackView(processing.packKey)}
+            bonusCredits={processing.couponBonusCredits}
           />
         ) : (
-          <AwaitingPayment
-            payment={pending}
-            simulate={paymentSimulationEnabled()}
+          <ChoosePack
+            chosenKey={chosen?.key ?? subscription?.packKey ?? null}
+            coupon={coupon}
+            email={session.email}
           />
         )}
         <HowItWorks />
@@ -581,7 +601,7 @@ export default async function OnboardingPage({
             title="Quando chegar um pedido"
             items={[
               "Você recebe um aviso e o pedido aparece em Pedidos, com a prévia e o arquivo de impressão.",
-              "Cada produto personalizado usa 1 crédito. Todo mês entram os créditos do seu plano; se acabarem antes, o pedido fica em espera até você comprar créditos avulsos ou subir de plano.",
+              "Cada produto personalizado usa 1 crédito. Todo mês entram os créditos do seu plano; se acabarem antes, o pedido fica em espera até chegarem os créditos do mês seguinte ou você subir de plano (a diferença entra na hora).",
               "Pagamento e entrega você combina com a cliente pelo WhatsApp (o botão já abre a conversa).",
             ]}
           />

@@ -96,16 +96,16 @@ export async function getStatement(
 
 /** Compra no extrato pela origem do pagamento (§5.4, §5.5). */
 function purchaseLabel(
-  source: "checkout" | "subscription" | "auto_renewal",
+  source: "checkout" | "subscription" | "upgrade",
   packKey: string,
 ): string {
   const name = findCreditPack(packKey)?.name ?? packKey;
   switch (source) {
-    case "auto_renewal":
-      return `Mensalidade do plano ${name}`;
     case "subscription":
-      return `Plano ${name} (pago na hora)`;
+      return `Mensalidade do plano ${name}`;
+    case "upgrade":
+      return `Troca para o plano ${name}`;
     case "checkout":
-      return "Créditos avulsos";
+      return `Pacote ${name}`;
   }
 }

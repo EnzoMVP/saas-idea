@@ -39,7 +39,7 @@ test("abas com contadores e filtro por status", async ({ page, context }) => {
   await expect(list.nth(1)).toContainText("Bruna Novo");
   await expect(list.nth(0)).toContainText("R$ 60,00");
 
-  // Em espera: aviso com "Comprar créditos" e o pedido de 2 itens
+  // Em espera: aviso com "Subir de plano" e o pedido de 2 itens
   await tab(page, "Em espera").click();
   await expect(page).toHaveURL(/aba=em-espera/);
   await expect(tab(page, "Em espera")).toHaveAttribute("aria-current", "page");
@@ -47,8 +47,8 @@ test("abas com contadores e filtro por status", async ({ page, context }) => {
     page.getByText("Estes pedidos chegaram sem créditos disponíveis."),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Comprar créditos" }),
-  ).toHaveAttribute("href", "/painel/creditos");
+    page.getByRole("link", { name: "Subir de plano" }),
+  ).toHaveAttribute("href", "/painel/creditos#plano");
   await expect(list).toHaveCount(1);
   await expect(list.first()).toContainText("Iris Espera");
   await expect(list.first()).toContainText("2 itens");

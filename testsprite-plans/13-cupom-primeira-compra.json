@@ -64,15 +64,11 @@
     },
     {
       "type": "action",
-      "description": "Click the 'Comprar Inicial' button of the Inicial pack (30 créditos)"
-    },
-    {
-      "type": "assertion",
-      "description": "Verify the payment step shows the purchase summary '30 créditos + 10 de bônus (cupom TESTE10)'"
+      "description": "Select the 'Inicial' plan (30 créditos por mês) in the plan list"
     },
     {
       "type": "action",
-      "description": "Click the 'Simular pagamento aprovado' button"
+      "description": "Click the button that starts with 'Assinar Inicial' and mentions 'cartão de teste •••• 4242' (development mode, no real card)"
     },
     {
       "type": "assertion",

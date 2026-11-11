@@ -99,13 +99,13 @@ export function OrderActions({
         )}
         {status === "awaiting_credits" && (
           <Link
-            href="/painel/creditos"
+            href="/painel/creditos#plano"
             className={buttonVariants({
               size: "lg",
               className: "flex-1 sm:flex-none",
             })}
           >
-            <Coins aria-hidden /> Compre créditos para liberar
+            <Coins aria-hidden /> Suba de plano para liberar
           </Link>
         )}
         {status === "approved" && (

@@ -3,15 +3,15 @@
 import { getSystemDb } from "@capaki/db";
 import { sql } from "drizzle-orm";
 
-// cron.auto-renew roda a cada 15 min (§5.5): sem conclusão há 45 min, o worker parou.
-const WORKER_MAX_SILENCE_MIN = 45;
+// cron.subscriptions roda a cada 30 min (§5.5): sem conclusão há 75 min, o worker parou.
+const WORKER_MAX_SILENCE_MIN = 75;
 
 export async function GET() {
   const failures: string[] = [];
   try {
     const rows = await getSystemDb().execute<{ minutes: number | null }>(
       sql`select extract(epoch from now() - max(completed_on)) / 60 as minutes
-          from pgboss.job where name = 'cron.auto-renew' and state = 'completed'`,
+          from pgboss.job where name = 'cron.subscriptions' and state = 'completed'`,
     );
     const minutes = rows[0]?.minutes;
     if (minutes == null || Number(minutes) > WORKER_MAX_SILENCE_MIN)

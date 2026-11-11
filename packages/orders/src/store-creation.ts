@@ -1,15 +1,14 @@
-// Criação da loja depois do pacote pago (spec §5.4.1). Numa transação só:
+// Criação da loja depois do primeiro mês pago (spec §5.4.1). Numa transação só:
 // trava os pagamentos sem loja da usuária → confere que há um aprovado → cria a loja → passa todos os
-// pagamentos sem loja para ela → credita cada aprovado (um lançamento `purchase` por pagamento) → o plano
-// mensal fica ativo com o cartão da assinatura e o mês conta a partir do pagamento. Pendentes passam para a
-// loja e são creditados pelo webhook.
+// pagamentos sem loja e a assinatura para ela → credita cada aprovado (um lançamento `purchase` por
+// pagamento). Pendentes passam para a loja e são creditados pelo webhook.
 
 import { schema, withUser } from "@capaki/db";
 import { storeCreationGate } from "@capaki/domain";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
-import { applySubscriptionPayment } from "./auto-renew/settle";
 import { OrdersError } from "./errors";
 import { addCouponBonus, addPurchasedCredits } from "./ledger";
+import { claimUserSubscription } from "./subscription";
 
 const { stores, payments } = schema;
 
@@ -75,12 +74,12 @@ export async function createStoreFromPurchase(
         .update(payments)
         .set({ storeId })
         .where(and(inArray(payments.id, ids), isNull(payments.storeId)));
+      await claimUserSubscription(tx, userId, storeId);
 
       let credits = 0;
       for (const p of unclaimed) {
         if (p.status !== "approved") continue;
         await addPurchasedCredits(tx, storeId, p.id, p.credits);
-        await applySubscriptionPayment(tx, { ...p, storeId }, new Date());
         credits += p.credits;
       }
       // Cupom de criadora (§5.4.2): um bônus só, o do primeiro aprovado com cupom (a lista vem em ordem).

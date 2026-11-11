@@ -44,9 +44,9 @@ O pagamento da cliente final **não passa** pela plataforma. A plataforma só ve
 | Crédito             | `Credit`            | 1 crédito = 1 produto personalizado (configuração única)        |
 | Extrato             | `CreditLedgerEntry` | Movimentação de crédito (auditoria)                             |
 | Plano (mensal)      | `CreditPack`        | Inicial, Popular ou Escala: créditos que entram todo mês (§5.4) |
-| Assinatura          | `AutoRenewSettings` | Plano da loja: plano atual, cartão, vencimento, ativo (§5.5)    |
-| Mensalidade         | `AutoRenewCycle`    | Um aviso + (vencimento) + uma cobrança do plano (§5.5)          |
-| Créditos avulsos    | `payments.source = checkout` | Pacote extra pago uma vez, fora do plano (§5.4)        |
+| Assinatura          | `Subscription`      | Preapproval do Mercado Pago: plano, situação, próxima cobrança (§5.5) |
+| Mensalidade         | `payments.source = subscription` | Uma fatura da assinatura cobrada pelo Mercado Pago (§5.5) |
+| Subir de plano      | `payments.source = upgrade` | Diferença proporcional paga na hora, créditos na hora (§5.5) |
 | Folha               | `Sheet`             | A4 ou A3, onde as peças são impostas                            |
 | Sangria             | `bleed`             | Excesso impresso além do corte                                  |
 | Dobra               | `wrap`              | Excesso que dobra em volta do papelão (capa dura com dobra)     |
@@ -361,13 +361,13 @@ Decisão do dono (2026-11-11): a vendedora **assina um plano mensal**; todo mês
   número principal; o preço por mês aparece junto ("R$ 159,90/mês").
 - **Créditos que sobram acumulam**: continuam no saldo no mês seguinte e depois de cancelar o plano (nunca expiram
   enquanto a conta existir).
-- **Cobrança só no cartão** (crédito ou débito), desde o primeiro mês: cartão salvo no Mercado Pago ("Pagamentos
-  automáticos", pesquisa técnica §14.1). A plataforma nunca toca em dados de cartão (só ids, bandeira e final).
-- **Créditos avulsos**: além do plano, a vendedora compra um pacote extra pago uma vez só (os mesmos tamanhos e
-  preços da tabela), por **Mercado Pago Checkout Pro** (Pix + cartão). Créditos liberados pelo webhook. Sem boleto.
-- **Acabaram antes do fim do mês**: créditos avulsos ou subir de plano (§5.5). Enquanto isso, os pedidos novos ficam
-  em espera (§5.2).
-- **Extrato** de toda movimentação: plano (pago na hora), mensalidade, créditos avulsos, reserva, liberação, consumo,
+- **Cobrança só no cartão de crédito**, desde o primeiro mês: **assinatura do Mercado Pago** (API de Assinaturas,
+  `/preapproval` sem plano associado, pesquisa técnica §14.1), com o cartão digitado no **Card Payment Brick** dentro
+  do Capricha (sem redirecionar). Quem cobra todo mês é o Mercado Pago. A plataforma nunca toca em dados de cartão:
+  recebe um token de uso único (nunca guardado nem reutilizado) e guarda só bandeira e final. Sem Pix nem boleto.
+- **Sem créditos avulsos.** Acabaram antes do fim do mês: **sobe de plano na hora** (§5.5), como em qualquer
+  plataforma. Enquanto isso, os pedidos novos ficam em espera (§5.2).
+- **Extrato** de toda movimentação: mensalidade do plano, troca para plano maior, reserva, liberação, consumo,
   ajuste manual (com motivo), bônus do cupom.
 - **Sem créditos de cortesia no cadastro.** A loja só é criada depois do primeiro mês pago (§5.4.1).
   O admin pode conceder créditos por ajuste manual (§9).
@@ -380,9 +380,9 @@ os planos. Motivo: montar a loja dá trabalho, e quem já pagou
 tem motivo para terminar.
 
 - **Fluxo**: "Criar minha loja" (ou um plano em `#precos` → `/escolher-pacote?pacote=`) → **deixa e-mail e
-  WhatsApp** (`/comecar`) → cria conta → escolhe o plano (se ainda não escolheu) e **paga o primeiro mês no cartão**
-  (campos seguros do Mercado Pago; o cartão fica salvo para as mensalidades; em desenvolvimento, cartão de teste
-  simulado) → **só com pagamento aprovado** cria a loja (nome, link, WhatsApp) → os créditos do plano entram no
+  WhatsApp** (`/comecar`) → cria conta → escolhe o plano (se ainda não escolheu) e **assina no cartão de crédito**
+  (Card Payment Brick; a assinatura do Mercado Pago cobra o primeiro mês na hora e os seguintes todo mês; em
+  desenvolvimento, cartão de teste simulado) → **só com o primeiro pagamento aprovado** cria a loja (nome, link, WhatsApp) → os créditos do plano entram no
   extrato da loja nova e o plano fica ativo → tutorial obrigatório (§6.2.1).
 - **Contato primeiro (remarketing)**: a primeira coisa ao tocar em **"Criar minha loja"** (ou num pacote) é informar
   só o e-mail e o WhatsApp (`/comecar`), antes da conta e de comprar créditos: quem desiste já demonstrou interesse.
@@ -395,31 +395,29 @@ tem motivo para terminar.
   Antirrobô sem captcha: até 8 envios a cada 10 min por IP e um campo-isca escondido. Retenção: o contato é apagado
   depois de **12 meses sem nova interação** (`cron.cleanup`); pedido de saída pelo e-mail de privacidade.
 - **Tudo em `/painel/comecar`** enquanto não há loja (o `/painel` sem loja leva para lá):
-  - sem compra: "Escolha seu plano mensal" (o escolhido na landing marcado), o cupom (§5.4.2) e o cartão; o botão
-    "Assinar Popular · R$ 159,90/mês" cadastra o cartão e cobra o primeiro mês na hora. A tela diz o que acontece:
-    hoje X e N créditos; depois X todo mês na mesma data; o que sobra continua; aviso 3 dias antes; cancela quando
-    quiser;
-  - pagamento pendente (o Mercado Pago ainda não respondeu): "Aguardando pagamento", com atualização automática;
-    dá para escolher outro plano;
-  - recusado: aviso ("nada foi cobrado") e os planos de novo para tentar outra vez (estornado volta a pedir o plano);
+  - sem assinatura: "Escolha seu plano mensal" (o escolhido na landing marcado), o cupom (§5.4.2) e o cartão (Brick);
+    o botão "Assinar Popular · R$ 159,90/mês" cria a assinatura no Mercado Pago (`status: authorized`, cobra o
+    primeiro mês na hora). A tela diz o que acontece: hoje X e N créditos; depois X todo mês na mesma data; o que
+    sobra continua; cancela quando quiser;
+  - assinatura criada e primeira cobrança ainda sem resposta: "Processando pagamento…", com atualização automática
+    (a tela também consulta o Mercado Pago, no máximo a cada 15 s, caso o webhook atrase);
+  - recusado (o Mercado Pago recusou o cartão ou a primeira fatura): "O cartão foi recusado. Nenhum valor foi
+    cobrado" e os planos de novo; a assinatura recusada é cancelada (`first_charge_failed`);
   - aprovado: o formulário da loja, com "X créditos vão entrar na sua loja".
-- **Modelagem**: o pagamento do primeiro mês fica com a **usuária** (`payments.store_id` nulo, `payments.user_id`
-  preenchido, `source = subscription`, com o cartão cadastrado: `provider_customer_id`, `provider_payment_profile_id`,
-  bandeira e final; RLS própria: só a usuária vê os pagamentos sem loja dela, contexto `app.user_id`). Webhook aprovado
+- **Modelagem**: a assinatura (`subscriptions`) e o pagamento do primeiro mês ficam com a **usuária**
+  (`store_id` nulo, `user_id` preenchido; `payments.source = subscription`, uma linha por fatura; RLS própria: só a usuária vê os pagamentos sem loja dela, contexto `app.user_id`). Webhook aprovado
   de pagamento sem loja só marca `approved` (nenhum crédito ainda). **Criar a loja**, numa transação: trava os
   pagamentos sem loja da usuária, exige ao menos um aprovado (senão recusa: `payment_required`), cria a loja, passa
   **todos** os pagamentos sem loja dela para a loja nova e credita cada aprovado com um lançamento `purchase` (o
   índice único por pagamento no extrato impede duplicar). Pendentes passam para a loja e são creditados pelo webhook
   normalmente. Dois pagamentos aprovados antes da loja = os dois entram. Pagamento aprovado e "não usado" =
   aprovado com `store_id` nulo. Regra pura em `packages/domain` (`storeCreationGate`).
-- **Plano**: ao criar a loja, o plano do pagamento aprovado fica ativo (`auto_renew_settings`) com o cartão desse
-  pagamento e o vencimento **um mês depois do pagamento** (`addOneMonth`); se o pagamento for aprovado depois da
-  loja (webhook), o mesmo acontece nessa hora.
+- **Plano**: ao criar a loja, a assinatura da usuária passa para a loja junto com os pagamentos (já ativa, com a
+  próxima cobrança que o Mercado Pago informou).
 - **No servidor**: a criação da loja é recusada sem pagamento aprovado não usado (não é só a tela que esconde).
   Uma loja por usuária (índice único).
 - **Lojas existentes e de teste/seed** continuam como estão: sem plano, assinam pela tela de Créditos quando quiserem.
-  As que tinham a renovação automática antiga pronta (ligada + cartão) viraram plano ativo com vencimento um mês
-  depois da migração `0019_plano_mensal`.
+  A renovação automática antiga (cartão salvo) foi removida na migração `0019_assinatura_mercado_pago`.
 
 ### 5.4.2 Cupom de criadora
 
@@ -430,7 +428,7 @@ mensalidades seguintes não têm bônus.
 - **Onde**: na escolha do plano da primeira compra (`/painel/comecar`), "Tenho um cupom de criadora" → campo +
   "Aplicar". O que ela digita vira maiúsculo, sem espaços nem acentos ("mari 10" → `MARI10`). "Aplicar" confere na
   hora e mostra "Cupom MARI10, de Mariana, aplicado: +10 créditos de bônus". O link `/painel/comecar?cupom=MARI10` já
-  vem com o cupom aplicado. O servidor confere de novo ao assinar, **antes de cadastrar o cartão ou cobrar**; cupom
+  vem com o cupom aplicado. O servidor confere de novo ao assinar, **antes de criar a assinatura no Mercado Pago**; cupom
   recusado mostra o motivo no campo (nada é cobrado).
 - **Válido** = cadastrado pelo admin, **ativo** e a pessoa **nunca teve compra aprovada** (nem loja). Senão:
   "Esse cupom não existe ou não está mais valendo" / "O cupom de criadora vale só na primeira compra".
@@ -446,49 +444,47 @@ mensalidades seguintes não têm bônus.
 
 ### 5.5 Plano mensal (assinatura, mensalidade, troca e cancelamento)
 
-Cada loja tem uma assinatura (`auto_renew_settings`): plano atual, cartão, **vencimento** (`current_period_end`) e se
-está ativa. Regras puras em `packages/domain/src/auto-renew.ts`.
+Cada loja tem no máximo uma assinatura viva (`subscriptions`, índice único por usuária fora de `cancelled`): um
+**preapproval do Mercado Pago sem plano associado** (pesquisa técnica §14.1), mensal, no cartão de crédito. Regras
+puras em `packages/domain/src/subscription.ts`; integração em `packages/orders/src/subscription/`.
 
-- **Mensalidade.** Todo mês, no vencimento, o plano é cobrado no cartão salvo e os créditos dele entram no saldo,
-  **somados aos que sobraram**. O vencimento passa para o mesmo dia do mês seguinte, contado do vencimento anterior
-  (não do horário em que a cobrança saiu); mês sem esse dia → último dia do mês (31/01 → 28/02). O saldo não importa:
-  a mensalidade é cobrada mesmo com créditos sobrando.
-- **Aviso sempre antes da cobrança.** **3 dias antes do vencimento** abre-se um ciclo e a vendedora recebe **push +
-  e-mail** ("Sua mensalidade vence em breve… em DD/MM às HH:MM vamos cobrar o plano X no cartão •••• 1234") e um
-  **aviso no painel** (Início e Créditos) com "Cancelar plano". A cobrança sai **no vencimento e nunca antes de 24 h
-  depois do aviso entregue** (push/e-mail enviados); aviso que não saiu em 1 h é reenviado e o prazo recomeça. Sem
-  aviso entregue, não há cobrança.
-- **Conferência na hora de cobrar.** Só cobra se o plano continua ativo, com cartão e a loja ativa (não suspensa nem
-  encerrada). Senão o ciclo é encerrado sem cobrança (`skipped`: cancelado, sem cartão ou plano trocado na hora). O
-  valor é o do plano escolhido no momento da cobrança.
-- **Trocar de plano** (Créditos → Seu plano): para um **mais caro**, cobra o plano novo **na hora** no cartão salvo
-  (com a vendedora presente; o botão pede confirmação "Confirmar cobrança de R$ X"); aprovado, os créditos dele entram,
-  o plano muda e **o mês recomeça** hoje (um aviso de mensalidade já dado é cancelado: `plan_changed`). Para um **mais
-  barato**, nada é cobrado: vale a partir do próximo vencimento (um aviso já dado passa a mostrar o plano novo).
-- **Cancelar** (Créditos → Seu plano, ou "Cancelar plano" no aviso; pede confirmação): nada mais é cobrado (aviso
-  pendente cancelado na hora). **A loja segue no ar** com os créditos que sobraram; só não entram créditos novos.
-  Uma cobrança já enviada ao Mercado Pago não é desfeita.
-- **Reativar**: dentro do mês já pago só religa (nada é cobrado agora; a cobrança fica para o vencimento). Com o mês
-  vencido, cobra o plano na hora (com confirmação) e o mês recomeça.
-- **Recusada.** Mensalidade recusada/cancelada: o ciclo termina `failed`, o plano **para** (não tenta de novo
-  sozinho) e a vendedora recebe push + e-mail "Não conseguimos cobrar sua mensalidade". A loja segue no ar com os
-  créditos que tem. Ela troca o cartão e reativa.
-- **Cartão.** Digitado nos campos seguros do Mercado Pago (MercadoPago.js); a plataforma só guarda os ids do
-  cliente/perfil de pagamento, a bandeira e os 4 últimos dígitos. Trocar o cartão não muda a situação do plano.
-  Remover o cartão só aparece com o plano parado (sem cartão não há plano).
-- **Um ciclo por vez, uma cobrança por ciclo.** No máximo um ciclo aberto por loja (avisado ou cobrando) e no
-  máximo um pagamento por ciclo (índices únicos); o id do pagamento é a chave de idempotência no Mercado Pago;
-  os créditos entram pelo mesmo caminho de qualquer compra (pagamento travado + um lançamento `purchase` por
-  pagamento). Cobrança na hora (troca/reativação) é recusada se já há cobrança do plano em andamento.
-- **Pagamentos** (`payments.source`): `subscription` = plano cobrado na hora (primeiro mês, troca para plano maior,
-  reativação depois do vencimento; `payment_initiator: customer`); `auto_renewal` = mensalidade cobrada pelo worker
-  (`merchant`); `checkout` = créditos avulsos (Checkout Pro). O extrato mostra "Plano X (pago na hora)",
-  "Mensalidade do plano X" ou "Créditos avulsos".
-- **Worker.** `cron.auto-renew` a cada 15 min: abre ciclos (aviso), cobra os vencidos e concilia cobranças sem
-  resposta há 30 min (mensalidades e cobranças na hora: consulta a order; sem order, reenvia com a mesma chave de
-  idempotência). Recusa HTTP do Mercado Pago marca o pagamento recusado; erro de rede deixa pendente para a
-  conciliação.
-- O aviso de saldo baixo (§6.9) continua valendo com o plano ativo (sugere créditos avulsos ou subir de plano).
+- **Situações** (`subscriptions.status`): `pending`/`authorized` (criada, primeira cobrança sem resposta: "Confirmando
+  pagamento"), `active` (mês pago), `past_due` (última fatura recusada; o Mercado Pago tenta de novo), `cancelled`.
+  `current_period_end` = próxima cobrança (o `next_payment_date` do Mercado Pago, ou um mês depois do pagamento).
+- **Mensalidade.** Quem cobra é o **Mercado Pago**, todo mês na mesma data. Cada fatura aprovada
+  (`subscription_authorized_payment`) vira um pagamento (`payments.source = subscription`, `provider_invoice_id`
+  único) e os créditos do plano entram no saldo, **somados aos que sobraram**, pelo mesmo caminho de qualquer compra
+  (pagamento travado + um lançamento `purchase` por pagamento). A vendedora recebe push + e-mail "Créditos do mês
+  adicionados". O saldo não importa: a mensalidade é cobrada mesmo com créditos sobrando.
+- **Recusada.** Fatura recusada: plano `past_due`, push + e-mail "Não conseguimos cobrar sua mensalidade… o Mercado
+  Pago vai tentar de novo… troque o cartão" e aviso no Início/Créditos com "Trocar o cartão". A loja segue no ar com
+  os créditos que tem. Aprovada numa nova tentativa, volta a `active`. Depois de seguidas recusas o Mercado Pago
+  cancela a assinatura (`cancelled`, motivo `provider`).
+- **Subir de plano** (Créditos → Seu plano → "Subir agora · R$ X (+N créditos)"): vale **na hora**. Cobra agora só a
+  **diferença proporcional** aos dias que faltam até a próxima cobrança (`quoteUpgrade`: diferença de preço × fração
+  restante do mês, mínimo R$ 1,00; mês vencido = diferença inteira), num pagamento único (`/v1/payments`,
+  `payments.source = upgrade`) com o cartão **digitado de novo** no Brick (o cartão da assinatura não pode ser cobrado
+  fora do ciclo). Aprovado: a **diferença de créditos entra na hora**, o plano muda e o valor da assinatura passa
+  para o preço novo a partir da próxima cobrança (mesma data; `PUT /preapproval`, refeito pelo worker se falhar).
+  Recusado: nada muda. Uma troca por vez; com cobrança recusada (`past_due`), primeiro trocar o cartão.
+- **Descer de plano**: nada é cobrado; vale a partir da **próxima cobrança** (`next_pack_key`; o valor da assinatura
+  já é trocado no Mercado Pago). "Manter este plano" desfaz.
+- **Trocar o cartão**: novo cartão no Brick → `PUT /preapproval` com o token; as próximas cobranças saem nele.
+- **Cancelar** (pede confirmação): cancela a assinatura no Mercado Pago, nada mais é cobrado. **A loja segue no ar**
+  com os créditos que sobraram; só não entram créditos novos. Não devolve o mês pago. Encerrar ou excluir a loja
+  também cancela a assinatura.
+- **Assinar de novo** (cancelado ou sem plano): nova assinatura. Se o mês pago ainda não acabou, a primeira cobrança
+  fica para o fim dele (`start_date`); senão, cobra na hora.
+- **Webhook = fonte da verdade** (`/api/webhooks/mercadopago`): valida o `x-signature`, registra o aviso em
+  `webhook_events`, **consulta o recurso na API** (nunca confia no corpo), aplica com idempotência e responde rápido.
+  Tópicos: `subscription_preapproval` (assinatura), `subscription_authorized_payment` (fatura mensal) e `payment`
+  (diferença do upgrade). Erro inesperado responde 500 para o Mercado Pago repetir.
+- **Worker** `cron.subscriptions` a cada 30 min concilia o que o webhook não trouxe: assinaturas com cobrança vencida
+  (consulta o preapproval e as faturas), valor pendente de atualizar, assinatura criada sem resposta do Mercado Pago
+  (procura pela `external_reference`) e upgrade pendente (procura o pagamento; sem resposta em 2 h, cancela).
+- **Sem Mercado Pago configurado (desenvolvimento)**: cartão de teste simulado; a assinatura recebe um id `sim-…` e a
+  primeira fatura aprovada na hora ("Simular cartão recusado" testa a recusa).
+- O aviso de saldo baixo (§6.9) continua valendo com o plano ativo (sugere subir de plano).
 
 ## 6. Área da vendedora
 
@@ -746,8 +742,8 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 ### 6.9 Notificações à vendedora (sem WhatsApp automático)
 
 - **Push (PWA) + e-mail** para: pedido novo, pedido em espera por falta de crédito, saldo baixo
-  (≤ 5 disponíveis; sugere créditos avulsos ou subir de plano), pedido perto de expirar, e no plano mensal (§5.5):
-  mensalidade agendada (3 dias antes), mensalidade paga (créditos do mês adicionados), cobrança recusada.
+  (≤ 5 disponíveis; sugere subir de plano), pedido perto de expirar, e no plano mensal (§5.5): mensalidade paga
+  (créditos do mês adicionados) e cobrança recusada.
 - **Aviso no Início do painel**: sempre que chegaram pedidos desde a última vez que a vendedora viu a lista, um bloco
   destacado no topo do Início — "3 pedidos novos desde sua última visita" — lista os mais recentes (nº, cliente,
   hora; até 5, "e mais N") com link para cada um, botão "Ver todos os pedidos" e "Já vi, dispensar".
@@ -759,9 +755,9 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 
 ### 6.10 Créditos e plano
 
-Tela `/painel/creditos`, nesta ordem: aviso da mensalidade (se houver), saldo, **"Seu plano"** (`#plano`: plano,
-situação, próxima cobrança, cancelar/reativar, trocar de plano, cartão; §5.5), **"Créditos avulsos"** (`#avulsos`:
-os pacotes pagos uma vez no Checkout Pro), o que é um crédito, calculadora de horas economizadas (§8) e extrato.
+Tela `/painel/creditos`, nesta ordem: aviso de cobrança recusada (se houver), saldo, **"Seu plano"** (`#plano`:
+plano, situação, próxima cobrança, trocar cartão, cancelar, subir/descer de plano com o valor da diferença, assinar de
+novo e o histórico de cobranças; §5.5), o que é um crédito, calculadora de horas economizadas (§8) e extrato.
 A primeira assinatura acontece antes da loja, em `/painel/comecar` (§5.4.1). O Início mostra o saldo e, com o plano
 ativo, "Plano X: +N créditos em DD/MM".
 
@@ -827,7 +823,7 @@ produtos gerados, receita do mês). Fora do MVP: entrar como a vendedora.
   prefixos por loja; originais só acessados pelo servidor.
 - Trabalho pesado (imagens, PDF, .zip) em worker separado com fila no Postgres.
 - **Saúde**: `GET /api/saude` responde 200 com site, banco e worker no ar (o worker conta como vivo se o
-  `cron.auto-renew` concluiu nos últimos 45 min) e 503 caso contrário; um monitor externo gratuito avisa por e-mail.
+  `cron.subscriptions` concluiu nos últimos 75 min) e 503 caso contrário; um monitor externo gratuito avisa por e-mail.
 - Cabeçalhos de segurança em todas as páginas: o site não abre dentro de iframe de outro (`frame-ancestors 'none'`),
   `nosniff`, `Referrer-Policy`, sem câmera/microfone/localização e HSTS em produção.
 - O deploy (`migrate`) aplica as migrações e instala as fontes da plataforma; `NEXT_PUBLIC_*` vão como argumentos

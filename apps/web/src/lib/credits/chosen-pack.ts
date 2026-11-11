@@ -19,8 +19,9 @@ export async function readChosenPack(
   return parseChosenPack((await cookies()).get(CHOSEN_PACK_COOKIE)?.value);
 }
 
-export function chosenPackHref(key: string): string {
-  return `/painel/creditos?pacote=${key}#pacote-${key}`;
+/** Quem já tem loja: o plano fica em Créditos (§5.5). */
+export function chosenPackHref(_key: string): string {
+  return "/painel/creditos#plano";
 }
 
 /** Primeira compra, antes da loja (§5.4.1). */

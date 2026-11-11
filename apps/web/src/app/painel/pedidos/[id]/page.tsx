@@ -99,8 +99,9 @@ export default async function OrderDetailPage(
             Você tem {available}{" "}
             {available === 1 ? "crédito disponível" : "créditos disponíveis"}
             {"; "}
-            este pedido precisa de {order.creditsRequired}. Ao comprar créditos,
-            ele é liberado automaticamente na ordem de chegada.
+            este pedido precisa de {order.creditsRequired}. Quando entrarem
+            créditos (mensalidade ou subida de plano), ele é liberado
+            automaticamente na ordem de chegada.
           </p>
         </div>
       )}

@@ -5,7 +5,7 @@ import { useEffect } from "react";
 
 /**
  * "Aguardando pagamento" (§5.4.1): atualiza a tela sozinha até o Mercado Pago confirmar.
- * A cada 4 s nos primeiros 2 min (cartão e Pix rápido), depois a cada 15 s (Pix pago mais tarde).
+ * A cada 4 s nos primeiros 2 min, depois a cada 15 s (confirmação demorada do Mercado Pago).
  */
 export function PaymentRefresh() {
   const router = useRouter();

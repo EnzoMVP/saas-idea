@@ -2,18 +2,13 @@
 // Push (PWA) + e-mail. Sem WhatsApp automático.
 
 import { getSystemDb, schema } from "@capaki/db";
-import {
-  autoRenewChargeAfter,
-  availableCredits,
-  findCreditPack,
-  formatBrl,
-} from "@capaki/domain";
+import { availableCredits, findCreditPack, formatBrl } from "@capaki/domain";
 import type { JobPayloads } from "@capaki/queue";
-import { and, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { sendEmail, simpleEmailHtml } from "./email";
 import { absoluteUrl, type PushMessage, sendPush } from "./push";
 
-const { stores, orders, autoRenewSettings, autoRenewCycles } = schema;
+const { stores, orders, payments, subscriptions } = schema;
 
 /** "07/11 às 15:10" no horário de Brasília. */
 export function formatChargeDate(d: Date): string {
@@ -28,12 +23,13 @@ export function formatChargeDate(d: Date): string {
   return `${get("day")}/${get("month")} às ${get("hour")}:${get("minute")}`;
 }
 
-export interface AutoRenewNotificationContext {
+export interface SubscriptionNotificationContext {
   packName: string;
   credits: number;
   amountCents: number;
-  chargeAfter: Date;
-  /** "Visa •••• 4242" (null = sem cartão cadastrado). */
+  /** Fim do mês pago (próxima cobrança), quando houver. */
+  periodEnd: Date | null;
+  /** "Visa •••• 4242" (null = sem final do cartão). */
   card: string | null;
 }
 
@@ -52,7 +48,7 @@ export function buildSellerNotification(
     customerName?: string | null;
     totalCents?: number;
     available: number;
-    autoRenew?: AutoRenewNotificationContext;
+    subscription?: SubscriptionNotificationContext;
   },
 ): SellerNotification {
   const n = ctx.orderNumber !== undefined ? `#${ctx.orderNumber}` : "";
@@ -62,42 +58,34 @@ export function buildSellerNotification(
   const orderUrl = ctx.orderId
     ? `/painel/pedidos/${ctx.orderId}`
     : "/painel/pedidos";
-  const r = ctx.autoRenew;
-  const renewal = r
+  const r = ctx.subscription;
+  const plan = r
     ? `plano ${r.packName} (${r.credits} créditos, ${formatBrl(r.amountCents)})`
     : "seu plano";
   const card = r?.card ? ` no cartão ${r.card}` : "";
-  const left =
-    ctx.available === 1
-      ? "Resta 1 crédito disponível"
-      : `Restam ${ctx.available} créditos disponíveis`;
+  const next = r?.periodEnd
+    ? ` A próxima cobrança é em ${formatChargeDate(r.periodEnd)}.`
+    : "";
   switch (kind) {
-    case "auto_renew_notice":
-      return {
-        title: "Sua mensalidade vence em breve",
-        subject: "Sua mensalidade vence em breve",
-        body: `Em ${r ? formatChargeDate(r.chargeAfter) : "alguns dias"} vamos cobrar o ${renewal}${card} e os créditos do mês entram no seu saldo. ${left} agora, e eles continuam com você. Quer trocar ou cancelar o plano? Faça isso em Créditos antes da cobrança.`,
-        url: "/painel/creditos#plano",
-        tag: "auto-renew",
-        actionLabel: "Ver meu plano",
-      };
-    case "auto_renew_succeeded":
+    case "subscription_paid":
       return {
         title: "Créditos do mês adicionados",
-        subject: `Mensalidade paga: +${r?.credits ?? ""} créditos`.trim(),
-        body: `Cobramos o ${renewal}${card}. Os créditos do mês já estão no seu saldo, somados aos que sobraram.`,
+        subject: r
+          ? `Mensalidade paga: +${r.credits} créditos`
+          : "Mensalidade paga",
+        body: `Recebemos o pagamento do ${plan}${card}. Os créditos já estão no seu saldo, somados aos que sobraram.${next}`,
         url: "/painel/creditos",
-        tag: "auto-renew",
+        tag: "subscription",
         actionLabel: "Ver créditos",
       };
-    case "auto_renew_failed":
+    case "subscription_failed":
       return {
         title: "Não conseguimos cobrar sua mensalidade",
         subject: "Não conseguimos cobrar sua mensalidade",
-        body: `A cobrança do ${renewal}${card} foi recusada e o plano ficou parado. Sua loja continua no ar com os créditos que você tem. Troque o cartão e reative o plano em Créditos.`,
+        body: `A cobrança do ${plan}${card} foi recusada. O Mercado Pago vai tentar de novo nos próximos dias; para não ficar sem os créditos do mês, troque o cartão em Créditos. Sua loja continua no ar com os créditos que você tem.`,
         url: "/painel/creditos#plano",
-        tag: "auto-renew",
-        actionLabel: "Resolver agora",
+        tag: "subscription",
+        actionLabel: "Trocar o cartão",
       };
     case "order_new":
       return {
@@ -112,10 +100,10 @@ export function buildSellerNotification(
       return {
         title: `Pedido ${n} em espera`,
         subject: `Pedido ${n} em espera: faltam créditos`,
-        body: `Chegou um pedido${who}${total}, mas seus créditos acabaram. Compre créditos avulsos ou suba de plano para liberar.`,
-        url: "/painel/creditos",
+        body: `Chegou um pedido${who}${total}, mas seus créditos acabaram. Suba de plano para liberar agora: a diferença de créditos entra na hora.`,
+        url: "/painel/creditos#plano",
         tag: `order-${ctx.orderId}`,
-        actionLabel: "Comprar créditos",
+        actionLabel: "Subir de plano",
       };
     case "low_balance":
       return {
@@ -123,11 +111,11 @@ export function buildSellerNotification(
         subject: "Seus créditos estão acabando",
         body:
           ctx.available === 1
-            ? "Resta 1 crédito disponível. Compre créditos avulsos ou suba de plano para não deixar pedidos em espera."
-            : `Restam ${ctx.available} créditos disponíveis. Compre créditos avulsos ou suba de plano para não deixar pedidos em espera.`,
-        url: "/painel/creditos",
+            ? "Resta 1 crédito disponível. Suba de plano para não deixar pedidos em espera."
+            : `Restam ${ctx.available} créditos disponíveis. Suba de plano para não deixar pedidos em espera.`,
+        url: "/painel/creditos#plano",
         tag: "low-balance",
-        actionLabel: "Comprar créditos",
+        actionLabel: "Subir de plano",
       };
     case "order_expiring":
       return {
@@ -173,39 +161,31 @@ export async function notifySeller(
   )
     return { push: 0, email: false };
 
-  // Renovação automática: contexto do ciclo; aviso velho (ciclo já encerrado) não sai.
-  let autoRenew: AutoRenewNotificationContext | undefined;
-  if (data.kind.startsWith("auto_renew_")) {
-    if (!data.autoRenewCycleId) return { push: 0, email: false };
-    const [cycle] = await db
+  // Assinatura: contexto da cobrança e do plano.
+  let subscription: SubscriptionNotificationContext | undefined;
+  if (data.kind.startsWith("subscription_")) {
+    if (!data.paymentId) return { push: 0, email: false };
+    const [payment] = await db
       .select()
-      .from(autoRenewCycles)
-      .where(eq(autoRenewCycles.id, data.autoRenewCycleId));
-    if (!cycle) return { push: 0, email: false };
-    if (data.kind === "auto_renew_notice" && cycle.status !== "notified")
-      return { push: 0, email: false };
-    const [settings] = await db
-      .select()
-      .from(autoRenewSettings)
-      .where(eq(autoRenewSettings.storeId, store.id));
-    autoRenew = {
-      packName: findCreditPack(cycle.packKey)?.name ?? cycle.packKey,
-      credits: cycle.credits,
-      amountCents: cycle.amountCents,
-      chargeAfter: cycle.chargeAfter,
-      card: settings?.cardLast4
-        ? `${cardBrandLabel(settings.cardBrand)} •••• ${settings.cardLast4}`
+      .from(payments)
+      .where(eq(payments.id, data.paymentId));
+    if (!payment) return { push: 0, email: false };
+    const [sub] = payment.subscriptionId
+      ? await db
+          .select()
+          .from(subscriptions)
+          .where(eq(subscriptions.id, payment.subscriptionId))
+      : [];
+    subscription = {
+      packName: findCreditPack(payment.packKey)?.name ?? payment.packKey,
+      credits: payment.credits,
+      amountCents: payment.amountCents,
+      periodEnd: sub?.currentPeriodEnd ?? null,
+      card: sub?.cardLast4
+        ? `${cardBrandLabel(sub.cardBrand)} •••• ${sub.cardLast4}`
         : null,
     };
   }
-  const sentAt = new Date();
-  if (data.kind === "auto_renew_notice" && autoRenew)
-    autoRenew.chargeAfter = new Date(
-      Math.max(
-        autoRenew.chargeAfter.getTime(),
-        autoRenewChargeAfter(sentAt).getTime(),
-      ),
-    );
   const message = buildSellerNotification(data.kind, {
     orderId: order?.id,
     orderNumber: order?.number,
@@ -215,7 +195,7 @@ export async function notifySeller(
       balance: store.creditBalance,
       reserved: store.creditReserved,
     }),
-    autoRenew,
+    subscription,
   });
   const push = await sendPush(store.id, message);
   const email = await ownerEmail(store.ownerUserId);
@@ -236,17 +216,6 @@ export async function notifySeller(
       `[notify] loja ${store.slug} sem e-mail cadastrado · ${message.subject}`,
     );
   }
-  // Aviso entregue: a cobrança só sai 24 h depois daqui (o mesmo horário que foi escrito no aviso).
-  if (data.kind === "auto_renew_notice" && data.autoRenewCycleId && autoRenew)
-    await db
-      .update(autoRenewCycles)
-      .set({ noticeSentAt: sentAt, chargeAfter: autoRenew.chargeAfter })
-      .where(
-        and(
-          eq(autoRenewCycles.id, data.autoRenewCycleId),
-          eq(autoRenewCycles.status, "notified"),
-        ),
-      );
   return { push: push.sent, email: Boolean(email) };
 }
 

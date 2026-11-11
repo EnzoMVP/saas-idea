@@ -13,15 +13,14 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AutoRenewNotice } from "@/components/panel/auto-renew-notice";
 import { NewOrdersNotice } from "@/components/panel/new-orders-notice";
+import { PlanNotice } from "@/components/panel/plan-notice";
 import { ShareActions } from "@/components/panel/share-actions";
 import { HomeScreenNotice } from "@/components/pwa/home-screen";
 import { buttonVariants } from "@/components/ui/button";
 import { requireSeller } from "@/lib/auth/session";
+import { getPlanView } from "@/lib/billing/subscription";
 import { APP_URL } from "@/lib/brand";
-import { getAutoRenewView } from "@/lib/credits/auto-renew";
-import { chosenPackHref, readChosenPack } from "@/lib/credits/chosen-pack";
 import { getNewOrders } from "@/lib/panel/new-orders-server";
 import {
   firstPendingStep,
@@ -95,10 +94,9 @@ function StatCard({
 export default async function PanelHome() {
   const session = await requireSeller();
   const { store } = session;
-  const chosen = await readChosenPack();
   // Antes das consultas: pedido que chegar enquanto a tela monta não some ao dispensar o aviso.
   const renderedAt = new Date();
-  const [state, counts, newOrders, autoRenew] = await Promise.all([
+  const [state, counts, newOrders, plan] = await Promise.all([
     getOnboardingState(store),
     orderCounts(store.id, [
       "awaiting_approval",
@@ -107,7 +105,7 @@ export default async function PanelHome() {
       "in_production",
     ]),
     getNewOrders(store),
-    getAutoRenewView(store.id),
+    getPlanView(store.id),
   ]);
   const credits = availableCredits(store);
   const firstName = session.name.split(" ")[0] || session.name;
@@ -134,7 +132,7 @@ export default async function PanelHome() {
 
       <NewOrdersNotice newOrders={newOrders} renderedAt={renderedAt} />
 
-      <AutoRenewNotice view={autoRenew} />
+      <PlanNotice view={plan} />
 
       <section
         className={cn(
@@ -154,24 +152,25 @@ export default async function PanelHome() {
               ? ` · ${store.creditReserved} reservado${store.creditReserved > 1 ? "s" : ""} em pedidos`
               : ""}
           </p>
-          {autoRenew.state === "active" ? (
+          {plan.state === "active" && plan.pack ? (
             <p className="mt-1 text-xs text-white/90" data-testid="plan-line">
-              Plano {autoRenew.pack.name}: +{autoRenew.pack.credits} créditos em{" "}
-              {autoRenew.periodEnd}
+              Plano {(plan.nextPack ?? plan.pack).name}: +
+              {(plan.nextPack ?? plan.pack).credits} créditos em{" "}
+              {plan.periodEnd}
             </p>
           ) : null}
         </div>
         <Link
-          href={chosen ? chosenPackHref(chosen.key) : "/painel/creditos"}
+          href="/painel/creditos#plano"
           className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-white px-4 text-sm font-semibold text-primary shadow-sm transition hover:bg-white/90 sm:w-auto"
         >
-          {chosen ? `Comprar o pacote ${chosen.name}` : "Créditos e plano"}
+          Créditos e plano
         </Link>
         {credits <= LOW_BALANCE_THRESHOLD ? (
           <p className="w-full rounded-xl bg-white/15 px-3 py-2 text-sm">
             {credits === 0
-              ? "Sem créditos, os pedidos novos ficam em espera. Compre créditos avulsos ou suba de plano para liberar."
-              : "Seus créditos estão acabando. Compre créditos avulsos ou suba de plano para não segurar pedidos."}
+              ? "Sem créditos, os pedidos novos ficam em espera. Suba de plano para liberar agora: a diferença de créditos entra na hora."
+              : "Seus créditos estão acabando. Suba de plano para não segurar pedidos: a diferença de créditos entra na hora."}
           </p>
         ) : null}
       </section>

@@ -114,7 +114,7 @@ export const RESERVED_SLUGS = [
 export const PLATFORM_STORE_SLUGS: readonly string[] = ["capricha"];
 
 export * from "./account";
-export * from "./auto-renew";
+
 export * from "./coupons";
 export * from "./credits";
 export * from "./design-rules";
@@ -124,4 +124,5 @@ export * from "./order-status";
 export * from "./pricing";
 export * from "./savings";
 export * from "./store-purchase";
+export * from "./subscription";
 export * from "./whatsapp";

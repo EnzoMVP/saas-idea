@@ -1,98 +1,31 @@
-import {
-  CREDIT_PACKS,
-  formatBrl,
-  LOW_BALANCE_THRESHOLD,
-  packUnitPriceDisplayCents,
-} from "@capaki/domain";
-import { getBalance, getPayment } from "@capaki/orders";
+import { LOW_BALANCE_THRESHOLD } from "@capaki/domain";
+import { getBalance } from "@capaki/orders";
 import { cn } from "cn";
-import { CheckCircle2, CircleAlert, Hourglass } from "lucide-react";
 import type { Metadata } from "next";
-import { AutoRenewNotice } from "@/components/panel/auto-renew-notice";
-import { Button } from "@/components/ui/button";
+import { PlanNotice } from "@/components/panel/plan-notice";
 import { requireSeller } from "@/lib/auth/session";
-import { getAutoRenewView } from "@/lib/credits/auto-renew";
-import { readChosenPack } from "@/lib/credits/chosen-pack";
+import { getPlanView } from "@/lib/billing/subscription";
 import { getStatement } from "@/lib/credits/statement";
-import { paymentSimulationEnabled } from "@/lib/payments";
 import { formatDateTime } from "../pedidos/_components/format";
-import { AutoRenewSection } from "./_components/auto-renew-section";
+import { PlanSection } from "./_components/plan-section";
 import { SavingsCalculator } from "./_components/savings-calculator";
-import { SimulatePayment } from "./_components/simulate-payment";
-import { purchaseAction } from "./actions";
 
 export const metadata: Metadata = { title: "Créditos" };
 
-const RETURN_MESSAGES = {
-  sucesso: {
-    icon: CheckCircle2,
-    tone: "border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-100",
-    text: "Pagamento recebido! Os créditos entram assim que o Mercado Pago confirmar (normalmente em segundos).",
-  },
-  pendente: {
-    icon: Hourglass,
-    tone: "border-sky-200 bg-sky-50 text-sky-950 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-100",
-    text: "Pagamento em processamento. No Pix, os créditos entram assim que o pagamento cair.",
-  },
-  falha: {
-    icon: CircleAlert,
-    tone: "border-rose-200 bg-rose-50 text-rose-950 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-100",
-    text: "O pagamento não foi concluído. Nenhum valor foi cobrado; tente de novo quando quiser.",
-  },
-  erro: {
-    icon: CircleAlert,
-    tone: "border-rose-200 bg-rose-50 text-rose-950 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-100",
-    text: "Não conseguimos abrir o pagamento agora. Tente de novo em instantes.",
-  },
-} as const;
-
-type ReturnKey = keyof typeof RETURN_MESSAGES;
-
-export default async function CreditsPage(
-  props: PageProps<"/painel/creditos">,
-) {
-  const { store } = await requireSeller();
-  const sp = await props.searchParams;
-  const result = typeof sp.pagamento === "string" ? sp.pagamento : undefined;
-  const paymentId =
-    typeof sp.id === "string" && /^[0-9a-f-]{36}$/i.test(sp.id)
-      ? sp.id
-      : undefined;
-  const chosen = await readChosenPack(sp.pacote);
-  const [balance, statement, payment, autoRenew] = await Promise.all([
+export default async function CreditsPage() {
+  const { store, email } = await requireSeller();
+  const [balance, statement, plan] = await Promise.all([
     getBalance(store.id),
     getStatement(store.id),
-    paymentId ? getPayment(store.id, paymentId) : Promise.resolve(null),
-    getAutoRenewView(store.id, chosen?.key),
+    getPlanView(store.id),
   ]);
-  const banner =
-    result && result in RETURN_MESSAGES
-      ? RETURN_MESSAGES[result as ReturnKey]
-      : null;
   const low = balance.available <= LOW_BALANCE_THRESHOLD;
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">Créditos</h1>
 
-      {payment?.status === "approved" ? (
-        <Banner
-          {...RETURN_MESSAGES.sucesso}
-          text={`Pagamento aprovado: ${payment.credits} créditos adicionados ao seu saldo.`}
-        />
-      ) : banner && result !== "simulado" ? (
-        <Banner {...banner} />
-      ) : null}
-      {result === "simulado" &&
-        payment?.status === "pending" &&
-        paymentSimulationEnabled() && (
-          <SimulatePayment
-            paymentId={payment.id}
-            label={`${payment.credits} créditos (${formatBrl(payment.amountCents)})`}
-          />
-        )}
-
-      <AutoRenewNotice view={autoRenew} showManageLink={false} />
+      <PlanNotice view={plan} showManageLink={false} />
 
       <section
         className={cn(
@@ -116,8 +49,8 @@ export default async function CreditsPage(
           </span>
           {low && (
             <span className="text-xs text-amber-800 dark:text-amber-200">
-              Saldo baixo: compre créditos avulsos ou suba de plano para não
-              deixar pedidos em espera.
+              Saldo baixo: suba de plano para não deixar pedidos em espera (a
+              diferença de créditos entra na hora).
             </span>
           )}
         </div>
@@ -132,7 +65,7 @@ export default async function CreditsPage(
         </div>
       </section>
 
-      <AutoRenewSection view={autoRenew} />
+      <PlanSection view={plan} email={email} />
 
       <section className="flex flex-col gap-2 rounded-xl bg-muted/60 p-4 text-sm">
         <h2 className="font-medium">O que é um crédito?</h2>
@@ -152,60 +85,6 @@ export default async function CreditsPage(
             Créditos que sobram no mês continuam com você. Correções são grátis.
           </li>
         </ul>
-      </section>
-
-      <section className="flex flex-col gap-3" id="avulsos">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold">Créditos avulsos</h2>
-          <p className="text-sm text-muted-foreground">
-            Acabaram os créditos antes do fim do mês? Compre um pacote extra,
-            pago uma vez só, sem mudar a sua mensalidade. Se acontece todo mês,
-            vale mais subir de plano.
-          </p>
-        </div>
-        <form action={purchaseAction}>
-          <ul
-            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
-            data-testid="credit-packs"
-          >
-            {CREDIT_PACKS.map((pack) => (
-              <li
-                key={pack.key}
-                id={`pacote-${pack.key}`}
-                className="flex scroll-mt-24 flex-col gap-3 rounded-xl border bg-card p-4"
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="flex flex-col">
-                    <span className="text-base font-semibold">
-                      {pack.credits.toLocaleString("pt-BR")} créditos
-                    </span>
-                    <span className="text-sm text-muted-foreground">
-                      {formatBrl(packUnitPriceDisplayCents(pack))} por produto
-                    </span>
-                  </span>
-                  <span className="text-lg font-semibold tabular-nums">
-                    {formatBrl(pack.priceCents)}
-                  </span>
-                </div>
-                <Button
-                  type="submit"
-                  name="packKey"
-                  value={pack.key}
-                  size="lg"
-                  variant="outline"
-                  className="h-11 w-full"
-                >
-                  Comprar {pack.credits.toLocaleString("pt-BR")} avulsos
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </form>
-        <p className="text-xs text-muted-foreground">
-          Pagamento único por Pix ou cartão no Mercado Pago. Os créditos entram
-          automaticamente após a confirmação. Pedidos em espera são liberados na
-          ordem de chegada.
-        </p>
       </section>
 
       <section className="flex flex-col gap-3">
@@ -258,29 +137,6 @@ export default async function CreditsPage(
           </ul>
         )}
       </section>
-    </div>
-  );
-}
-
-function Banner({
-  icon: Icon,
-  tone,
-  text,
-}: {
-  icon: typeof CheckCircle2;
-  tone: string;
-  text: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex items-start gap-3 rounded-xl border p-4 text-sm",
-        tone,
-      )}
-      role="status"
-    >
-      <Icon className="mt-0.5 size-5 shrink-0" aria-hidden />
-      <p>{text}</p>
     </div>
   );
 }

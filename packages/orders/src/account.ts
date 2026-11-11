@@ -12,6 +12,7 @@ import {
 import { deletePrefix, keys } from "@capaki/storage";
 import { and, eq, isNotNull, isNull, lte, ne, or } from "drizzle-orm";
 import { OrdersError } from "./errors";
+import { cancelStoreSubscriptionQuietly } from "./subscription";
 
 const { stores, payments, archivedPayments, user } = schema;
 
@@ -47,6 +48,8 @@ export async function closeStoreAccount(input: {
   );
   if (!row?.closedAt)
     throw new OrdersError("invalid_input", "A conta já está encerrada.");
+  // Loja fora do ar: nenhuma mensalidade nova (ao reabrir, a vendedora assina de novo).
+  await cancelStoreSubscriptionQuietly(input.storeId);
   return {
     closedAt: row.closedAt,
     deletionDueAt: accountDeletionDueAt(row.closedAt),
@@ -109,6 +112,9 @@ export async function deleteStoreCompletely(
     .from(stores)
     .where(and(eq(stores.id, storeId), closedFilter));
   if (!store) return null;
+
+  // A assinatura no Mercado Pago não pode sobreviver à loja (cobraria sem loja).
+  await cancelStoreSubscriptionQuietly(storeId);
 
   // Arquivos primeiro: se o armazenamento falhar, a loja continua no banco e a próxima varredura tenta de novo.
   let objects = await deletePrefix(storeFilesPrefix(storeId));

@@ -111,14 +111,15 @@ export default async function OrdersPage(props: PageProps<"/painel/pedidos">) {
       {tab === "em-espera" && counts["em-espera"] > 0 && (
         <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950 sm:flex-row sm:items-center dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
           <p className="flex-1 text-sm">
-            Estes pedidos chegaram sem créditos disponíveis. Compre créditos e
-            eles entram na fila de aprovação na ordem em que chegaram.
+            Estes pedidos chegaram sem créditos disponíveis. Suba de plano (a
+            diferença de créditos entra na hora) e eles entram na fila de
+            aprovação na ordem em que chegaram.
           </p>
           <Link
-            href="/painel/creditos"
+            href="/painel/creditos#plano"
             className={buttonVariants({ size: "lg" })}
           >
-            Comprar créditos
+            Subir de plano
           </Link>
         </div>
       )}

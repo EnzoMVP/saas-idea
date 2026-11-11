@@ -2,7 +2,6 @@
 // O web expõe isto pelos contratos em apps/web/src/lib/{orders,credits}.
 
 export * from "./account";
-export * from "./auto-renew";
 export * from "./catalog";
 export * from "./customer-data";
 export * from "./errors";
@@ -15,4 +14,5 @@ export * from "./operations";
 export * from "./payments";
 export * from "./place-order";
 export * from "./store-creation";
+export * from "./subscription";
 export * from "./transitions";

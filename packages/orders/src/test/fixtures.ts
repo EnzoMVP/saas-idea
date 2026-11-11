@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { getSystemDb, schema } from "@capaki/db";
+import { findCreditPack } from "@capaki/domain";
 import { type CoverDesign, DEFAULT_SPEC } from "@capaki/print-engine";
 import { eq, inArray } from "drizzle-orm";
 import type { CartItemInput } from "../catalog";
@@ -303,12 +304,42 @@ export async function orderStatus(orderId: string) {
   return o;
 }
 
+/**
+ * Pagamento pendente direto no banco (cobrança da assinatura sem fatura do Mercado Pago), para testar
+ * crédito e criação da loja. Com `userId` e sem `storeId` = primeira assinatura, antes da loja.
+ */
+export async function insertPayment(input: {
+  storeId?: string | null;
+  userId?: string | null;
+  packKey: string;
+  coupon?: { code: string; bonusCredits: number } | null;
+}): Promise<typeof schema.payments.$inferSelect> {
+  const pack = findCreditPack(input.packKey);
+  if (!pack) throw new Error(`plano ${input.packKey}`);
+  const [row] = await db
+    .insert(schema.payments)
+    .values({
+      storeId: input.storeId ?? null,
+      userId: input.userId ?? null,
+      packKey: pack.key,
+      credits: pack.credits,
+      amountCents: pack.priceCents,
+      source: "subscription",
+      couponCode: input.coupon?.code ?? null,
+      couponBonusCredits: input.coupon?.bonusCredits ?? 0,
+    })
+    .returning();
+  if (!row) throw new Error("falha ao criar pagamento");
+  return row;
+}
+
 export async function dropTestStores(): Promise<void> {
   if (created.length === 0) return;
   const ids = created.splice(0);
   for (const t of [
     schema.creditLedger,
     schema.payments,
+    schema.subscriptions,
     schema.orderEvents,
     schema.orderItemVersions,
     schema.orderItems,

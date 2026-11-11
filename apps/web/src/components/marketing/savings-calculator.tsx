@@ -35,7 +35,7 @@ export function workDaysLabel(days: number): string {
 export function packDurationLabel(months: number, products: number): string {
   if (months <= 0) return "";
   if (months < 1)
-    return `Não cobre os ${formatNumber(products, 0)} produtos do mês: complete com créditos avulsos.`;
+    return `Não cobre os ${formatNumber(products, 0)} produtos do mês: suba para um plano maior quando precisar: a diferença de créditos entra na hora.`;
   const left = Math.round(months * products - products);
   if (left <= 0) return "Cobre exatamente o seu mês.";
   return `Cobre o seu mês e sobram ${formatNumber(left, 0)} créditos, que continuam com você.`;

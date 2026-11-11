@@ -31,7 +31,7 @@ Objetivo da landing (spec §8): fazer a vendedora criar a loja e comprar crédit
   direto e não paga porcentagem das vendas. A plataforma vende planos mensais de créditos.
 - **1 crédito = 1 produto personalizado** (configuração única; 30 agendas iguais = 1 crédito),
   consumido só quando a vendedora aprova o pedido. Plano mensal no cartão: os créditos do plano entram
-  todo mês e os que sobram acumulam; créditos avulsos para os meses mais cheios.
+  todo mês e os que sobram acumulam; nos meses mais cheios, sobe de plano na hora (paga só a diferença).
 - A biblioteca de capas é privada da loja; não existe vitrine pública de lojas.
 
 ## Operating Context

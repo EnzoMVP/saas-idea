@@ -1,13 +1,13 @@
 // Primeira assinatura (§5.4.1): a loja só é criada depois do plano pago. Planos mensais + cartão e o
-// estado "Aguardando pagamento".
-import { CREDIT_PACKS, formatBrl } from "@capaki/domain";
-import type { PaymentRow } from "@capaki/orders";
+// estado "Processando pagamento" (a primeira cobrança chega pelo webhook).
+import { CREDIT_PACKS } from "@capaki/domain";
 import { cn } from "cn";
 import { CircleAlert, Hourglass } from "lucide-react";
-import Link from "next/link";
-import { cardEntry, planPackView } from "@/lib/credits/auto-renew";
-import { SimulatePayment } from "../../creditos/_components/simulate-payment";
-import { simulateFirstPurchaseAction } from "../actions";
+import {
+  cardEntry,
+  type PlanPackView,
+  planPackView,
+} from "@/lib/billing/subscription";
 import { PaymentRefresh } from "./payment-refresh";
 import { SubscribeForm } from "./subscribe-form";
 
@@ -74,10 +74,12 @@ export function PurchaseNotice({
 export function ChoosePack({
   chosenKey,
   coupon,
+  email,
 }: {
   chosenKey: string | null;
   /** Cupom vindo do link da criadora (?cupom=) ou recusado ao pagar. */
   coupon: { code: string; error: string | null };
+  email: string | null;
 }) {
   const packs = [...CREDIT_PACKS]
     .sort((a, b) => a.credits - b.credits)
@@ -103,17 +105,19 @@ export function ChoosePack({
         chosenFromLanding={chosenKey !== null && chosenKey === initialKey}
         coupon={coupon}
         cardEntry={cardEntry()}
+        email={email}
       />
     </section>
   );
 }
 
 export function AwaitingPayment({
-  payment,
-  simulate,
+  pack,
+  bonusCredits,
 }: {
-  payment: PaymentRow;
-  simulate: boolean;
+  pack: PlanPackView;
+  /** Bônus do cupom de criadora (0 sem cupom). */
+  bonusCredits: number;
 }) {
   return (
     <section
@@ -127,38 +131,21 @@ export function AwaitingPayment({
         </span>
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">
-            Aguardando pagamento
+            Processando pagamento…
           </h1>
           <p className="text-sm text-muted-foreground">
-            Plano mensal · {payment.credits.toLocaleString("pt-BR")} créditos
-            {payment.couponBonusCredits > 0
-              ? ` + ${payment.couponBonusCredits} de bônus (cupom ${payment.couponCode})`
-              : ""}{" "}
-            · {formatBrl(payment.amountCents)}/mês
+            Plano {pack.name} · {pack.credits.toLocaleString("pt-BR")} créditos
+            por mês
+            {bonusCredits > 0 ? ` + ${bonusCredits} de bônus do cupom` : ""} ·{" "}
+            {pack.price}/mês
           </p>
         </div>
       </div>
       <p className="mt-4 text-sm">
-        Assim que o Mercado Pago confirmar o pagamento no cartão, esta tela
-        atualiza sozinha e você cria a sua loja. Costuma levar poucos segundos.
+        Assinatura feita. Assim que o Mercado Pago confirmar o primeiro
+        pagamento no cartão, esta tela atualiza sozinha e você cria a sua loja.
+        Costuma levar poucos segundos.
       </p>
-      {simulate ? (
-        <div className="mt-4">
-          <SimulatePayment
-            paymentId={payment.id}
-            label={`${payment.credits} créditos (${formatBrl(payment.amountCents)})`}
-            action={simulateFirstPurchaseAction}
-          />
-        </div>
-      ) : null}
-      <div className="mt-4 text-center">
-        <Link
-          href="/painel/comecar?trocar=1"
-          className="inline-flex h-11 items-center px-4 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-        >
-          Escolher outro plano
-        </Link>
-      </div>
     </section>
   );
 }

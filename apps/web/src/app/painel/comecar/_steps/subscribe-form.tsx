@@ -1,12 +1,12 @@
 "use client";
 
 // Primeira assinatura (§5.4.1): escolhe o plano mensal, aplica o cupom de criadora e paga no cartão.
-// O cartão fica salvo no Mercado Pago para as próximas mensalidades.
+// O cartão fica com o Mercado Pago, que cobra as próximas mensalidades (assinatura).
 import { cn } from "cn";
 import { LockIcon, Sparkles } from "lucide-react";
 import { useState } from "react";
-import type { CardEntry, PlanPackView } from "@/lib/credits/auto-renew";
-import { AutoRenewCardForm } from "../../creditos/_components/auto-renew-card-form";
+import { CardBrick, type CardEntry } from "@/components/billing/card-brick";
+import type { PlanPackView } from "@/lib/billing/subscription";
 import { subscribeAction } from "../actions";
 import { CouponField } from "./coupon-field";
 
@@ -16,6 +16,7 @@ export function SubscribeForm({
   chosenFromLanding,
   coupon,
   cardEntry,
+  email,
 }: {
   packs: PlanPackView[];
   initialKey: string;
@@ -23,6 +24,7 @@ export function SubscribeForm({
   chosenFromLanding: boolean;
   coupon: { code: string; error: string | null };
   cardEntry: CardEntry | null;
+  email: string | null;
 }) {
   const [packKey, setPackKey] = useState(initialKey);
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
@@ -109,13 +111,14 @@ export function SubscribeForm({
           </p>
         </div>
         {cardEntry ? (
-          <AutoRenewCardForm
+          <CardBrick
             key={pack.key}
             entry={cardEntry}
+            amountCents={pack.priceCents}
+            email={email}
             submitLabel={`Assinar ${pack.name} · ${pack.price}/mês`}
-            note="Dados protegidos pelo Mercado Pago. Você recebe um aviso 3 dias antes de cada mensalidade e cancela quando quiser."
-            toastOnSuccess
-            onSubmitCard={async (card) => {
+            note="Dados protegidos pelo Mercado Pago. Cancele quando quiser no painel."
+            onCard={async (card) => {
               const res = await subscribeAction({
                 packKey: pack.key,
                 coupon: appliedCoupon ?? undefined,
@@ -128,7 +131,6 @@ export function SubscribeForm({
               }
               return res;
             }}
-            onDone={() => {}}
           />
         ) : (
           <p className="text-sm text-destructive">
@@ -139,9 +141,9 @@ export function SubscribeForm({
 
       <p className="flex items-start gap-2 text-xs text-muted-foreground">
         <LockIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        Plano mensal no cartão de crédito ou débito. Sem fidelidade: cancele
-        quando quiser no painel, e a loja continua no ar com os créditos que
-        você tiver.
+        Plano mensal no cartão de crédito, cobrado pelo Mercado Pago todo mês na
+        mesma data. Sem fidelidade: cancele quando quiser no painel, e a loja
+        continua no ar com os créditos que você tiver.
       </p>
     </div>
   );

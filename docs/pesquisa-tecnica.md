@@ -30,7 +30,7 @@
 | 11  | 3D                      | three + R3F + drei                                                                | **three 0.186.1**, **@react-three/fiber 9.8.1**, **@react-three/drei 10.7.9**                        |
 | 12  | Web push                | `web-push` + service worker próprio                                               | **web-push 3.6.7**                                                                                   |
 | 13  | E-mail                  | Resend (free tier) atrás de uma interface própria                                 | **resend 6.32.1**                                                                                    |
-| 14  | Pagamentos              | Mercado Pago Checkout Pro via **Orders API** + `WebhookSignatureValidator` do SDK | **mercadopago 3.6.1**                                                                                |
+| 14  | Pagamentos              | Mercado Pago **Assinaturas (preapproval)** + Card Payment Brick + `WebhookSignatureValidator` | **mercadopago 3.6.1**                                                                                |
 | 15  | Captcha                 | Cloudflare Turnstile                                                              | **@marsidev/react-turnstile 1.6.1**                                                                  |
 | 16  | Testes                  | Vitest + Playwright                                                               | **vitest 5.0.3**, **@playwright/test 1.64.0**                                                        |
 | 17  | In-app browser          | Detecção por UA + `intent://` no Android + página "abra no navegador" no iOS      | (sem lib)                                                                                            |
@@ -394,40 +394,47 @@ Confirmado lendo o código do tarball `pdfkit@0.20.2`:
   5. Credite com **idempotência** (unique constraint no ID do pagamento).
 - Existe o **MCP oficial do Mercado Pago** (ver seção final).
 
-### 14.1 Renovação automática (cobrança recorrente sem a vendedora presente)
+### 14.1 Assinatura mensal (preapproval + Card Payment Brick)
 
-**Escolha: "Pagamentos automáticos" do Mercado Pago pela Orders API** (cliente + perfil de pagamento + order
-`processing_mode: "automatic_async"` com `automatic_payments.payment_profile_id` e
-`stored_credential: { payment_initiator: "merchant", reason: "recurring" }`). Implementado com `fetch` direto
-na API REST em `packages/orders/src/auto-renew/provider.ts` (o SDK 3.6.1 não tipa esses campos).
-- **Por que não Assinaturas (`preapproval`)**: cobra valor fixo em data fixa (mensal etc.). Desde 2026-11-11 o
-  produto é um **plano mensal** (spec §5.5), o que `preapproval` cobriria no caso simples, mas continuamos com
-  Pagamentos automáticos porque o momento e o valor da cobrança seguem sendo nossos: troca para plano maior cobrada
-  na hora com o mês recomeçando, reativação, aviso 3 dias antes com cancelamento, primeira cobrança antes de existir
-  a loja e o mesmo caminho de crédito idempotente. O vencimento fica em `auto_renew_settings.current_period_end`.
-- **Cobrança com a vendedora presente** (primeiro mês, troca, reativação): a mesma order com
-  `stored_credential.payment_initiator: "customer"`; as mensalidades usam `"merchant"`. **[verificar]** no sandbox
-  que o MP aceita `customer` com `payment_profile_id` sem CVV (senão: cobrar o primeiro mês com o token do cartão
-  antes de criar o perfil).
-- **Por que não "cartões salvos" do Checkout API (`/v1/customers/{id}/cards`)**: cada pagamento exige o CVV de
-  novo (o MP não guarda o CVV), ou seja, precisa da vendedora presente.
-- **Pagamentos automáticos** cobram o cartão tokenizado sem CVV (MIT), com o cartão guardado pelo MP. Fluxo:
-  1. Navegador: MercadoPago.js v2 (`https://sdk.mercadopago.com/js/v2`, Secure Fields `mp.fields.create`) gera o
-     token do cartão; o servidor nunca vê número/CVV.
-  2. `POST /v1/customers` (ou `GET /v1/customers/search?email=`) → `customer_id`.
-  3. `POST /v1/customers/{customer_id}/payment-profiles` com `payment_methods: [{ id, type, token, default_method }]`
-     (header `X-Idempotency-Key`) → `id` do perfil, status `READY`.
-  4. Cobrança: `POST /v1/orders` com `type: "online"`, `external_reference` = id do nosso pagamento,
-     `payer.customer_id`, `transactions.payments[0].automatic_payments.payment_profile_id`, `stored_credential`;
-     `X-Idempotency-Key` = id do nosso pagamento. Resposta `status: "processing"`; o resultado chega pelo mesmo
-     webhook `order` (consultamos a order e aplicamos como qualquer compra).
-- **[verificar] Habilitação:** a doc diz que Pagamentos automáticos exige **autorização do time comercial do
-  Mercado Pago** (não é self-service). Pedir antes do lançamento; testar no sandbox. Tarifa: a mesma do cartão
-  [verificar].
-- **[verificar]** `max_day_overdue`/`retries` (retentativas do MP) não são usados: recusa encerra o ciclo e
-  desliga a renovação (§5.5) — evita cobrança inesperada dias depois.
-- Docs: `mercadopago.com.br/developers/pt/docs/automatic-payments/overview`,
-  `.../automatic-payments-orders/register-future-payment`, `.../automatic-payments-orders/process-recurring-payments`.
+**Escolha (briefing do dono, 2026-11-11): API de Assinaturas do Mercado Pago, `/preapproval` sem plano
+associado, criada já `authorized` com `card_token_id`**, e o cartão digitado no **Card Payment Brick** dentro do
+Capricha (sem redirecionar). **Não** usar "Pagamentos automáticos" (exige liberação comercial) nem guardar dados de
+cartão. Implementado com `fetch` direto na API REST em `packages/orders/src/subscription/provider.ts` (campos
+conferidos nos tipos do SDK `mercadopago` 3.6.1: `PreApprovalRequest`, `PreApprovalResponse`,
+`AuthorizedPaymentResponse`). Só cartão de crédito, à vista. O descritor da fatura já está configurado na conta:
+não enviar.
+
+- **Criar**: `POST /preapproval` com `reason`, `external_reference` (id da nossa assinatura), `payer_email`,
+  `card_token_id`, `back_url`, `status: "authorized"`, `auto_recurring { frequency: 1, frequency_type: "months",
+  transaction_amount, currency_id: "BRL", start_date? }`; header `X-Idempotency-Key` = id da nossa assinatura.
+  O MP cobra a primeira fatura na hora (ou no `start_date`) e depois todo mês.
+- **Alterar**: `PUT /preapproval/{id}` com `card_token_id` (trocar cartão), `auto_recurring { transaction_amount,
+  currency_id }` (troca de plano, vale da próxima fatura) ou `status: "cancelled"`.
+- **Consultar**: `GET /preapproval/{id}`, `GET /preapproval/search?external_reference=`; faturas
+  `GET /authorized_payments/{id}` (`preapproval_id`, `status` processed/recycling/…, `payment { id, status }`,
+  `transaction_amount`, `debit_date`) e `GET /authorized_payments/search?preapproval_id=`.
+- **Retentativas**: fatura recusada fica `recycling` e o MP tenta de novo; depois de 3 parcelas recusadas cancela a
+  assinatura **[verificar no sandbox]**.
+- **Subir de plano**: o cartão da assinatura não pode ser cobrado fora do ciclo, então a diferença proporcional é um
+  `POST /v1/payments` com um token novo do Brick (`installments: 1`, `external_reference` = id do nosso pagamento,
+  `X-Idempotency-Key` = o mesmo id, `notification_url` só em HTTPS) e, aprovado, `PUT /preapproval` com o valor novo.
+- **Brick**: `mp.bricks().create("cardPayment", container, { initialization: { amount, payer: { email } },
+  customization: { visual: { hidePaymentButton: true }, paymentMethods: { minInstallments: 1, maxInstallments: 1,
+  types: { excluded: ["debit_card", "prepaid_card"] } } }, callbacks })`; o nosso botão chama
+  `controller.getFormData()` (token, `payment_method_id`, `issuer_id`) e `getAdditionalData()` (`lastFourDigits`).
+  Só a `NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY` vai ao navegador.
+- **Webhook** (fonte da verdade): tópicos `subscription_preapproval`, `subscription_authorized_payment` e `payment`
+  (configurar "Planos e assinaturas" e "Pagamentos" no painel do app). Valida `x-signature`
+  (`WebhookSignatureValidator`), grava `webhook_events`, consulta o recurso na API, aplica com idempotência
+  (`payments.provider_invoice_id` único), responde rápido. HTTPS obrigatório (Cloudflare Tunnel no desenvolvimento).
+- **Segurança**: `MERCADOPAGO_ACCESS_TOKEN` e `MERCADOPAGO_WEBHOOK_SECRET` só no `.env` do servidor; credenciais de
+  teste em desenvolvimento, de produção só no servidor de produção; nunca logar token do cartão nem Access Token; o
+  token do cartão é de uso único e nunca é guardado.
+- **[verificar no sandbox]**: o tempo até a primeira fatura aparecer depois do `POST /preapproval` (a tela
+  "Processando pagamento…" consulta a cada 15 s); `next_payment_date` depois de um `start_date` futuro; o webhook
+  `subscription_authorized_payment` chegando para a primeira fatura.
+- Docs: `mercadopago.com.br/developers/pt/docs/subscriptions/integration-configuration/subscription-no-associated-plan`,
+  `.../checkout-bricks/card-payment-brick/introduction`, `.../your-integrations/notifications/webhooks`.
 
 ---
 

@@ -1,7 +1,6 @@
 // Registro de tarefas. Cada tarefa vive no próprio arquivo (um dono por arquivo) e entra nesta lista.
 import type { JobName } from "@capaki/queue";
 import type { JobDefinition } from "../define";
-import { autoRenewJob } from "./auto-renew";
 import { cleanupJob } from "./cleanup";
 import { coverArtJob } from "./cover-art";
 import { customerUploadJob } from "./customer-upload";
@@ -12,6 +11,7 @@ import { notifySellerJob } from "./notify-seller";
 import { orderItemThumbnailJob } from "./order-item-thumbnail";
 import { orderPurgeFilesJob } from "./order-purge-files";
 import { orderRenderPdfJob } from "./order-render-pdf";
+import { subscriptionsJob } from "./subscriptions";
 
 export const jobs: JobDefinition<JobName>[] = [
   // capas e upload
@@ -25,8 +25,8 @@ export const jobs: JobDefinition<JobName>[] = [
   notifySellerJob,
   expireOrdersJob,
   cleanupJob,
-  // plano mensal: aviso e cobrança da mensalidade (§5.5)
-  autoRenewJob,
+  // assinatura mensal: conciliação com o Mercado Pago (§5.5)
+  subscriptionsJob,
   // conta encerrada (§7)
   deleteClosedStoresJob,
 ];
