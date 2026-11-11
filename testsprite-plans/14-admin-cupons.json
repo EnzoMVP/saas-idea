@@ -1,0 +1,54 @@
+{
+  "projectId": "790d3f18-6951-463f-bdab-d43fc7ebb0c7",
+  "type": "frontend",
+  "name": "Admin cria cupom de criadora e vê o ranking de desempenho",
+  "description": "The platform admin signs in, opens the Cupons admin page, creates a new creator coupon and sees it in the ranking table next to the existing TESTE10 coupon, then opens a coupon detail page with its purchases.",
+  "priority": "p1",
+  "planSteps": [
+    {
+      "type": "action",
+      "description": "Navigate to http://localhost:3600/entrar"
+    },
+    {
+      "type": "action",
+      "description": "Type admin-ts@capaki.dev in the e-mail field"
+    },
+    {
+      "type": "action",
+      "description": "Type teste12345 in the password field"
+    },
+    {
+      "type": "action",
+      "description": "Submit the sign-in form and wait for the next page to load"
+    },
+    {
+      "type": "action",
+      "description": "Navigate to http://localhost:3600/admin/cupons"
+    },
+    {
+      "type": "action",
+      "description": "In the 'Novo cupom' section type a unique code TS followed by the last 6 digits of the current timestamp in the 'Cupom' field"
+    },
+    {
+      "type": "action",
+      "description": "Type 'Criadora Nova' in the 'Criadora' field"
+    },
+    { "type": "action", "description": "Click the 'Criar cupom' button" },
+    {
+      "type": "assertion",
+      "description": "Verify a success message confirms the coupon was created for Criadora Nova, and the Ranking table now has a row with the new code, the creator 'Criadora Nova' and 0 purchases, alongside a row for TESTE10 (Criadora TestSprite)"
+    },
+    {
+      "type": "action",
+      "description": "Click the 'Desde o início' period filter"
+    },
+    {
+      "type": "action",
+      "description": "Click the TESTE10 code in the Ranking table"
+    },
+    {
+      "type": "assertion",
+      "description": "Verify the coupon detail page shows TESTE10 as the title with 'Criadora TestSprite' and '+10 créditos na primeira compra', plus summary cards for approved purchases, revenue and stores created"
+    }
+  ]
+}

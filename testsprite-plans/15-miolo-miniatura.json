@@ -1,0 +1,41 @@
+{
+  "projectId": "790d3f18-6951-463f-bdab-d43fc7ebb0c7",
+  "type": "frontend",
+  "name": "Cliente escolhe o miolo pela miniatura com nome e categoria",
+  "description": "On the customize page of a ready-made design, the Miolo group shows one thumbnail image per interior with its name and page category underneath (no separate Calendário group), and choosing one updates the section header with name and category.",
+  "priority": "p1",
+  "planSteps": [
+    {
+      "type": "action",
+      "description": "Navigate to http://localhost:3600/ana-papelaria"
+    },
+    {
+      "type": "action",
+      "description": "Click the product card 'Agenda 2027'"
+    },
+    {
+      "type": "action",
+      "description": "Click the first design card on the product page to open the customize page"
+    },
+    {
+      "type": "action",
+      "description": "Wait until the customize page finishes loading and shows the cover preview and the option sections (Tamanho, Cor do arame, Contracapa, Miolo)"
+    },
+    {
+      "type": "action",
+      "description": "Scroll down to the 'Miolo' option section"
+    },
+    {
+      "type": "assertion",
+      "description": "Verify the Miolo section shows three thumbnail tiles side by side in a row, each with a loaded (not broken) picture of open notebook pages, and under each picture its name and category: Floral with '1 dia por página', Minimalista with '2 dias por página', Pautado simples with 'Sem datas'"
+    },
+    {
+      "type": "action",
+      "description": "Click the Minimalista thumbnail tile"
+    },
+    {
+      "type": "assertion",
+      "description": "Verify the Minimalista tile is highlighted as selected and the Miolo section header shows 'Minimalista · 2 dias por página'; also verify there is no option section titled 'Calendário' anywhere on the customize page"
+    }
+  ]
+}

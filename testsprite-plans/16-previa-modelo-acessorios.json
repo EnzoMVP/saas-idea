@@ -1,0 +1,22 @@
+{
+  "projectId": "790d3f18-6951-463f-bdab-d43fc7ebb0c7",
+  "type": "frontend",
+  "name": "Prévia dos modelos mostra o elástico e a fita de marcação",
+  "description": "The product Agenda 2027 has an elastic band and a ribbon bookmark among its materials, so every design card preview on the product page draws the notebook with the elastic band and the ribbon, not just the cover and the wire.",
+  "priority": "p2",
+  "planSteps": [
+    {
+      "type": "action",
+      "description": "Navigate to http://localhost:3600/ana-papelaria"
+    },
+    { "type": "action", "description": "Click the product card 'Agenda 2027'" },
+    {
+      "type": "action",
+      "description": "Wait for the design cards grid to load its notebook preview images"
+    },
+    {
+      "type": "assertion",
+      "description": "Verify the design card previews in the grid each show a notebook mockup with spiral wire on the left, a vertical colored elastic band running from top to bottom near the right edge of the cover, and a ribbon bookmark hanging out below the bottom edge of the notebook"
+    }
+  ]
+}

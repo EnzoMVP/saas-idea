@@ -1,0 +1,82 @@
+{
+  "projectId": "790d3f18-6951-463f-bdab-d43fc7ebb0c7",
+  "type": "frontend",
+  "name": "Cupom de criadora na primeira compra dá +10 créditos de bônus",
+  "description": "A new seller signs up, an invalid coupon is refused with an explanation, the valid coupon TESTE10 (typed in lowercase with a space) is applied, and after buying the Inicial pack (30 credits) and simulating the approved payment the store will receive 40 credits including the 10-credit coupon bonus.",
+  "priority": "p0",
+  "planSteps": [
+    {
+      "type": "action",
+      "description": "Navigate to http://localhost:3600/comecar"
+    },
+    {
+      "type": "action",
+      "description": "Type a brand-new unique e-mail address in the e-mail field, built as ts-cupom- followed by the current timestamp in milliseconds and @capaki.dev (remember it for the next page)"
+    },
+    {
+      "type": "action",
+      "description": "Type 11988887777 in the WhatsApp field"
+    },
+    {
+      "type": "action",
+      "description": "Submit the form to continue to the sign-up page"
+    },
+    {
+      "type": "action",
+      "description": "On the sign-up page type 'Cliente Cupom' in the name field"
+    },
+    {
+      "type": "action",
+      "description": "Type the same unique e-mail address in the e-mail field if it is empty"
+    },
+    {
+      "type": "action",
+      "description": "Type teste12345 in the password field"
+    },
+    {
+      "type": "action",
+      "description": "Submit the sign-up form and wait for the 'Escolha seu pacote de créditos' page"
+    },
+    {
+      "type": "action",
+      "description": "Click the link 'Tenho um cupom de criadora' to open the coupon field"
+    },
+    {
+      "type": "action",
+      "description": "Type errado1 in the 'Cupom de criadora' field"
+    },
+    {
+      "type": "action",
+      "description": "Click the 'Aplicar' button next to the coupon field"
+    },
+    {
+      "type": "assertion",
+      "description": "Verify an error message below the coupon field says the coupon does not exist or is no longer valid, and no coupon is marked as applied"
+    },
+    {
+      "type": "action",
+      "description": "Clear the coupon field and type 'teste 10'"
+    },
+    { "type": "action", "description": "Click the 'Aplicar' button" },
+    {
+      "type": "assertion",
+      "description": "Verify a green confirmation box replaces the coupon field, showing the code TESTE10 in uppercase and '+10 créditos de bônus'"
+    },
+    {
+      "type": "action",
+      "description": "Click the 'Comprar Inicial' button of the Inicial pack (30 créditos)"
+    },
+    {
+      "type": "assertion",
+      "description": "Verify the payment step shows the purchase summary '30 créditos + 10 de bônus (cupom TESTE10)'"
+    },
+    {
+      "type": "action",
+      "description": "Click the 'Simular pagamento aprovado' button"
+    },
+    {
+      "type": "assertion",
+      "description": "Verify the store step says 40 créditos will enter the store, mentioning the 10-credit coupon bonus"
+    }
+  ]
+}
