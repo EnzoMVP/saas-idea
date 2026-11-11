@@ -2,11 +2,12 @@
 // `layoutTextBox` (Path2D do path SVG em mm), nunca `fillText`. Mesmo recorte do PDF: fundo na printBox,
 // textos e tarjas na área segura.
 
-import type {
-  CoverDesign,
-  PieceSide,
-  PrintSpec,
-  Rect,
+import {
+  type CoverDesign,
+  type PieceSide,
+  type PrintSpec,
+  type Rect,
+  textGradient,
 } from "@capaki/print-engine";
 import { getLoadedPrintFont, loadPrintFont } from "@/lib/fonts/client";
 import type { FontOption, ImageRef } from "./contract";
@@ -78,7 +79,12 @@ export function drawCoverModel(
         ctx.fill(new Path2D(t.platePath), "nonzero");
         ctx.globalAlpha = 1;
       }
-      ctx.fillStyle = t.box.colorHex;
+      const g = textGradient(t.box, t.layout.textRect);
+      if (g) {
+        const fill = ctx.createLinearGradient(g.x1, g.y1, g.x2, g.y2);
+        for (const s of g.stops) fill.addColorStop(s.offset, s.colorHex);
+        ctx.fillStyle = fill;
+      } else ctx.fillStyle = t.box.colorHex;
       ctx.fill(new Path2D(t.layout.path), "nonzero");
     }
     ctx.restore();

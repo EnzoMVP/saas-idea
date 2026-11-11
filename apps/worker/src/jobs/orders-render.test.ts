@@ -6,7 +6,10 @@ import { getSystemDb, schema } from "@capaki/db";
 import {
   type CoverDesign,
   DEFAULT_SPEC,
+  layoutTextBox,
+  loadFont,
   type PrintSpec,
+  pieceGeometry,
 } from "@capaki/print-engine";
 import {
   deletePrefix,
@@ -153,6 +156,58 @@ describe("miniatura", () => {
       .toBuffer({ resolveWithObject: true });
     // canto esquerdo puxa para o rosa do gradiente, direito para o azul
     expect(data[0]).toBeGreaterThan(data[2] ?? 0);
+  });
+
+  it("degradê do texto: começa na primeira cor e termina na segunda", async () => {
+    const box = {
+      id: "nome",
+      text: "MMMMMMMM",
+      fontId: "f",
+      colorHex: "#ff0000",
+      gradient: { toHex: "#0000ff", direction: "horizontal" as const },
+      fontSize: 18,
+      x: 25,
+      y: 100,
+      width: 120,
+      align: "center" as const,
+    };
+    const width = 720;
+    const out = await renderThumbnail({
+      spec,
+      design: {
+        background: { kind: "solid", colorHex: "#ffffff" },
+        textBoxes: [box],
+        backCover: { kind: "same_as_front" },
+      },
+      background: null,
+      fonts: { f: noto },
+      width,
+    });
+    const geo = pieceGeometry(spec, "front");
+    const { textRect } = layoutTextBox(box, loadFont(noto), geo.safeBox);
+    const s = width / geo.trimBox.width;
+    const { data, info } = await sharp(out)
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    // Linha horizontal no meio do texto: pixels de tinta (não brancos), da esquerda para a direita.
+    const row = Math.round(
+      (textRect.y + textRect.height / 2 - geo.trimBox.y) * s,
+    );
+    const ink: [number, number, number][] = [];
+    for (let x = 0; x < info.width; x++) {
+      const i = (row * info.width + x) * info.channels;
+      const px: [number, number, number] = [
+        data[i] ?? 0,
+        data[i + 1] ?? 0,
+        data[i + 2] ?? 0,
+      ];
+      if (px[0] + px[1] + px[2] < 500) ink.push(px);
+    }
+    expect(ink.length).toBeGreaterThan(20);
+    const first = ink[0] as [number, number, number];
+    const last = ink[ink.length - 1] as [number, number, number];
+    expect(first[0]).toBeGreaterThan(first[2] + 100); // vermelho
+    expect(last[2]).toBeGreaterThan(last[0] + 100); // azul
   });
 });
 

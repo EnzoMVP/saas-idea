@@ -66,6 +66,12 @@ const canonical = (boxes: readonly TextBox[]) =>
       text: b.text,
       fontId: b.fontId,
       colorHex: b.colorHex.toLowerCase(),
+      gradient: b.gradient
+        ? {
+            toHex: b.gradient.toHex.toLowerCase(),
+            direction: b.gradient.direction,
+          }
+        : null,
       fontSize: b.fontSize,
       x: b.x,
       y: b.y,

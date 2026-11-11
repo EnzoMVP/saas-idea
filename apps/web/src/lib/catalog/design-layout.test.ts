@@ -162,6 +162,23 @@ describe("sameTextLayout", () => {
     expect(sameTextLayout([box()], [box({ plate: plate() })])).toBe(false);
     expect(sameTextLayout([], [])).toBe(true);
   });
+
+  it("degradê conta como diferença; hex em maiúsculas não", () => {
+    const g = { toHex: "#8e44ad", direction: "horizontal" } as const;
+    expect(sameTextLayout([box()], [box({ gradient: g })])).toBe(false);
+    expect(
+      sameTextLayout(
+        [box({ gradient: g })],
+        [box({ gradient: { ...g, direction: "vertical" } })],
+      ),
+    ).toBe(false);
+    expect(
+      sameTextLayout(
+        [box({ gradient: g })],
+        [box({ gradient: { ...g, toHex: "#8E44AD" } })],
+      ),
+    ).toBe(true);
+  });
 });
 
 function plate(): NonNullable<TextBox["plate"]> {

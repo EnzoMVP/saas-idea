@@ -222,6 +222,36 @@ describe("envio do pedido", () => {
     });
   });
 
+  it("guarda o degradê do texto no pedido; degradê com cor inválida é recusado", async () => {
+    const s = await f.createTestStore({ credits: 10 });
+    const design = f.artDesign(s.artId);
+    const gradient = { toHex: "#8e44ad", direction: "diagonal" } as const;
+    const withGradient = {
+      ...design,
+      textBoxes: design.textBoxes.map((t) => ({ ...t, gradient })),
+    };
+    const r = await okOrder(s, [
+      f.cartItem(s, { mode: "diy", designId: undefined, design: withGradient }),
+    ]);
+    const [item] = await db
+      .select()
+      .from(schema.orderItems)
+      .where(eq(schema.orderItems.orderId, r.orderId));
+    expect(item?.design.textBoxes[0]?.gradient).toEqual(gradient);
+
+    const bad = {
+      ...design,
+      textBoxes: design.textBoxes.map((t) => ({
+        ...t,
+        gradient: { toHex: "roxo", direction: "diagonal" as const },
+      })),
+    };
+    const { result } = await submit(s, [
+      f.cartItem(s, { mode: "diy", designId: undefined, design: bad }),
+    ]);
+    expect(result.ok).toBe(false);
+  });
+
   it("grava o retrato do catálogo do banco (preço, gabarito, opções, DPI)", async () => {
     const s = await f.createTestStore({ credits: 10 });
     const r = await okOrder(s, [

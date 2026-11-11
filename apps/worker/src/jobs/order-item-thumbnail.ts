@@ -11,6 +11,7 @@ import {
   type PrintSpec,
   pieceGeometry,
   roundedRectPath,
+  textGradient,
   toSvgPath,
 } from "@capaki/print-engine";
 import { getObjectBytes, keys, putObject } from "@capaki/storage";
@@ -67,6 +68,7 @@ export async function renderThumbnail(input: {
   }
 
   const paths: string[] = [];
+  const defs: string[] = [];
   for (const box of input.design.textBoxes) {
     const bytes = input.fonts[box.fontId];
     if (!bytes || !box.text.trim()) continue;
@@ -75,9 +77,25 @@ export async function renderThumbnail(input: {
       paths.push(
         `<path d="${toSvgPath(roundedRectPath(layout.plateRect, box.plate.radius))}" fill="${escapeAttr(box.plate.colorHex)}" fill-opacity="${Math.min(1, Math.max(0, box.plate.opacity))}"/>`,
       );
-    paths.push(`<path d="${layout.path}" fill="${escapeAttr(box.colorHex)}"/>`);
+    const g = textGradient(box, layout.textRect);
+    if (g) {
+      const id = `g${defs.length}`;
+      const stops = g.stops
+        .map(
+          (st) =>
+            `<stop offset="${st.offset}" stop-color="${escapeAttr(st.colorHex)}"/>`,
+        )
+        .join("");
+      defs.push(
+        `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}">${stops}</linearGradient>`,
+      );
+      paths.push(`<path d="${layout.path}" fill="url(#${id})"/>`);
+    } else
+      paths.push(
+        `<path d="${layout.path}" fill="${escapeAttr(box.colorHex)}"/>`,
+      );
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${trim.x} ${trim.y} ${trim.width} ${trim.height}">${paths.join("")}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${trim.x} ${trim.y} ${trim.width} ${trim.height}">${defs.length ? `<defs>${defs.join("")}</defs>` : ""}${paths.join("")}</svg>`;
   const out = await base
     .composite(
       paths.length ? [{ input: Buffer.from(svg), top: 0, left: 0 }] : [],

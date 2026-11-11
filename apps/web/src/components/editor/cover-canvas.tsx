@@ -9,7 +9,10 @@ import {
   type BackgroundAdjust,
   type PrintFont,
   type PrintSpec,
+  type TextBox,
+  type TextLayoutResult,
   textBoxHeight,
+  textGradient,
 } from "@capaki/print-engine";
 import Konva from "konva";
 import type { KonvaEventObject } from "konva/lib/Node";
@@ -240,6 +243,21 @@ export default function CoverCanvas(props: CoverCanvasProps) {
   );
 }
 
+/** Preenchimento do texto no Konva: cor sólida ou o mesmo degradê do PDF (coordenadas da peça, mm). */
+function textFillProps(box: TextBox, layout: TextLayoutResult) {
+  const g = textGradient(box, layout.textRect);
+  if (!g) return { fill: box.colorHex };
+  return {
+    fillPriority: "linear-gradient",
+    fillLinearGradientStartPoint: { x: g.x1, y: g.y1 },
+    fillLinearGradientEndPoint: { x: g.x2, y: g.y2 },
+    fillLinearGradientColorStops: g.stops.flatMap((st) => [
+      st.offset,
+      st.colorHex,
+    ]),
+  };
+}
+
 function TextNode({
   text: t,
   selected,
@@ -344,7 +362,7 @@ function TextNode({
           ) : null}
           <Path
             data={layout.path}
-            fill={box.colorHex}
+            {...textFillProps(box, layout)}
             perfectDrawEnabled={false}
           />
         </Group>

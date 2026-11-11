@@ -18,10 +18,11 @@ import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { sliderNumber } from "./background-panel";
-import { ColorSwatches, PLATE_COLORS, TEXT_COLORS } from "./color-swatches";
+import { ColorSwatches, PLATE_COLORS } from "./color-swatches";
 import type { FontOption } from "./contract";
 import { FontPicker } from "./font-picker";
 import { DEFAULT_PLATE, MAX_TEXT_LENGTH, type TextBoxPatch } from "./state";
+import { TextColorField } from "./text-color-field";
 
 type Tab = "font" | "color" | "align" | "plate";
 
@@ -186,16 +187,7 @@ export function TextPanel({
               />
             ) : null}
             {tab === "color" ? (
-              <Field label="Cor do texto">
-                <ColorSwatches
-                  label="Cor do texto"
-                  colors={TEXT_COLORS}
-                  value={box.colorHex}
-                  onChange={(colorHex) =>
-                    onPatch({ colorHex }, `color:${box.id}`)
-                  }
-                />
-              </Field>
+              <TextColorField box={box} onPatch={onPatch} />
             ) : null}
             {tab === "align" ? (
               <div className="flex flex-col gap-5">

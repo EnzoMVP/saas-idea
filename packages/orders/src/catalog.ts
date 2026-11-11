@@ -60,6 +60,13 @@ export const textBoxSchema = z.object({
   text: z.string().max(80),
   fontId: z.string().min(1).max(120),
   colorHex: hex,
+  /** Degradê de `colorHex` até `toHex`; ausente = cor sólida. */
+  gradient: z
+    .object({
+      toHex: hex,
+      direction: z.enum(["horizontal", "vertical", "diagonal"]),
+    })
+    .optional(),
   fontSize: z.number().positive().max(200),
   x: mm,
   y: mm,
@@ -538,6 +545,7 @@ export function resolveItem(
       text: t.text,
       fontId: t.fontId,
       colorHex: t.colorHex,
+      ...(t.gradient ? { gradient: { ...t.gradient } } : {}),
       fontSize: t.fontSize,
       x: t.x,
       y: t.y,

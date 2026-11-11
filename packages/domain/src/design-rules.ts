@@ -55,6 +55,8 @@ export interface RuleTextBox {
   text: string;
   fontId: string;
   colorHex: string;
+  /** Degradê (`{ toHex, direction }`); ausente = cor sólida. */
+  gradient?: { toHex: string; direction: string };
   fontSize: number;
   x: number;
   y: number;
@@ -124,11 +126,23 @@ function samePlate(a: unknown, b: unknown): boolean {
   return true;
 }
 
-/** Mesma aparência (fonte, cor, tamanho, largura, alinhamento, tarja). */
+function sameGradient(
+  a: RuleTextBox["gradient"],
+  b: RuleTextBox["gradient"],
+): boolean {
+  if (!a || !b) return !a && !b;
+  return (
+    a.toHex.toLowerCase() === b.toHex.toLowerCase() &&
+    a.direction === b.direction
+  );
+}
+
+/** Mesma aparência (fonte, cor ou degradê, tamanho, largura, alinhamento, tarja). */
 function sameStyle(a: RuleTextBox, b: RuleTextBox): boolean {
   return (
     a.fontId === b.fontId &&
     a.colorHex.toLowerCase() === b.colorHex.toLowerCase() &&
+    sameGradient(a.gradient, b.gradient) &&
     near(a.fontSize, b.fontSize) &&
     near(a.width, b.width) &&
     a.align === b.align &&

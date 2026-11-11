@@ -146,6 +146,7 @@ describe("checkReadyTexts", () => {
       { width: 80 },
       { align: "left" },
       { plate: { enabled: true, colorHex: "#fff", opacity: 1 } },
+      { gradient: { toHex: "#8e44ad", direction: "horizontal" } },
     ])
       expect(
         checkReadyTexts(words, expected, [box("a", over), year], none),
@@ -168,6 +169,33 @@ describe("checkReadyTexts", () => {
         none,
       ),
     ).not.toBe(null);
+  });
+
+  it("degradê: igual passa; outra cor final, outra direção ou sem degradê não", () => {
+    const g = { toHex: "#8e44ad", direction: "vertical" };
+    const model = [box("a", { gradient: g }), year];
+    const words = { texts: "words" } as const;
+    expect(
+      checkReadyTexts(
+        words,
+        model,
+        [box("a", { text: "Bia", gradient: { ...g, toHex: "#8E44AD" } }), year],
+        none,
+      ),
+    ).toBe(null);
+    for (const gradient of [
+      { ...g, toHex: "#000000" },
+      { ...g, direction: "diagonal" },
+      undefined,
+    ])
+      expect(
+        checkReadyTexts(words, model, [box("a", { gradient }), year], none),
+      ).toMatch(/só as palavras/);
+    // Texto fixo com degradê: a cliente não tira.
+    const fixed = [box("a"), box("b", { text: "2027", gradient: g })];
+    expect(
+      checkReadyTexts({ texts: "free" }, fixed, [box("a"), year], lockB),
+    ).toMatch(/fixo/);
   });
 
   it("cor em maiúsculas é a mesma cor; tarja desligada é igual a sem tarja", () => {
