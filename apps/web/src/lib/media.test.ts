@@ -17,7 +17,7 @@ describe("mediaPolicy", () => {
     expect(mediaPolicy(`stores/${S}/customer-uploads/${A}/web.webp`)).toBe(
       "private",
     );
-    expect(mediaPolicy(`stores/${S}/order-thumbs/${A}.webp`)).toBe("immutable");
+    expect(mediaPolicy(`stores/${S}/order-thumbs/${A}.webp`)).toBe("versioned");
   });
 
   it("recusa originais, PDFs, fontes, zips e caminhos estranhos", () => {

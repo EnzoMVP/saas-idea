@@ -4,8 +4,8 @@
 import "server-only";
 import { schema, withStore } from "@capaki/db";
 import type { OrderStatus } from "@capaki/domain";
-import { signedGetUrl } from "@capaki/storage";
 import { and, asc, eq, inArray } from "drizzle-orm";
+import { mediaUrl } from "@/lib/media";
 import { sanitizeTokens } from "@/lib/storefront/my-orders";
 import {
   CUSTOMER_STATUS_HINTS,
@@ -60,6 +60,7 @@ export async function getCustomerOrderSummaries(
             sizeLabel: orderItems.sizeLabel,
             quantity: orderItems.quantity,
             thumbKey: orderItems.thumbKey,
+            updatedAt: orderItems.updatedAt,
           })
           .from(orderItems)
           .where(
@@ -78,7 +79,7 @@ export async function getCustomerOrderSummaries(
   return Promise.all(
     rows.map(async (r) => {
       const own = items.filter((i) => i.orderId === r.id);
-      const thumbKey = own.find((i) => i.thumbKey)?.thumbKey ?? null;
+      const thumb = own.find((i) => i.thumbKey);
       return {
         token: r.token,
         number: r.number,
@@ -92,9 +93,7 @@ export async function getCustomerOrderSummaries(
           sizeLabel: i.sizeLabel,
           quantity: i.quantity,
         })),
-        thumbUrl: thumbKey
-          ? await signedGetUrl(thumbKey).catch(() => null)
-          : null,
+        thumbUrl: mediaUrl(thumb?.thumbKey, thumb?.updatedAt),
       };
     }),
   );

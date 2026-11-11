@@ -17,9 +17,9 @@ import {
   trackingUrl,
 } from "@capaki/orders";
 import type { CoverDesign, PrintSpec } from "@capaki/print-engine";
-import { signedGetUrl } from "@capaki/storage";
 import { asc, eq } from "drizzle-orm";
 import { APP_URL } from "@/lib/brand";
+import { mediaUrl } from "@/lib/media";
 import type { CartItem } from "./contract";
 
 const { orders, orderItems, orderEvents, stores } = schema;
@@ -118,7 +118,7 @@ export async function getOrderByTrackingToken(
           options: i.options,
           design: i.design,
           printSpec: i.printSpec,
-          thumbUrl: i.thumbKey ? await signedGetUrl(i.thumbKey) : null,
+          thumbUrl: mediaUrl(i.thumbKey, i.updatedAt),
         })),
       ),
       // Só mudanças de status: anotações (de = para, ex.: dados apagados) são da vendedora.

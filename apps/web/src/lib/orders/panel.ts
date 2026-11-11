@@ -14,9 +14,10 @@ import {
 } from "@capaki/domain";
 import { canRenderWithoutCustomerUploads, trackingUrl } from "@capaki/orders";
 import type { CoverDesign, PrintSpec } from "@capaki/print-engine";
-import { keys, objectExists, signedGetUrl } from "@capaki/storage";
+import { keys, objectExists } from "@capaki/storage";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { APP_URL } from "@/lib/brand";
+import { mediaUrl } from "@/lib/media";
 import { customerContactLink } from "@/lib/whatsapp";
 
 const { orders, orderItems, orderEvents, orderItemVersions } = schema;
@@ -77,6 +78,7 @@ export async function listOrders(
             orderId: orderItems.orderId,
             quantity: orderItems.quantity,
             thumbKey: orderItems.thumbKey,
+            updatedAt: orderItems.updatedAt,
           })
           .from(orderItems)
           .where(inArray(orderItems.orderId, ids))
@@ -95,12 +97,10 @@ export async function listOrders(
           hasLowResWarning: o.hasLowResWarning,
           itemCount: mine.length,
           quantity: mine.reduce((s, i) => s + i.quantity, 0),
-          thumbs: await Promise.all(
-            mine.slice(0, 3).map(async (i) => ({
-              id: i.id,
-              url: i.thumbKey ? await signedGetUrl(i.thumbKey) : null,
-            })),
-          ),
+          thumbs: mine.slice(0, 3).map((i) => ({
+            id: i.id,
+            url: mediaUrl(i.thumbKey, i.updatedAt),
+          })),
         };
       }),
     );
@@ -260,7 +260,7 @@ export async function getOrderDetail(
           lowRes: i.lowRes,
           version: i.version,
           versions: versionCounts.find((v) => v.itemId === i.id)?.n ?? 1,
-          thumbUrl: i.thumbKey ? await signedGetUrl(i.thumbKey) : null,
+          thumbUrl: mediaUrl(i.thumbKey, i.updatedAt),
           pdfAvailable:
             pdfReady &&
             (await objectExists(

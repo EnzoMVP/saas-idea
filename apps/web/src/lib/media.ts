@@ -19,8 +19,9 @@ const RULES: { re: RegExp; policy: CachePolicy }[] = [
     policy: "immutable",
   },
   {
+    // Refeita na mesma chave quando a vendedora edita o item: versão = updatedAt do item.
     re: new RegExp(`^stores/${UUID}/order-thumbs/${UUID}\\.webp$`),
-    policy: "immutable",
+    policy: "versioned",
   },
   {
     re: new RegExp(`^stores/${UUID}/materials/${UUID}\\.${IMG}$`),
