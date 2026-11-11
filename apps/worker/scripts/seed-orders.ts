@@ -73,15 +73,21 @@ async function art(
   if (!row) throw new Error("arte");
   const originalKey = keys.artOriginal(storeId, row.id, "png");
   const webKey = keys.artWeb(storeId, row.id);
+  const thumbKey = keys.artThumb(storeId, row.id);
   await putObject(originalKey, png, "image/png");
   await putObject(
     webKey,
     await sharp(png).resize(1200).webp().toBuffer(),
     "image/webp",
   );
+  await putObject(
+    thumbKey,
+    await sharp(png).resize(400).webp({ quality: 78 }).toBuffer(),
+    "image/webp",
+  );
   await db
     .update(schema.coverArts)
-    .set({ originalKey, webKey, status: "ready" })
+    .set({ originalKey, webKey, thumbKey, status: "ready" })
     .where(eq(schema.coverArts.id, row.id));
   return row.id;
 }
