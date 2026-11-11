@@ -34,7 +34,7 @@ export default async function FontsPage() {
   const visibleCount = platform.filter((f) => !f.hidden).length + own.length;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">Fontes</h1>
         <p className="text-sm text-muted-foreground">
