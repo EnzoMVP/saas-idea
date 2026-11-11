@@ -2,6 +2,7 @@
 
 import { type RulerTick, rulerTicks } from "../marks";
 import type { Matrix } from "../rect";
+import { textGradient } from "../text/gradient";
 import { roundedRectPath } from "../text/path";
 import type { Mm, Rect } from "../types";
 import type { Canvas } from "./canvas";
@@ -36,7 +37,9 @@ export function drawPiece(canvas: Canvas, piece: PreparedPiece): void {
           Math.min(1, Math.max(0, plate.opacity)),
         );
       }
-      canvas.fillPath(layout.commands, box.colorHex);
+      const gradient = textGradient(box, layout.textRect);
+      if (gradient) canvas.fillPathGradient(layout.commands, gradient);
+      else canvas.fillPath(layout.commands, box.colorHex);
     }
   });
 }

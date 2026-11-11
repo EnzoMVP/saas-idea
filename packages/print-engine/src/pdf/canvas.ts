@@ -7,6 +7,7 @@ import PDFDocument from "pdfkit";
 import type { Segment } from "../marks";
 import type { Matrix } from "../rect";
 import { loadFont, type PrintFont } from "../text/font";
+import type { LinearGradient } from "../text/gradient";
 import type { PathCommand } from "../text/path";
 import type { Mm, Rect, Size } from "../types";
 import { mmToPt } from "../units";
@@ -33,6 +34,8 @@ export interface Canvas {
   transform(m: Matrix): void;
   clipRect(r: Rect): void;
   fillPath(commands: PathCommand[], color: string, opacity?: number): void;
+  /** Preenche com degradê linear (coordenadas em mm, as mesmas dos comandos). */
+  fillPathGradient(commands: PathCommand[], gradient: LinearGradient): void;
   fillRect(r: Rect, color: string, opacity?: number): void;
   strokeRect(r: Rect, color: string, width: Mm, dash?: Mm): void;
   strokeSegments(segments: Segment[], color: string, width: Mm): void;
@@ -187,6 +190,21 @@ export function createCanvas(options: CanvasOptions): Canvas {
       canvas.withState(() => {
         tracePath(commands);
         doc.fillOpacity(opacity).fill(normalizeHex(color), "non-zero");
+      });
+    },
+    fillPathGradient(commands, gradient) {
+      if (commands.length === 0) return;
+      canvas.withState(() => {
+        tracePath(commands);
+        const g = doc.linearGradient(
+          gradient.x1,
+          gradient.y1,
+          gradient.x2,
+          gradient.y2,
+        );
+        for (const s of gradient.stops)
+          g.stop(s.offset, normalizeHex(s.colorHex));
+        doc.fill(g, "non-zero");
       });
     },
     fillRect(r, color, opacity = 1) {

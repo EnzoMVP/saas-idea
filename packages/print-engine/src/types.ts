@@ -82,12 +82,32 @@ export interface TextPlate {
 
 export type TextAlign = "left" | "center" | "right";
 
+export type GradientDirection = "horizontal" | "vertical" | "diagonal";
+
+/**
+ * Degradê do texto: de `TextBox.colorHex` até `toHex`, ao longo da linha desenhada (`textRect` do layout).
+ * horizontal = esquerda → direita; vertical = topo → base; diagonal = canto superior esquerdo → inferior direito.
+ */
+export interface TextGradient {
+  toHex: string;
+  direction: GradientDirection;
+}
+
+export const GRADIENT_DIRECTIONS: readonly GradientDirection[] = [
+  "horizontal",
+  "vertical",
+  "diagonal",
+];
+
 /** Uma caixa de texto de uma linha. Posição = canto superior esquerdo da caixa, em mm na printBox. */
 export interface TextBox {
   id: string;
   text: string;
   fontId: string;
+  /** Cor do texto; com `gradient`, é a cor inicial do degradê. */
   colorHex: string;
+  /** Sem degradê = cor sólida. */
+  gradient?: TextGradient;
   /** Tamanho desejado; o layout pode reduzir para caber (auto-shrink). */
   fontSize: Mm;
   x: Mm;

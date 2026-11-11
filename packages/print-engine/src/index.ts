@@ -79,6 +79,11 @@ export {
   type ShapedRun,
 } from "./text/font";
 export {
+  type LinearGradient,
+  type LinearGradientStop,
+  textGradient,
+} from "./text/gradient";
+export {
   clampRectInto,
   clampTextBox,
   layoutTextBox,

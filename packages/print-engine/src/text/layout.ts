@@ -38,6 +38,8 @@ export interface TextLayoutResult {
   y: Mm;
   /** Caixa efetiva (já presa à área segura), altura derivada da fonte. */
   box: Rect;
+  /** Linha desenhada (avanço + tinta que sobra, ex.: floreios), altura da fonte. Base do degradê. */
+  textRect: Rect;
   /** Contorno dos glifos: atributo `d` de path SVG em mm (coordenadas da peça). */
   path: string;
   /** Mesmos contornos em comandos (para o PDF). */
@@ -166,6 +168,7 @@ export function layoutTextBox(
     x: penX,
     y: baseline,
     box: b,
+    textRect: { x: fitX, y: lineTop, width: fitWidth, height: lineHeight },
     path: toSvgPath(commands),
     commands,
   };
