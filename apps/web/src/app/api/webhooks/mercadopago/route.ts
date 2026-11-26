@@ -3,8 +3,11 @@
 // idempotência (um pagamento por fatura, pagamento travado + índice único no extrato).
 // Tópicos: subscription_preapproval (assinatura), subscription_authorized_payment (cobrança mensal) e
 // payment (diferença paga ao subir de plano). Erro inesperado devolve 500 para o Mercado Pago repetir.
+// Recurso que o Mercado Pago diz não existir (404, ex.: "Simular notificação" com id 123456) é ignorado
+// com 200: repetir não adianta, e um aviso real perdido é recuperado pela conciliação do worker.
 import {
   isOrdersError,
+  ProviderError,
   processMercadoPagoNotification,
   subscriptionProviderEnabled,
 } from "@capaki/orders";
@@ -62,6 +65,12 @@ export async function POST(request: NextRequest): Promise<Response> {
         `[mercadopago] ${type} ${dataId}: ${err.code} ${err.message}`,
       );
       return Response.json({ ignored: true, reason: err.code });
+    }
+    if (err instanceof ProviderError && err.status === 404) {
+      console.warn(
+        `[mercadopago] ${type} ${dataId}: não existe no Mercado Pago`,
+      );
+      return Response.json({ ignored: true, reason: "not_found" });
     }
     console.error("[mercadopago] falha ao processar webhook", err);
     return Response.json({ error: "retry" }, { status: 500 });
