@@ -5,6 +5,7 @@ import { findCreditPack } from "@capaki/domain";
 import {
   checkCouponForUser,
   isOrdersError,
+  isProviderAuthError,
   isProviderRefusal,
   ProviderError,
   startFirstSubscription,
@@ -94,9 +95,11 @@ export async function subscribeAction(
       refresh();
       return {
         ok: false,
-        message: isProviderRefusal(err)
-          ? "O Mercado Pago não aceitou este cartão e nada foi cobrado. Confira os dados ou tente outro cartão."
-          : "O Mercado Pago não respondeu. Tente de novo em instantes.",
+        message: isProviderAuthError(err)
+          ? "Não conseguimos processar pagamentos agora e nada foi cobrado. Tente de novo mais tarde."
+          : isProviderRefusal(err)
+            ? "O Mercado Pago não aceitou este cartão e nada foi cobrado. Confira os dados ou tente outro cartão."
+            : "O Mercado Pago não respondeu. Tente de novo em instantes.",
       };
     }
     console.error("[assinatura] falha ao assinar", err);

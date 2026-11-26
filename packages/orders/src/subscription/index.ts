@@ -47,6 +47,7 @@ import {
   getCardPayment,
   getInvoice,
   getPreapproval,
+  isProviderAuthError,
   isProviderRefusal,
   type ProviderCardPayment,
   type ProviderInvoice,
@@ -59,6 +60,7 @@ import {
 import type { SubscriptionRow } from "./settle";
 
 export {
+  isProviderAuthError,
   isProviderRefusal,
   ProviderError,
   subscriptionProviderEnabled,
@@ -387,6 +389,7 @@ async function createAtProvider(
   } catch (err) {
     if (isProviderRefusal(err)) {
       await markCancelled(sub.id, "first_charge_failed");
+      if (isProviderAuthError(err)) throw err; // nada cobrado; a tela explica que não é o cartão
       return { status: "rejected", subscriptionId: sub.id };
     }
     // Sem resposta: fica pendente; a conciliação procura pelo nosso id no Mercado Pago.
@@ -771,6 +774,7 @@ export async function changePlan(input: {
         paidAmountCents: null,
         raw: { error: (err as { body?: unknown }).body ?? null },
       });
+      if (isProviderAuthError(err)) throw err; // nada cobrado; a tela explica que não é o cartão
       return { status: "rejected", pack: next, quote };
     }
   }

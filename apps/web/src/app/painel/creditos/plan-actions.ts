@@ -7,6 +7,7 @@ import {
   cancelSubscription,
   changePlan,
   isOrdersError,
+  isProviderAuthError,
   isProviderRefusal,
   type PlanChangeResult,
   ProviderError,
@@ -56,9 +57,11 @@ async function run<T>(
       console.error("[plano] Mercado Pago recusou", err.status, err.body);
       return {
         ok: false,
-        message: isProviderRefusal(err)
-          ? CARD_REFUSED
-          : "O Mercado Pago não respondeu. Tente de novo em instantes.",
+        message: isProviderAuthError(err)
+          ? "Não conseguimos processar pagamentos agora e nada foi cobrado. Tente de novo mais tarde."
+          : isProviderRefusal(err)
+            ? CARD_REFUSED
+            : "O Mercado Pago não respondeu. Tente de novo em instantes.",
       };
     }
     console.error("[plano] falha", err);

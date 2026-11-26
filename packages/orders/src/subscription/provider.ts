@@ -46,6 +46,17 @@ export function isProviderRefusal(err: unknown): boolean {
   return err instanceof ProviderError && err.status >= 400 && err.status < 500;
 }
 
+/**
+ * Recusa por credencial (401/403: token errado, credencial sem permissão ou de outro ambiente, ex.:
+ * "Unauthorized use of live credentials"). Nada foi cobrado, mas a culpa é da configuração, não do
+ * cartão: a tela não pode dizer "cartão recusado".
+ */
+export function isProviderAuthError(err: unknown): boolean {
+  return (
+    err instanceof ProviderError && (err.status === 401 || err.status === 403)
+  );
+}
+
 async function call<T>(
   method: "GET" | "POST" | "PUT",
   path: string,

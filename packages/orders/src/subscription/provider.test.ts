@@ -1,5 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { searchInvoices } from "./provider";
+import {
+  isProviderAuthError,
+  isProviderRefusal,
+  ProviderError,
+  searchInvoices,
+} from "./provider";
+
+describe("isProviderAuthError", () => {
+  const err = (status: number) => new ProviderError("x", status, null);
+  it("401/403 é erro de credencial (não é o cartão)", () => {
+    expect(isProviderAuthError(err(401))).toBe(true);
+    expect(isProviderAuthError(err(403))).toBe(true);
+  });
+  it("400/422 é recusa comum; 5xx e erros genéricos não são de credencial", () => {
+    expect(isProviderAuthError(err(400))).toBe(false);
+    expect(isProviderRefusal(err(400))).toBe(true);
+    expect(isProviderAuthError(err(500))).toBe(false);
+    expect(isProviderAuthError(new Error("rede"))).toBe(false);
+  });
+});
 
 // Imita o /authorized_payments/search do Mercado Pago: recusa limit > 15 (HTTP 400, como a API real).
 function fakeSearch(total: number) {
