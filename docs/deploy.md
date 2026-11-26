@@ -13,7 +13,7 @@ e **Cloudflare** na frente (DNS, CDN, SSL e túnel, sem abrir portas na VPS). Cu
 | **Cloudflare Tunnel** | Zero Trust → Networks → Tunnels → criar túnel; rota pública `seudominio.com.br` → `http://web:3000` | `CLOUDFLARE_TUNNEL_TOKEN` |
 | **Cloudflare Turnstile** | Criar site (modo gerenciado/invisível) para o domínio | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` |
 | **Google OAuth** (opcional) | Google Cloud Console → credenciais OAuth; redirect `https://seudominio.com.br/api/auth/callback/google`; na tela de consentimento, links de `/privacidade` e `/termos` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
-| **Mercado Pago** | Conta com chave Pix; Suas integrações → criar aplicação → credenciais de produção (Access Token **e** Public Key); Webhooks → URL `https://seudominio.com.br/api/webhooks/mercadopago`, evento "Pagamentos"; copiar a assinatura secreta | `MERCADOPAGO_ACCESS_TOKEN`, `NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY`, `MERCADOPAGO_WEBHOOK_SECRET` |
+| **Mercado Pago** | Conta com chave Pix; Suas integrações → criar aplicação → credenciais de produção (Access Token **e** Public Key); Webhooks → URL `https://seudominio.com.br/api/webhooks/mercadopago`, eventos "Pagamentos" e "Planos e assinaturas"; copiar a assinatura secreta | `MERCADOPAGO_ACCESS_TOKEN`, `NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY`, `MERCADOPAGO_WEBHOOK_SECRET` |
 | **Web push** | `npx web-push generate-vapid-keys` | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` |
 | **E-mail** | Resend (grátis até 3.000/mês): verificar o domínio | `RESEND_API_KEY`, `EMAIL_FROM` |
 | **Monitor** | UptimeRobot (grátis): monitor HTTP de `https://seudominio.com.br/api/saude` a cada 5 min, alerta por e-mail | — |
