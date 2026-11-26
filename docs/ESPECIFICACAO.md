@@ -832,7 +832,7 @@ produtos gerados, receita do mês). Fora do MVP: entrar como a vendedora.
 ## 11. Pendências do dono
 
 1. ~~Créditos de cortesia no cadastro~~: decidido, não há; a loja exige o primeiro mês pago (§5.4.1).
-2. Domínio da plataforma. O nome está decidido: **Capricha** (`NEXT_PUBLIC_BRAND_NAME`; identidade em `DESIGN.md`).
+2. ~~Domínio da plataforma~~: decidido, **`lojacapricha.com.br`** (as lojas ficam em `lojacapricha.com.br/{slug}`). A marca continua só **Capricha** (`NEXT_PUBLIC_BRAND_NAME`; identidade em `DESIGN.md`). `capricha.com.br` está ocupado (vencido, em congelamento desde 11/2026); tentar no processo de liberação do Registro.br (previsto para fev./mar. de 2027) e, se vier, redirecionar para o principal.
 3. Validar presets de tamanho (A6, colegial, universitário, A4) com fornecedores.
 4. Texto final dos Termos de Uso e da Política de Privacidade.
 
