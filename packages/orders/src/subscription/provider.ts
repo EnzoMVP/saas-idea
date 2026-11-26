@@ -246,15 +246,35 @@ export async function getInvoice(id: string): Promise<ProviderInvoice> {
   );
 }
 
-/** Faturas de uma assinatura (conciliação, quando um webhook se perde). */
+/** O Mercado Pago recusa `limit` acima de 15 nesta busca ("Invalid value for limit", HTTP 400). */
+const INVOICE_PAGE_SIZE = 15;
+/** Teto de páginas por conciliação: 20 × 15 = 300 faturas (25 anos de mensalidades). */
+const INVOICE_MAX_PAGES = 20;
+
+/** Faturas de uma assinatura (conciliação, quando um webhook se perde), todas as páginas. */
 export async function searchInvoices(
   preapprovalId: string,
 ): Promise<ProviderInvoice[]> {
-  const res = await call<{ results?: RawInvoice[] }>(
-    "GET",
-    `/authorized_payments/search?preapproval_id=${encodeURIComponent(preapprovalId)}&limit=50`,
-  );
-  return (res.results ?? []).map(toInvoice);
+  const invoices: ProviderInvoice[] = [];
+  for (let page = 0; page < INVOICE_MAX_PAGES; page++) {
+    const offset = page * INVOICE_PAGE_SIZE;
+    const res = await call<{
+      results?: RawInvoice[];
+      paging?: { total?: number };
+    }>(
+      "GET",
+      `/authorized_payments/search?preapproval_id=${encodeURIComponent(preapprovalId)}&limit=${INVOICE_PAGE_SIZE}&offset=${offset}`,
+    );
+    const results = res.results ?? [];
+    invoices.push(...results.map(toInvoice));
+    const total = res.paging?.total;
+    if (
+      results.length < INVOICE_PAGE_SIZE ||
+      (total !== undefined && offset + results.length >= total)
+    )
+      break;
+  }
+  return invoices;
 }
 
 export interface ProviderCardPayment {
