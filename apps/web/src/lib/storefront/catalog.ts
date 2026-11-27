@@ -373,6 +373,7 @@ export const getStoreProducts = cache(
           aspect: piece.width / piece.height,
           minPriceCents: Math.min(...sizes.map((s) => s.priceCents)),
           sizesCount: sizes.length,
+          ...(p.photoKey ? { isPhoto: true } : {}),
           ...(!p.photoKey && mockups.get(p.id)
             ? { mockup: mockups.get(p.id) }
             : {}),

@@ -51,33 +51,35 @@ export function ShareActions({
           Copiar
         </Button>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <a
-          href={`https://wa.me/?text=${encodeURIComponent(texts.whatsapp)}`}
-          target="_blank"
-          rel="noreferrer"
-          onClick={() => onShared?.()}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 text-sm font-semibold text-white transition hover:bg-[#1ebe5b]"
-        >
-          <MessageCircleIcon className="size-4.5" />
-          Compartilhar no WhatsApp
-        </a>
-        <Button
-          variant="outline"
-          className="h-11 rounded-xl"
-          onClick={async () => {
-            if (
-              await copy(
-                texts.instagramBio,
-                "Texto copiado! Cole na bio do Instagram.",
+      <div className="@container">
+        <div className="grid gap-2 @md:grid-cols-2">
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(texts.whatsapp)}`}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => onShared?.()}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 text-sm font-semibold text-white transition hover:bg-[#1ebe5b]"
+          >
+            <MessageCircleIcon className="size-4.5" />
+            Compartilhar no WhatsApp
+          </a>
+          <Button
+            variant="outline"
+            className="h-auto min-h-11 rounded-xl py-2 whitespace-normal"
+            onClick={async () => {
+              if (
+                await copy(
+                  texts.instagramBio,
+                  "Texto copiado! Cole na bio do Instagram.",
+                )
               )
-            )
-              onShared?.();
-          }}
-        >
-          <CameraIcon />
-          Copiar para a bio do Instagram
-        </Button>
+                onShared?.();
+            }}
+          >
+            <CameraIcon />
+            Copiar para a bio do Instagram
+          </Button>
+        </div>
       </div>
     </div>
   );

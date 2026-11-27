@@ -24,7 +24,21 @@ export function ProductCard({
       href={href}
       className="group flex flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-foreground/5 shadow-[0_1px_2px_rgba(0,0,0,.04),0_8px_24px_-12px_rgba(0,0,0,.12)] transition hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99]"
     >
-      {mockup ? (
+      {product.isPhoto && product.imageUrl ? (
+        // Foto do produto: preenche toda a área da imagem do card.
+        <div className="relative aspect-[4/5] overflow-hidden bg-muted">
+          <Image
+            src={product.imageUrl}
+            alt={product.name}
+            fill
+            unoptimized
+            priority={priority}
+            loading={priority ? undefined : "lazy"}
+            sizes="(min-width: 768px) 25vw, 45vw"
+            className="object-cover transition group-hover:scale-[1.02]"
+          />
+        </div>
+      ) : mockup ? (
         <div className="relative aspect-[4/5] bg-[radial-gradient(120%_90%_at_50%_15%,#fff_0%,oklch(0.95_0.012_40)_70%)]">
           <ModelMockup
             mockup={mockup}

@@ -1,6 +1,6 @@
 "use client";
 
-// Capa do produto na loja (§6.6): o que aparece no card do produto quando a cliente entra na loja.
+// Imagem do produto na loja (§6.6): o que aparece no card do produto quando a cliente entra na loja.
 // Três escolhas: automática (o primeiro modelo), um dos modelos do produto, ou uma foto da vendedora.
 import { cn } from "cn";
 import { CheckIcon, ImageIcon, LayoutGrid, Sparkles } from "lucide-react";
@@ -108,7 +108,7 @@ export function ProductCoverCard({
             <p className="text-sm text-muted-foreground">
               {featured && saved === "design"
                 ? `Na loja agora: “${featured.name}”. Toque em outro para trocar.`
-                : "Toque no modelo que vai ser a capa do produto na loja."}
+                : "Toque no modelo que vai ser a imagem do produto na loja."}
             </p>
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8">
               {shown.map((m) => {
@@ -122,7 +122,7 @@ export function ProductCoverCard({
                       onClick={() =>
                         run(
                           () => setProductCoverDesign(productId, m.id),
-                          "Capa do produto atualizada!",
+                          "Imagem do produto atualizada!",
                         )
                       }
                       className={cn(
@@ -171,7 +171,7 @@ export function ProductCoverCard({
           maxSide={1200}
           previewUrl={photoUrl}
           label="Escolher foto"
-          emptyHint="Uma foto real do produto pronto ajuda a vender."
+          emptyHint="Uma foto do produto de verdade (ex.: o caderno pronto na mesa). Ela ocupa toda a imagem do produto na loja."
           onUploaded={async (key) => {
             const r = await setProductPhoto(productId, key);
             if (!r.ok) throw new Error(r.error);

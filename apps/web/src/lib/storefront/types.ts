@@ -34,7 +34,9 @@ export interface ProductCardView {
   aspect: number;
   minPriceCents: number | null;
   sizesCount: number;
-  /** Mini 3D do primeiro modelo pronto (só quando a vendedora não pôs uma foto do produto). */
+  /** Foto real do produto enviada pela vendedora: ocupa toda a imagem do card (sem moldura de capa). */
+  isPhoto?: boolean;
+  /** Mini 3D do modelo escolhido (ou do primeiro visível) quando não há foto do produto. */
   mockup?: DesignMockupView;
 }
 

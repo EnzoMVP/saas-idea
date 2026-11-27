@@ -218,8 +218,8 @@ export default async function ProductPage({
       </header>
 
       <Card
-        title="Capa do produto na loja"
-        description="O que aparece no produto quando a cliente entra na sua loja."
+        title="Imagem do produto na loja"
+        description="A imagem do produto que a cliente vê ao entrar na sua loja: uma foto sua do produto de verdade ou um dos seus modelos."
       >
         <ProductCoverCard
           productId={product.id}
