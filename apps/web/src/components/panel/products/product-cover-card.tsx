@@ -39,6 +39,18 @@ export function ProductCoverCard({
   const saved: Mode = photoUrl ? "photo" : featuredDesignId ? "design" : "auto";
   const [mode, setMode] = useState<Mode>(saved);
   const featured = models.find((m) => m.id === featuredDesignId);
+  const [showAll, setShowAll] = useState(false);
+  // Muitos modelos: mostra os primeiros (e o escolhido, se estiver mais para baixo).
+  const PREVIEW = 8;
+  const shown =
+    showAll || models.length <= PREVIEW
+      ? models
+      : [
+          ...models.slice(0, PREVIEW),
+          ...(featured && !models.slice(0, PREVIEW).includes(featured)
+            ? [featured]
+            : []),
+        ];
 
   const choices: { key: Mode; label: string; icon: typeof Sparkles }[] = [
     { key: "auto", label: "Automática", icon: Sparkles },
@@ -48,7 +60,7 @@ export function ProductCoverCard({
 
   return (
     <div className="grid min-w-0 gap-4">
-      <fieldset className="grid grid-cols-3 gap-2">
+      <fieldset className="grid max-w-lg grid-cols-3 gap-2">
         <legend className="sr-only">Tipo de capa</legend>
         {choices.map(({ key, label, icon: Icon }) => (
           <button
@@ -98,8 +110,8 @@ export function ProductCoverCard({
                 ? `Na loja agora: “${featured.name}”. Toque em outro para trocar.`
                 : "Toque no modelo que vai ser a capa do produto na loja."}
             </p>
-            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {models.map((m) => {
+            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8">
+              {shown.map((m) => {
                 const on = saved === "design" && m.id === featuredDesignId;
                 return (
                   <li key={m.id}>
@@ -140,6 +152,15 @@ export function ProductCoverCard({
                 );
               })}
             </ul>
+            {shown.length < models.length ? (
+              <button
+                type="button"
+                onClick={() => setShowAll(true)}
+                className="h-11 rounded-xl text-sm font-medium text-primary hover:bg-primary/5"
+              >
+                Ver todos os {models.length} modelos
+              </button>
+            ) : null}
           </div>
         )
       ) : null}

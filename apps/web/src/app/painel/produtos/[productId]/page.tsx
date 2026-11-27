@@ -217,6 +217,23 @@ export default async function ProductPage({
         ) : null}
       </header>
 
+      <Card
+        title="Capa do produto na loja"
+        description="O que aparece no produto quando a cliente entra na sua loja."
+      >
+        <ProductCoverCard
+          productId={product.id}
+          photoUrl={await imageUrl(product.photoKey)}
+          featuredDesignId={product.featuredDesignId}
+          models={models.map((m) => ({
+            id: m.id,
+            name: m.name,
+            imageUrl: m.imageUrl,
+            visible: m.visible,
+          }))}
+        />
+      </Card>
+
       <CollapsibleSection
         id="especificacoes"
         title="Especificações do produto"
@@ -277,22 +294,6 @@ export default async function ProductPage({
                     active: product.active,
                     photoUrl: await imageUrl(product.photoKey),
                   }}
-                />
-              </Card>
-              <Card
-                title="Capa do produto na loja"
-                description="O que aparece no produto quando a cliente entra na sua loja."
-              >
-                <ProductCoverCard
-                  productId={product.id}
-                  photoUrl={await imageUrl(product.photoKey)}
-                  featuredDesignId={product.featuredDesignId}
-                  models={models.map((m) => ({
-                    id: m.id,
-                    name: m.name,
-                    imageUrl: m.imageUrl,
-                    visible: m.visible,
-                  }))}
                 />
               </Card>
             </div>
