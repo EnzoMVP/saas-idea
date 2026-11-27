@@ -142,7 +142,7 @@ export async function createPreapproval(input: {
     {
       reason: input.reason,
       external_reference: input.subscriptionId,
-      payer_email: input.payerEmail,
+      payer_email: payerEmailFor(input.payerEmail),
       card_token_id: input.cardTokenId,
       back_url: input.backUrl,
       status: "authorized",
@@ -340,7 +340,7 @@ export async function createCardPayment(input: {
       installments: 1,
       description: input.description,
       external_reference: input.paymentId,
-      payer: { email: input.payerEmail },
+      payer: { email: payerEmailFor(input.payerEmail) },
       ...(input.notificationUrl
         ? { notification_url: input.notificationUrl }
         : {}),
@@ -366,4 +366,14 @@ export async function findCardPaymentByReference(
   );
   const first = res.results?.[0];
   return first ? toCardPayment(first) : null;
+}
+
+/**
+ * Só no ambiente de teste (staging): com credenciais de TESTE, o Mercado Pago exige que quem paga
+ * também seja um usuário de teste ("Both payer and collector must be real or test users"). Com
+ * MERCADOPAGO_TEST_PAYER_EMAIL definido, todo pagamento sai em nome desse comprador de teste.
+ * Nunca definir em produção.
+ */
+function payerEmailFor(email: string): string {
+  return process.env.MERCADOPAGO_TEST_PAYER_EMAIL?.trim() || email;
 }
