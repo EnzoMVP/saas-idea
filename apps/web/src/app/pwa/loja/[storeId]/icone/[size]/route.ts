@@ -2,9 +2,11 @@
 // PNG quadrado (o iPhone não aceita outro formato no apple-touch-icon). `?m=1`: versão "maskable" (a
 // foto no miolo seguro de 80%, sobre branco, para o Android recortar no formato dele).
 // Loja sem foto: o ícone da Capricha.
+
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { bucket, s3 } from "@capaki/storage";
 import sharp from "sharp";
+import { publicUrl } from "@/lib/public-url";
 import {
   loadStoreApp,
   STORE_ICON_SIZES,
@@ -13,10 +15,7 @@ import {
 
 const fallback = (request: Request, size: StoreIconSize) =>
   Response.redirect(
-    new URL(
-      size === 180 ? "/apple-icon.png" : `/pwa-icon/${size}`,
-      request.url,
-    ),
+    publicUrl(request, size === 180 ? "/apple-icon.png" : `/pwa-icon/${size}`),
     302,
   );
 

@@ -1,7 +1,9 @@
 // "Não quero mais receber" com um clique pelo provedor de e-mail (List-Unsubscribe-Post, RFC 8058).
 // Quem abre no navegador vai para a página, que pede a confirmação (robôs que só abrem links não descadastram).
+
 import { unsubscribeLead } from "@capaki/orders";
 import { type NextRequest, NextResponse } from "next/server";
+import { publicUrl } from "@/lib/public-url";
 
 export async function POST(
   _request: NextRequest,
@@ -17,5 +19,5 @@ export async function GET(
   ctx: RouteContext<"/api/contato/sair/[id]">,
 ) {
   const { id } = await ctx.params;
-  return NextResponse.redirect(new URL(`/contato/sair/${id}`, request.url));
+  return NextResponse.redirect(publicUrl(request, `/contato/sair/${id}`));
 }
