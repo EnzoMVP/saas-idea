@@ -76,3 +76,31 @@ docker compose -f infra/docker-compose.prod.yml --env-file .env run --rm migrate
 ```
 
 Com `NEXT_PUBLIC_DEMO_STORE_SLUG=capricha` no `.env`, a landing mostra a chamada para a loja. Ela nunca aceita pedido.
+
+## 7. Ambiente de teste (staging): https://teste.lojacapricha.com.br
+
+Cópia completa na mesma VPS, para testar antes da produção: `/root/capricha-staging`,
+`infra/docker-compose.staging.yml` (projeto `capaki-staging`). Banco próprio, bucket R2 `capricha-staging`
+(o token do servidor tem acesso aos três buckets; CORS do bucket com a origem do staging) e:
+
+- **Mercado Pago em modo de teste**: credenciais de TESTE do vendedor de teste e
+  `MERCADOPAGO_TEST_PAYER_EMAIL` = e-mail do comprador de teste (`test_user_<id>@testuser.com`). Sem isso o
+  Mercado Pago recusa ("Both payer and collector must be real or test users"). **Nunca** definir essa variável
+  na produção. Cartão de teste: Visa 4235 6477 2802 5682, 11/30, CVV 123, nome `APRO` (aprova) ou `OTHE`
+  (recusa), CPF 12345678909.
+- **Turnstile de teste** (sempre passa) e e-mails com remetente "Capricha (teste)".
+- Fora do Google: com `NEXT_PUBLIC_APP_URL` em `https://teste.…`, o robots.txt bloqueia tudo e as páginas
+  saem com `noindex` (cabeçalho `X-Robots-Tag`).
+- Sai pelo túnel da produção: o serviço se chama `staging-web` e entra na rede `capaki_default`
+  (rota do túnel `teste.lojacapricha.com.br → http://staging-web:3000`). **Não** renomear para `web`: o nome
+  colidiria com a produção e o túnel mandaria visitas reais para o staging.
+
+```bash
+cd /root/capricha-staging && git pull
+docker compose -f infra/docker-compose.staging.yml --env-file .env up -d --build
+docker compose -f infra/docker-compose.staging.yml --env-file .env run --rm migrate pnpm demo:capricha  # loja demo
+```
+
+Ordem de uma atualização: staging primeiro, testar, depois a produção (seção 3). Hoje a troca derruba o site
+por alguns segundos (sem troca sem queda ainda); prefira horários de pouco movimento. Migrações do banco
+precisam funcionar com a versão antiga e a nova ao mesmo tempo (só adicionar; renomear/apagar em duas etapas).

@@ -185,11 +185,18 @@ function MercadoPagoCard({
   const controllerRef = useRef<BrickController | null>(null);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  // Campos do cartão sem carregar (rede do celular oscilou): oferece montar o formulário de novo.
+  const [slow, setSlow] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [pending, start] = useTransition();
 
   useEffect(() => {
     let cancelled = false;
     setReady(false);
+    setSlow(false);
+    const slowTimer = setTimeout(() => !cancelled && setSlow(true), 15_000);
+    // Nova tentativa: o container é reaproveitado, então limpa o que sobrou do Brick anterior.
+    if (attempt > 0) document.getElementById(containerId)?.replaceChildren();
     loadSdk()
       .then(async () => {
         if (cancelled || !window.MercadoPago) return;
@@ -222,10 +229,11 @@ function MercadoPagoCard({
       .catch(() => !cancelled && setLoadError(true));
     return () => {
       cancelled = true;
+      clearTimeout(slowTimer);
       controllerRef.current?.unmount();
       controllerRef.current = null;
     };
-  }, [publicKey, containerId, amountCents, email]);
+  }, [publicKey, containerId, amountCents, email, attempt]);
 
   function submit() {
     start(async () => {
@@ -265,6 +273,19 @@ function MercadoPagoCard({
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div id={containerId} className="min-h-40 min-w-0" />
+      {slow && !ready ? (
+        <div className="flex flex-col gap-2 rounded-lg bg-muted p-3 text-sm">
+          <p>Os campos do cartão estão demorando para carregar.</p>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11"
+            onClick={() => setAttempt((n) => n + 1)}
+          >
+            Carregar de novo
+          </Button>
+        </div>
+      ) : null}
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Lock className="size-3.5 shrink-0" aria-hidden />
         {note ?? "Dados do cartão protegidos pelo Mercado Pago."}

@@ -23,8 +23,8 @@ export default async function SignupPage({
     <div className="rounded-3xl bg-card p-6 shadow-sm ring-1 ring-foreground/5 sm:p-8">
       <h1 className="text-2xl font-bold tracking-tight">Crie sua loja</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Sua cliente monta a capa pelo seu link e você recebe o PDF pronto para
-        imprimir.
+        Você manda o link da sua loja e o pedido chega com a arte pronta e o PDF
+        no tamanho certo. Sem refazer capa e sem vai e vem no WhatsApp.
       </p>
 
       <div className="mt-6">

@@ -11,4 +11,5 @@ COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 WORKDIR /repo/apps/worker
 USER node
-CMD ["pnpm", "exec", "tsx", "src/index.ts"]
+# tsx direto (sem "pnpm exec"): o corepack não precisa baixar o pnpm a cada início do container.
+CMD ["node_modules/.bin/tsx", "src/index.ts"]

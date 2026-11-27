@@ -37,7 +37,7 @@ export function socialMetadata(
     url: "/opengraph-image",
     width: 1200,
     height: 630,
-    alt: `${BRAND_NAME}: sua cliente monta o produto, você só imprime`,
+    alt: `${BRAND_NAME}: chega de refazer capa, você só imprime`,
   };
   return {
     alternates: { canonical: path },

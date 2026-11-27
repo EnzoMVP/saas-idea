@@ -46,6 +46,12 @@ const nextConfig: NextConfig = {
                 },
               ]
             : []),
+          // Ambiente de teste (teste.lojacapricha.com.br) e local: fora do Google.
+          ...(/^https:\/\/(?!teste\.|staging\.)/.test(
+            process.env.NEXT_PUBLIC_APP_URL ?? "",
+          )
+            ? []
+            : [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]),
         ],
       },
       {
