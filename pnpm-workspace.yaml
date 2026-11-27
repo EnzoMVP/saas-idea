@@ -6,3 +6,8 @@ onlyBuiltDependencies:
   - sharp
   - esbuild
   - unrs-resolver
+
+# Versões mínimas com correção de segurança para dependências indiretas (Snyk / pnpm audit).
+# esbuild antigo vem do @esbuild-kit (drizzle-kit, só desenvolvimento/migração).
+overrides:
+  esbuild@<0.25.0: ^0.25.12
