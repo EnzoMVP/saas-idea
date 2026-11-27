@@ -47,6 +47,9 @@ async function storeProcessed(art: CoverArt, bytes: Uint8Array): Promise<void> {
       bytes: normalized.data.length,
       pixelWidth: normalized.width,
       pixelHeight: normalized.height,
+      qualityNotes: normalized.qualityNotes.length
+        ? normalized.qualityNotes
+        : null,
       webKey,
       thumbKey,
     })

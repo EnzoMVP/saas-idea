@@ -2,7 +2,10 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import {
   detectFormat,
+  estimateJpegQuality,
   iccLooksSrgb,
+  isLossyWebp,
+  JPEG_LOW_QUALITY,
   normalizeOriginal,
   resolvePdftoppm,
   UserFacingError,
@@ -102,7 +105,9 @@ describe("normalizeOriginal", () => {
     expect((await sharp(cmyk).metadata()).space).toBe("cmyk");
     const fromCmyk = await normalizeOriginal(cmyk);
     const m1 = await sharp(fromCmyk.data).metadata();
-    expect([m1.space, m1.channels, fromCmyk.ext]).toEqual(["srgb", 3, "jpg"]);
+    // Conversão vira PNG (sem somar uma segunda compressão JPG) e avisa da mudança de cor.
+    expect([m1.space, m1.channels, fromCmyk.ext]).toEqual(["srgb", 3, "png"]);
+    expect(fromCmyk.qualityNotes.join(" ")).toMatch(/CMYK/);
     expect(iccLooksSrgb(m1.icc)).toBe(true);
 
     const p3 = await pattern(40, 40).withIccProfile("p3").png().toBuffer();
@@ -158,5 +163,63 @@ describe("pdftoppm", () => {
     const r = await resolvePdftoppm();
     // Sem poppler local nem PDFTOPPM_DOCKER_IMAGE o resultado é null (PDFs falham com mensagem clara).
     expect(r === null || typeof r.describe === "string").toBe(true);
+  });
+});
+
+describe("avisos de qualidade do arquivo enviado", () => {
+  it("estima a qualidade do JPG pela tabela de quantização", async () => {
+    for (const q of [50, 75, 85, 95]) {
+      const jpg = await pattern(64, 64).jpeg({ quality: q }).toBuffer();
+      expect(Math.abs((estimateJpegQuality(jpg) ?? 0) - q)).toBeLessThanOrEqual(
+        2,
+      );
+    }
+  });
+
+  it("JPG muito comprimido: guarda igual, mas avisa", async () => {
+    const jpg = await pattern(120, 80).jpeg({ quality: 60 }).toBuffer();
+    const n = await normalizeOriginal(jpg);
+    expect(n.reencoded).toBe(false);
+    expect(n.qualityNotes).toHaveLength(1);
+    expect(n.qualityNotes[0]).toMatch(/JPG muito comprimido \(qualidade ~60/);
+  });
+
+  it("JPG bom e PNG não geram aviso", async () => {
+    const jpg = await pattern(120, 80)
+      .jpeg({ quality: JPEG_LOW_QUALITY + 5 })
+      .toBuffer();
+    expect((await normalizeOriginal(jpg)).qualityNotes).toEqual([]);
+    const png = await pattern(120, 80).png().toBuffer();
+    expect((await normalizeOriginal(png)).qualityNotes).toEqual([]);
+  });
+
+  it("GIF e WebP com compressão avisam; WebP sem perda não", async () => {
+    const gif = await pattern(60, 60).gif().toBuffer();
+    expect((await normalizeOriginal(gif)).qualityNotes.join(" ")).toMatch(
+      /256 cores/,
+    );
+    const lossy = await pattern(60, 60).webp({ quality: 80 }).toBuffer();
+    expect(isLossyWebp(lossy)).toBe(true);
+    expect((await normalizeOriginal(lossy)).qualityNotes.join(" ")).toMatch(
+      /WebP com compressão/,
+    );
+    const lossless = await pattern(60, 60).webp({ lossless: true }).toBuffer();
+    expect(isLossyWebp(lossless)).toBe(false);
+    expect((await normalizeOriginal(lossless)).qualityNotes).toEqual([]);
+  });
+
+  it("foto girada (EXIF) é regravada sem perda nenhuma: mesmos pixels, só girados", async () => {
+    const jpg = await pattern(300, 200).jpeg({ quality: 95 }).toBuffer();
+    const rotated = await sharp(jpg)
+      .withMetadata({ orientation: 6 })
+      .toBuffer();
+    const n = await normalizeOriginal(rotated);
+    expect(n.ext).toBe("png");
+    const expected = await sharp(rotated).rotate().raw().toBuffer();
+    const got = await sharp(n.data).removeAlpha().raw().toBuffer();
+    let maxDiff = 0;
+    for (let i = 0; i < got.length; i++)
+      maxDiff = Math.max(maxDiff, Math.abs((got[i] ?? 0) - (expected[i] ?? 0)));
+    expect(maxDiff).toBeLessThanOrEqual(1);
   });
 });

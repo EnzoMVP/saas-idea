@@ -93,6 +93,7 @@ export async function finalizeBatch(
       status: coverArts.status,
       error: coverArts.error,
       pixelWidth: coverArts.pixelWidth,
+      qualityNotes: coverArts.qualityNotes,
       pixelHeight: coverArts.pixelHeight,
       productIds: coverArts.productIds,
     })

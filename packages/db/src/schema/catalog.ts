@@ -220,6 +220,8 @@ export const coverArts = pgTable(
       .notNull()
       .default("uploading"),
     error: text("error"),
+    /** Avisos de qualidade do arquivo enviado (JPG muito comprimido, GIF, CMYK...), em português. */
+    qualityNotes: text("quality_notes").array(),
     /** null = disponível em todos os produtos. */
     productIds: uuid("product_ids").array(),
     importBatchId: uuid("import_batch_id"),

@@ -1,6 +1,6 @@
 // Bytes que o PDF (e a miniatura) precisam: imagens reamostradas para 300 DPI efetivos e fontes.
 // Regra do motor (cover-fit.ts / pdf/types.ts): coverFitRect → resampledPixelSize → sharp
-// .rotate().resize().toColourspace('srgb') → JPEG q≈92. Nunca amplia; nunca CMYK.
+// .rotate().resize().toColourspace("srgb") → PNG sem perda (arte) ou JPEG q97 (foto). Nunca amplia; nunca CMYK.
 
 import { getSystemDb, schema } from "@capaki/db";
 import { loadStoreFonts } from "@capaki/orders";
@@ -137,19 +137,42 @@ export async function imageSources(
   return map;
 }
 
-/** Original → JPEG sRGB no tamanho pedido (sem ampliar). */
+/** Qualidade do JPEG no PDF quando a imagem é foto (≈ 46 dB de PSNR: diferença invisível na impressão). */
+export const PRINT_JPEG_QUALITY = 97;
+/** PNG (sem perda) é usado enquanto não passar disto × o tamanho do JPEG. */
+const LOSSLESS_MAX_RATIO = 1.5;
+
+/**
+ * Original → imagem sRGB no tamanho pedido (sem ampliar), para embutir no PDF.
+ * Ilustração/arte chapada (a maioria das capas): PNG, sem perda nenhuma (e em geral menor que o JPEG).
+ * Foto/textura (PNG ficaria enorme): JPEG q97 4:4:4. Ver scripts/auditoria-qualidade.ts.
+ */
 export async function resampleForPrint(
   original: Uint8Array,
   size: Size,
 ): Promise<Uint8Array> {
-  const out = await sharp(original, { limitInputPixels: 400_000_000 })
+  const pixels = await sharp(original, { limitInputPixels: 400_000_000 })
     .rotate()
     .resize(size.width, size.height, { fit: "fill", withoutEnlargement: true })
     .flatten({ background: "#ffffff" })
     .toColourspace("srgb")
-    .jpeg({ quality: 92, chromaSubsampling: "4:4:4" })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const raw = () =>
+    sharp(pixels.data, {
+      raw: {
+        width: pixels.info.width,
+        height: pixels.info.height,
+        channels: pixels.info.channels,
+      },
+    });
+  const jpeg = await raw()
+    .jpeg({ quality: PRINT_JPEG_QUALITY, chromaSubsampling: "4:4:4" })
     .toBuffer();
-  return new Uint8Array(out);
+  const png = await raw().png({ compressionLevel: 9 }).toBuffer();
+  return new Uint8Array(
+    png.length <= jpeg.length * LOSSLESS_MAX_RATIO ? png : jpeg,
+  );
 }
 
 export async function loadPrintImages(

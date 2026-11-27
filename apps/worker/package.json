@@ -8,6 +8,7 @@
     "start": "tsx src/index.ts",
     "seed:orders": "tsx --env-file=../../.env scripts/seed-orders.ts",
     "seed:test-store": "tsx --env-file=../../.env scripts/seed-test-store.ts",
+    "audit:qualidade": "tsx scripts/auditoria-qualidade.ts",
     "typecheck": "tsc -p .",
     "test": "vitest run --passWithNoTests"
   },

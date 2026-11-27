@@ -65,6 +65,20 @@ export default async function ArtPage(props: PageProps<"/painel/capas/[id]">) {
         </div>
       </header>
 
+      {art.qualityNotes.length > 0 && (
+        <section className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+          <h2 className="flex items-center gap-2 font-semibold">
+            <AlertTriangleIcon className="size-4" aria-hidden />
+            Qualidade do arquivo
+          </h2>
+          <ul className="list-disc space-y-1 pl-5">
+            {art.qualityNotes.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {dpi.length > 0 && (
         <section className="space-y-2 rounded-2xl border bg-card p-4">
           <h2 className="font-semibold">Resolução por tamanho</h2>

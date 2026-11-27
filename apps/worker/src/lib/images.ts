@@ -111,6 +111,93 @@ const tooBig = () =>
 
 export const MAX_PIXELS = 150_000_000;
 
+// ── Avisos de qualidade do arquivo enviado ──────────────────────────────────
+
+/** Tabela de quantização de luminância padrão (JPEG Anexo K), base da escala de qualidade da libjpeg. */
+const STD_LUMA_SUM = [
+  16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55, 14, 13, 16,
+  24, 40, 57, 69, 56, 14, 17, 22, 29, 51, 87, 80, 62, 18, 22, 37, 56, 68, 109,
+  103, 77, 24, 35, 55, 64, 81, 104, 113, 92, 49, 64, 78, 87, 103, 121, 120, 101,
+  72, 92, 95, 98, 112, 100, 103, 99,
+].reduce((a, b) => a + b, 0);
+
+/**
+ * Qualidade aproximada (1-100, escala da libjpeg/Photoshop "salvar para web") de um JPEG, pela tabela de
+ * quantização de luminância. null se não achar a tabela.
+ */
+export function estimateJpegQuality(bytes: Uint8Array): number | null {
+  let i = 2;
+  while (i + 4 < bytes.length) {
+    if (bytes[i] !== 0xff) return null;
+    const marker = bytes[i + 1] ?? 0;
+    const length = ((bytes[i + 2] ?? 0) << 8) | (bytes[i + 3] ?? 0);
+    if (marker === 0xda) return null; // começou a imagem: sem DQT
+    if (marker === 0xdb) {
+      let p = i + 4;
+      const end = i + 2 + length;
+      while (p < end) {
+        const pq = (bytes[p] ?? 0) >> 4;
+        const tq = (bytes[p] ?? 0) & 0x0f;
+        let sum = 0;
+        for (let k = 0; k < 64; k++)
+          sum +=
+            pq === 0
+              ? (bytes[p + 1 + k] ?? 0)
+              : ((bytes[p + 1 + 2 * k] ?? 0) << 8) |
+                (bytes[p + 2 + 2 * k] ?? 0);
+        if (tq === 0) {
+          const scale = (sum * 100) / STD_LUMA_SUM;
+          const q = scale <= 100 ? (200 - scale) / 2 : 5000 / scale;
+          return Math.max(1, Math.min(100, Math.round(q)));
+        }
+        p += 1 + 64 * (pq === 0 ? 1 : 2);
+      }
+    }
+    i += 2 + length;
+  }
+  return null;
+}
+
+/** WebP com compressão (VP8) em vez de sem perda (VP8L). */
+export function isLossyWebp(bytes: Uint8Array): boolean {
+  const text = String.fromCharCode(
+    ...bytes.subarray(12, Math.min(bytes.length, 4096)),
+  );
+  return text.includes("VP8 ") && !text.includes("VP8L");
+}
+
+/** Abaixo disto o JPG costuma mostrar quadradinhos e borrões em volta de traços na impressão. */
+export const JPEG_LOW_QUALITY = 85;
+
+/** Avisos (em português) sobre o arquivo como ele veio: perda que já existe ou que a conversão causa. */
+export function qualityNotes(
+  bytes: Uint8Array,
+  format: SourceFormat,
+  meta: Pick<Metadata, "space" | "depth">,
+): string[] {
+  const notes: string[] = [];
+  if (format === "jpeg") {
+    const q = estimateJpegQuality(bytes);
+    if (q !== null && q < JPEG_LOW_QUALITY)
+      notes.push(
+        `JPG muito comprimido (qualidade ~${q} de 100): pode sair com borrões e quadradinhos em volta dos traços. Se tiver o arquivo original, envie em PNG ou JPG na qualidade máxima.`,
+      );
+  }
+  if (format === "gif")
+    notes.push(
+      "GIF guarda só 256 cores: degradês podem sair em faixas. Se tiver o original, envie em PNG.",
+    );
+  if (format === "webp" && isLossyWebp(bytes))
+    notes.push(
+      "WebP com compressão: a imagem já perdeu detalhes ao ser salva assim. Se tiver o original, envie em PNG.",
+    );
+  if (meta.space === "cmyk")
+    notes.push(
+      "A imagem estava em CMYK (cores de gráfica) e foi convertida para RGB, que é o que a impressora jato de tinta usa: algumas cores podem mudar um pouco. Confira a prévia.",
+    );
+  return notes;
+}
+
 export interface NormalizedImage {
   data: Buffer;
   ext: "png" | "jpg";
@@ -120,12 +207,14 @@ export interface NormalizedImage {
   hasAlpha: boolean;
   /** false = o arquivo já estava em sRGB 8 bits e foi mantido byte a byte (sem perda). */
   reencoded: boolean;
+  /** Avisos de qualidade do arquivo enviado (vazio = nada a avisar). */
+  qualityNotes: string[];
 }
 
 /**
  * Normaliza um original para o PDF: sRGB, 8 bits, orientação EXIF aplicada.
- * JPEG continua JPEG; PNG/WebP/TIFF/GIF/AVIF viram PNG (sem perda); HEIC vira JPEG (foto).
- * Arquivos que já estão certos são mantidos como vieram.
+ * Arquivos que já estão certos (JPEG ou PNG sRGB 8 bits, sem rotação) são mantidos byte a byte.
+ * O resto (CMYK, outro perfil, rotação EXIF, 16 bits, WebP/TIFF/GIF/AVIF/HEIC) vira PNG, sem perda nenhuma.
  */
 export async function normalizeOriginal(
   bytes: Uint8Array,
@@ -152,6 +241,7 @@ export async function normalizeOriginal(
 
   const hasAlpha = meta.hasAlpha === true;
   if (format !== "heic") await assertDecodes(bytes, maxPixels);
+  const notes = qualityNotes(bytes, format, meta);
   const cleanSrgb8 =
     meta.space === "srgb" &&
     meta.depth === "uchar" &&
@@ -167,6 +257,7 @@ export async function normalizeOriginal(
       height: meta.height,
       hasAlpha: false,
       reencoded: false,
+      qualityNotes: notes,
     };
   }
   if (format === "png" && cleanSrgb8) {
@@ -178,6 +269,7 @@ export async function normalizeOriginal(
       height: meta.height,
       hasAlpha,
       reencoded: false,
+      qualityNotes: notes,
     };
   }
 
@@ -185,23 +277,20 @@ export async function normalizeOriginal(
     .autoOrient()
     .toColourspace("srgb")
     .withIccProfile("srgb");
-  const asJpeg = format === "jpeg" || (format === "heic" && !hasAlpha);
+  // Sempre PNG (sem perda): converter não pode somar uma segunda compressão JPG à do arquivo enviado.
   try {
-    const { data, info } = asJpeg
-      ? await pipeline
-          .jpeg({ quality: 95, chromaSubsampling: "4:4:4", mozjpeg: false })
-          .toBuffer({ resolveWithObject: true })
-      : await pipeline
-          .png({ compressionLevel: 6, adaptiveFiltering: true })
-          .toBuffer({ resolveWithObject: true });
+    const { data, info } = await pipeline
+      .png({ compressionLevel: 6, adaptiveFiltering: true })
+      .toBuffer({ resolveWithObject: true });
     return {
       data,
-      ext: asJpeg ? "jpg" : "png",
-      contentType: asJpeg ? "image/jpeg" : "image/png",
+      ext: "png",
+      contentType: "image/png",
       width: info.width,
       height: info.height,
       hasAlpha: info.channels === 4,
       reencoded: true,
+      qualityNotes: notes,
     };
   } catch (err) {
     if (err instanceof UserFacingError) throw err;

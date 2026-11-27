@@ -102,7 +102,11 @@ Presets de tamanho final (valores sugeridos — **validar com fornecedores**, to
 - Ajuste manual opcional: zoom ≥ cover e deslocamento, sem deixar área sem imagem.
 - **DPI efetivo** = menor entre `pxW / (larguraExibida_mm / 25,4)` e `pxH / (alturaExibida_mm / 25,4)`.
 - **Abaixo de 200 DPI efetivos: aviso** (não bloqueia). Pedido chega marcado "⚠️ imagem em baixa resolução".
-- No PDF: imagem reamostrada para **300 DPI** efetivos se estiver acima; mantida como está se abaixo.
+- No PDF: imagem reamostrada para **300 DPI** efetivos se estiver acima; mantida como está se abaixo (nunca
+  ampliada). Vai embutida **sem perda (PNG)** quando o PNG não passa de 1,5× o JPEG (arte, ilustração: o
+  normal); senão (foto, textura) em **JPEG qualidade 97, 4:4:4** (diferença invisível na impressão).
+  Conferido de ponta a ponta por `pnpm -F @capaki/worker audit:qualidade` (DPI e PSNR da imagem dentro do
+  PDF, e medidas de cada tamanho com o PDF rasterizado a 300 DPI).
 - Cor: **sRGB**. Nunca converter para CMYK (impressão em Epson jato de tinta). Perfis ICC de entrada são
   convertidos para sRGB.
 
@@ -710,6 +714,11 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
   - Também aceita imagens soltas (galeria do celular).
   - PDFs dentro do .zip: rasterizados no servidor a 300 DPI.
   - Servidor gera miniaturas e versões web. Relatório final: quantas subiram, quais têm DPI baixo e para quais tamanhos.
+  - **O original nunca perde qualidade**: JPEG e PNG sRGB 8 bits são guardados byte a byte; o que precisa de
+    conversão (CMYK, outro perfil, rotação EXIF, 16 bits, WebP/TIFF/GIF/AVIF/HEIC) vira PNG, sem perda.
+  - **Avisos de qualidade do arquivo** (`cover_arts.quality_notes`), no relatório do envio, no selo da capa e
+    no detalhe dela: JPG muito comprimido (qualidade estimada < 85), GIF (256 cores), WebP com compressão e
+    CMYK convertido para RGB (as cores podem mudar). Não bloqueia; sugere enviar o original em PNG.
   - Progresso visível ("640 de 1.000 enviadas"); manter a aba aberta.
 
 ### 6.6 Modelos prontos

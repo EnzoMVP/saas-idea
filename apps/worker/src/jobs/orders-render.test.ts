@@ -108,14 +108,14 @@ describe("reamostragem para o PDF", () => {
     expect(both.get("a")).toEqual(targetSizes(imageUses(d, spec)).get("a"));
   });
 
-  it("gera JPEG sRGB sem transparência", async () => {
+  it("gera imagem sRGB sem transparência (degradê liso vai sem perda, em PNG)", async () => {
     const out = await resampleForPrint(await gradientPng(400, 500), {
       width: 200,
       height: 250,
     });
     const meta = await sharp(out).metadata();
     expect(meta).toMatchObject({
-      format: "jpeg",
+      format: "png",
       width: 200,
       height: 250,
       space: "srgb",

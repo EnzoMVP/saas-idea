@@ -1,0 +1,1 @@
+ALTER TABLE "cover_arts" ADD COLUMN "quality_notes" text[];

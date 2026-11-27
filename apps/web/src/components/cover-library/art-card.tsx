@@ -52,10 +52,13 @@ export function ArtCard({
             </span>
           </div>
         )}
-        {art.lowDpiSizeIds.length > 0 && (
-          <span className="absolute right-1.5 bottom-1.5 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900 shadow-sm">
+        {(art.lowDpiSizeIds.length > 0 || art.qualityNotes.length > 0) && (
+          <span
+            title={art.qualityNotes.join(" ") || undefined}
+            className="absolute right-1.5 bottom-1.5 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900 shadow-sm"
+          >
             <AlertTriangleIcon className="size-3" />
-            DPI baixo
+            {art.lowDpiSizeIds.length > 0 ? "DPI baixo" : "Qualidade"}
           </span>
         )}
         {art.status === "failed" && art.thumbUrl === null && (

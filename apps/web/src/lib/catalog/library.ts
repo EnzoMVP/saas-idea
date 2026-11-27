@@ -52,6 +52,8 @@ export interface LibraryArt {
   themeIds: string[];
   /** Tamanhos (ids) onde fica abaixo de 200 DPI no enquadramento automático. */
   lowDpiSizeIds: string[];
+  /** Avisos do arquivo enviado (JPG muito comprimido, GIF, CMYK...). */
+  qualityNotes: string[];
   createdAt: string;
 }
 
@@ -146,6 +148,7 @@ export async function getLibrary(storeId: string): Promise<LibraryData> {
               .filter((d) => d.low)
               .map((d) => d.sizeId)
           : [],
+        qualityNotes: a.qualityNotes ?? [],
         createdAt: iso(a.createdAt),
       };
     });

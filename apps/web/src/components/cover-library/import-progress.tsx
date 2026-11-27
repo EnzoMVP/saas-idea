@@ -155,6 +155,37 @@ export function ImportProgress({ initial }: { initial: BatchStatusResponse }) {
         </section>
       )}
 
+      {report.quality && report.quality.length > 0 && (
+        <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <h3 className="flex items-center gap-2 font-semibold text-amber-900">
+            <AlertTriangleIcon className="size-5" /> Arquivos que já vieram com
+            perda de qualidade
+          </h3>
+          <p className="text-sm text-amber-900/80">
+            As capas entraram e nada se perdeu ao guardar, mas o arquivo enviado
+            já tinha perda (ou precisou ser convertido). Se tiver o original,
+            envie de novo.
+          </p>
+          <ul className="divide-y divide-amber-200 rounded-xl bg-white">
+            {report.quality.map((a) => (
+              <li key={a.artId} className="p-3 text-sm">
+                <Link
+                  href={`/painel/capas/${a.artId}`}
+                  className="font-medium underline-offset-4 hover:underline"
+                >
+                  {a.fileName}
+                </Link>
+                {a.notes.map((n) => (
+                  <p key={n} className="text-muted-foreground">
+                    {n}
+                  </p>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {(report.failed.length > 0 || report.skipped.length > 0) && (
         <section className="space-y-3 rounded-2xl border p-4">
           <h3 className="flex items-center gap-2 font-semibold">

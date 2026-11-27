@@ -82,6 +82,8 @@ export interface ImportReportArt {
   pixelWidth: number | null;
   pixelHeight: number | null;
   productIds: string[] | null;
+  /** Avisos de qualidade do arquivo (formato/compressão). */
+  qualityNotes?: string[] | null;
 }
 
 export interface ImportReport {
@@ -98,6 +100,8 @@ export interface ImportReport {
   }[];
   /** Quantas capas ficaram com DPI baixo por tamanho (para o resumo). */
   lowDpiBySize: { sizeId: string; name: string; count: number }[];
+  /** Capas cujo arquivo já veio com perda (JPG muito comprimido, GIF...) ou foi convertido (CMYK). */
+  quality?: { artId: string; fileName: string; notes: string[] }[];
   finishedAt: string;
 }
 
@@ -113,6 +117,7 @@ export function buildImportReport(
 
   let ready = 0;
   const failed: ImportReport["failed"] = [];
+  const quality: NonNullable<ImportReport["quality"]> = [];
   for (const art of arts) {
     if (art.status === "failed") {
       failed.push({
@@ -124,6 +129,12 @@ export function buildImportReport(
     }
     if (art.status !== "ready" || !art.pixelWidth || !art.pixelHeight) continue;
     ready++;
+    if (art.qualityNotes?.length)
+      quality.push({
+        artId: art.id,
+        fileName: art.fileName,
+        notes: art.qualityNotes,
+      });
     const low = artDpiBySize(
       { width: art.pixelWidth, height: art.pixelHeight },
       sizes,
@@ -154,6 +165,7 @@ export function buildImportReport(
     lowDpiBySize: [...bySize.entries()]
       .filter(([, v]) => v.count > 0)
       .map(([sizeId, v]) => ({ sizeId, name: v.name, count: v.count })),
+    quality,
     finishedAt: now.toISOString(),
   };
 }
