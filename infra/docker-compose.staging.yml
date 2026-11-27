@@ -1,6 +1,6 @@
 # Homologação (staging) na mesma VPS da produção: https://teste.lojacapricha.com.br
 # Banco próprio, bucket R2 próprio e Mercado Pago em MODO DE TESTE (cartões de teste, sem cobrança real).
-# Sai pelo túnel da produção: o `web` entra na rede do compose de produção com o apelido `staging-web`
+# Sai pelo túnel da produção: o `staging-web` entra na rede do compose de produção
 # (rota do túnel: teste.lojacapricha.com.br → http://staging-web:3000). Sem backup nem túnel próprios.
 # Uso (na VPS, em /root/capricha-staging): docker compose -f infra/docker-compose.staging.yml --env-file .env up -d --build
 name: capaki-staging
@@ -29,7 +29,9 @@ services:
       postgres: { condition: service_healthy }
     restart: "no"
 
-  web:
+  # Nome diferente de propósito: o Compose registra o nome do serviço em TODAS as redes do container.
+  # Se fosse `web`, a rede da produção teria dois `web` e o túnel mandaria visitas reais para o staging.
+  staging-web:
     build:
       context: ..
       dockerfile: infra/docker/web.Dockerfile
@@ -46,10 +48,7 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
     mem_limit: 768m
-    networks:
-      default: {}
-      producao:
-        aliases: [staging-web]
+    networks: [default, producao]
 
   worker:
     build: { context: .., dockerfile: infra/docker/worker.Dockerfile }
