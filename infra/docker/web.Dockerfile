@@ -1,7 +1,7 @@
 # Imagem do app web (Next.js standalone). Build a partir da raiz do repositório:
 #   docker build -f infra/docker/web.Dockerfile -t capaki-web .
-# Debian 13 (trixie): base recomendada pelo Snyk (a bookworm tinha 1 crítica e 4 altas).
-FROM node:24-trixie-slim AS base
+# Alpine: base recomendada pelo Snyk (sem falhas críticas/altas/médias; a Debian tinha).
+FROM node:24-alpine AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH NEXT_TELEMETRY_DISABLED=1
 RUN corepack enable && corepack prepare pnpm@10.34.7 --activate
 WORKDIR /repo
@@ -19,9 +19,9 @@ ARG NEXT_PUBLIC_DEMO_STORE_SLUG
 ARG NEXT_PUBLIC_MEDIA_BASE_URL
 RUN pnpm --filter @capaki/web build
 
-FROM node:24-trixie-slim AS runtime
+FROM node:24-alpine AS runtime
 # Correções de segurança do sistema publicadas depois da imagem base.
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+RUN apk upgrade --no-cache
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 COPY --from=build /repo/apps/web/.next/standalone ./

@@ -1,9 +1,9 @@
 # Job de release: aplica migrações (como dono das tabelas), garante as fontes da plataforma (idempotente; sem
 # elas o editor fica sem fontes) e sai. Falha ao baixar fontes só avisa: o deploy segue e a próxima subida tenta de novo.
 # Este container também serve para tarefas de manutenção (ex.: criar a loja de demonstração, docs/deploy.md).
-FROM node:24-trixie-slim
+FROM node:24-alpine
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
+RUN apk upgrade --no-cache \
   && corepack enable && corepack prepare pnpm@10.34.7 --activate
 WORKDIR /repo
 COPY . .

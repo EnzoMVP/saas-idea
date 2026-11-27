@@ -8,6 +8,6 @@ onlyBuiltDependencies:
   - unrs-resolver
 
 # Versões mínimas com correção de segurança para dependências indiretas (Snyk / pnpm audit).
-# esbuild antigo vem do @esbuild-kit (drizzle-kit, só desenvolvimento/migração).
+# esbuild antigo vem do drizzle-kit e do @esbuild-kit dele (desenvolvimento/migração); < 0.28.1 tem falha crítica.
 overrides:
-  esbuild@<0.25.0: ^0.25.12
+  esbuild@<0.28.1: ^0.28.2
