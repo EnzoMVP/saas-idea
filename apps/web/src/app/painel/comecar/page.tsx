@@ -165,6 +165,17 @@ export default async function OnboardingPage({
     const result = typeof sp.pagamento === "string" ? sp.pagamento : null;
     const greeting = (
       <div>
+        {session.isAdmin ? (
+          <Link
+            href="/admin"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "mb-4",
+            )}
+          >
+            Ir para o painel de admin
+          </Link>
+        ) : null}
         <p className="text-sm text-muted-foreground">
           Olá, {session.name.split(" ")[0]}! 👋
         </p>

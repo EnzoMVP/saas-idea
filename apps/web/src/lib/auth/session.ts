@@ -83,7 +83,8 @@ export async function requireSeller(): Promise<
 > {
   const session = await getSellerSession();
   if (!session) redirect("/entrar");
-  if (!session.store) redirect("/painel/comecar");
+  // Admin sem loja (conta só da plataforma) vai ao admin; a assinatura continua em /painel/comecar.
+  if (!session.store) redirect(session.isAdmin ? "/admin" : "/painel/comecar");
   return { ...session, store: session.store };
 }
 
