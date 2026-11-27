@@ -27,8 +27,7 @@ const sections: LegalSection[] = [
       <>
         <p>
           A {B} (“Plataforma”) é um serviço on-line operado por {OP.name},
-          pessoa física inscrita no CPF sob o nº {OP.cpf}, com contato pelo
-          e-mail {OP.email} (“nós”).
+          pessoa física, com contato pelo e-mail {OP.email} (“nós”).
         </p>
         <p>
           Estes Termos de Uso regulam o uso da Plataforma pelas pessoas que
@@ -481,7 +480,7 @@ const sections: LegalSection[] = [
           confirmação. A loja sai do ar na hora e a Vendedora pode reabrir a
           conta em até 30 dias. Passado esse prazo, todos os dados da loja
           (pedidos, capas, fontes, dados das Clientes e o acesso da Vendedora)
-          são apagados, exceto os registros de compra de créditos, que guardamos
+          são apagados, exceto os registros de pagamento do plano, que guardamos
           pelo prazo exigido pela legislação fiscal. Antes do encerramento, e
           também durante esses 30 dias, ela pode exportar os pedidos em
           planilha. Créditos não utilizados não são reembolsados no
@@ -545,8 +544,8 @@ const sections: LegalSection[] = [
     title: "Contato",
     body: (
       <p>
-        Dúvidas sobre estes Termos: {OP.email}. Responsável: {OP.name}, CPF{" "}
-        {OP.cpf}, {OP.city}.
+        Dúvidas sobre estes Termos: {OP.email}. Responsável: {OP.name},{" "}
+        {OP.city}.
       </p>
     ),
   },

@@ -43,10 +43,10 @@ const RETENTION: Array<[string, string]> = [
   ],
   [
     "Conta encerrada",
-    "A loja sai do ar na hora e a Vendedora pode reabrir a conta em até 30 dias. Depois disso, todos os dados da loja (arquivos, pedidos, dados das Clientes) e o cadastro da Vendedora são apagados; ficam só os registros de compra de créditos, pelo prazo fiscal. Até lá, a Vendedora pode exportar os pedidos em planilha.",
+    "A loja sai do ar na hora e a Vendedora pode reabrir a conta em até 30 dias. Depois disso, todos os dados da loja (arquivos, pedidos, dados das Clientes) e o cadastro da Vendedora são apagados; ficam só os registros de pagamento do plano, pelo prazo fiscal. Até lá, a Vendedora pode exportar os pedidos em planilha.",
   ],
   [
-    "Registros de compra de créditos",
+    "Registros de pagamento do plano",
     "Pelo prazo exigido pela legislação fiscal e para defesa em processos (em regra, 5 anos).",
   ],
   [
@@ -70,9 +70,9 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          A {B} é operada por {OP.name}, CPF {OP.cpf}, {OP.city} (“nós”). Esta
-          Política explica como tratamos dados pessoais, de acordo com a Lei
-          Geral de Proteção de Dados (Lei nº 13.709/2018 — “LGPD”).
+          A {B} é operada por {OP.name}, {OP.city} (“nós”). Esta Política
+          explica como tratamos dados pessoais, de acordo com a Lei Geral de
+          Proteção de Dados (Lei nº 13.709/2018 — “LGPD”).
         </p>
         <p>Temos dois papéis diferentes:</p>
         <ul>
@@ -230,24 +230,24 @@ const sections: LegalSection[] = [
         </p>
         <ul>
           <li>
-            <strong>Hospedagem do servidor</strong> ([NOME DO PROVEDOR]):
-            processamento e banco de dados.
+            <strong>Hostinger</strong>: servidor (em São Paulo, Brasil) onde
+            rodam o sistema e o banco de dados.
           </li>
           <li>
             <strong>Cloudflare</strong>: rede de entrega, proteção,
             armazenamento de arquivos (R2) e verificação anti-robô (Turnstile).
           </li>
           <li>
-            <strong>Mercado Pago</strong>: processamento dos pagamentos de
-            créditos das Vendedoras.
+            <strong>Mercado Pago</strong>: cobrança da assinatura mensal das
+            Vendedoras (cartão de crédito).
           </li>
           <li>
             <strong>Google</strong>: login com Google (quando escolhido) e
             fontes tipográficas.
           </li>
           <li>
-            <strong>Provedor de e-mail transacional</strong> ([NOME DO
-            PROVEDOR]): envio de avisos.
+            <strong>Resend</strong>: envio de e-mails da conta (por exemplo,
+            redefinição de senha).
           </li>
           <li>
             <strong>Serviços de push dos navegadores</strong> (Google, Apple,
@@ -267,10 +267,10 @@ const sections: LegalSection[] = [
     title: "Transferência internacional",
     body: (
       <p>
-        Alguns fornecedores (como Cloudflare e Google) podem processar dados
-        fora do Brasil. Nesses casos, a transferência segue o art. 33 da LGPD,
-        com fornecedores que adotam garantias contratuais e técnicas de proteção
-        compatíveis com a lei brasileira.
+        Alguns fornecedores (como Cloudflare, Resend e Google) podem processar
+        dados fora do Brasil. Nesses casos, a transferência segue o art. 33 da
+        LGPD, com fornecedores que adotam garantias contratuais e técnicas de
+        proteção compatíveis com a lei brasileira.
       </p>
     ),
   },
@@ -384,8 +384,7 @@ const sections: LegalSection[] = [
         Como agente de tratamento de pequeno porte, a {B} não indica um
         encarregado (Resolução CD/ANPD nº 2/2022, art. 11). Para exercer seus
         direitos, pedir para sair da lista de contatos ou tirar dúvidas sobre
-        dados pessoais, escreva para {OP.privacyEmail}. Dúvidas gerais:{" "}
-        {OP.email}.
+        dados pessoais, escreva para {OP.privacyEmail}.
       </p>
     ),
   },

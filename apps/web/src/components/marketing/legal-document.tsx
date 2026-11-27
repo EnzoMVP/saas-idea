@@ -1,20 +1,18 @@
-import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 /**
  * Dados do responsável pela plataforma (pessoa física no início — spec §1).
- * TODO(dono): preencher antes do lançamento. Aparecem nos Termos e na Política de Privacidade.
+ * Aparecem nos Termos e na Política de Privacidade. Sem CPF na página (decisão do dono); com CNPJ, incluir aqui.
  */
 export const LEGAL_OPERATOR = {
-  name: "[NOME COMPLETO DO RESPONSÁVEL]",
-  cpf: "[CPF]",
-  email: "[E-MAIL DE CONTATO]",
-  privacyEmail: "[E-MAIL DE PRIVACIDADE]",
-  city: "[CIDADE/UF]",
+  name: "Enzo De Menezes Vaz Pinto",
+  email: "lojacapricha@gmail.com",
+  privacyEmail: "lojacapricha@gmail.com",
+  city: "Niterói/RJ",
 } as const;
 
-export const LEGAL_UPDATED_AT = "10 de novembro de 2026";
+export const LEGAL_UPDATED_AT = "27 de novembro de 2026";
 
 export interface LegalSection {
   id: string;
@@ -35,18 +33,6 @@ export function LegalDocument({
 }) {
   return (
     <article className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-16">
-      <div
-        role="note"
-        className="mb-8 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
-      >
-        <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <p>
-          <strong>Rascunho — revisar antes do lançamento.</strong> Este texto é
-          uma minuta e ainda não foi revisado por advogado. Os campos entre
-          colchetes precisam ser preenchidos.
-        </p>
-      </div>
-
       <header className="flex max-w-3xl flex-col gap-3">
         <h1 className="font-display text-4xl leading-tight font-medium sm:text-5xl">
           {title}
