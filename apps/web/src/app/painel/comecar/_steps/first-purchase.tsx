@@ -75,8 +75,11 @@ export function ChoosePack({
   chosenKey,
   coupon,
   email,
+  offer,
 }: {
   chosenKey: string | null;
+  /** Oferta de volta (§5.4.3): desconto no primeiro mês. */
+  offer: { percent: number; expiresAt: Date } | null;
   /** Cupom vindo do link da criadora (?cupom=) ou recusado ao pagar. */
   coupon: { code: string; error: string | null };
   email: string | null;
@@ -106,6 +109,18 @@ export function ChoosePack({
         coupon={coupon}
         cardEntry={cardEntry()}
         email={email}
+        offer={
+          offer
+            ? {
+                percent: offer.percent,
+                until: offer.expiresAt.toLocaleDateString("pt-BR", {
+                  day: "numeric",
+                  month: "long",
+                  timeZone: "America/Sao_Paulo",
+                }),
+              }
+            : null
+        }
       />
     </section>
   );

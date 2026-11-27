@@ -91,6 +91,8 @@ export const RESERVED_SLUGS = [
   "suporte",
   "precos",
   "escolher-pacote",
+  "volta",
+  "contato",
   "planos",
   "blog",
   "static",
@@ -126,3 +128,4 @@ export * from "./savings";
 export * from "./store-purchase";
 export * from "./subscription";
 export * from "./whatsapp";
+export * from "./winback";

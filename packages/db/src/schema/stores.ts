@@ -200,6 +200,9 @@ export const subscriptions = pgTable(
     /** Cupom de criadora da primeira assinatura (§5.4.2): bônus no primeiro pagamento aprovado. */
     couponCode: text("coupon_code"),
     couponBonusCredits: integer("coupon_bonus_credits").notNull().default(0),
+    /** Oferta de volta (§5.4.3): valor do PRIMEIRO mês com desconto. Depois da primeira cobrança aprovada,
+     * vira null e o valor no Mercado Pago sobe para `priceCents`. */
+    introPriceCents: integer("intro_price_cents"),
     /** Só para exibir ("Visa •••• 4242"): o cartão fica no Mercado Pago. */
     cardBrand: text("card_brand"),
     cardLast4: text("card_last4"),

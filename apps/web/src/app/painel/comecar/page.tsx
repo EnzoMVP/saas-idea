@@ -6,6 +6,7 @@ import {
   getUserSubscription,
   listUnclaimedPayments,
   refreshSubscription,
+  winbackOfferForUser,
 } from "@capaki/orders";
 import { formatMm } from "@capaki/print-engine";
 import { cn } from "cn";
@@ -263,6 +264,7 @@ export default async function OnboardingPage({
             chosenKey={chosen?.key ?? subscription?.packKey ?? null}
             coupon={coupon}
             email={session.email}
+            offer={await winbackOfferForUser(session.userId, session.email)}
           />
         )}
         <HowItWorks />

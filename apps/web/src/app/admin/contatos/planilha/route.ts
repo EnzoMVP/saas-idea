@@ -16,7 +16,9 @@ export async function GET(request: NextRequest) {
       "whatsapp",
       "pacote",
       "origem",
-      "criou_conta",
+      "situacao",
+      "emails_enviados",
+      "pediu_para_sair",
       "criado_em",
       "atualizado_em",
     ],
@@ -25,7 +27,9 @@ export async function GET(request: NextRequest) {
       r.whatsapp,
       r.packKey ? (findCreditPack(r.packKey)?.name ?? r.packKey) : "",
       r.source,
-      r.converted ? "sim" : "nao",
+      r.stage,
+      String(r.winbackStep),
+      r.unsubscribed ? "sim" : "nao",
       r.createdAt.toISOString(),
       r.updatedAt.toISOString(),
     ]),
@@ -34,7 +38,7 @@ export async function GET(request: NextRequest) {
   return new Response(`﻿${lines.join("\r\n")}\r\n`, {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="contatos-${pending ? "sem-conta" : "todos"}.csv"`,
+      "content-disposition": `attachment; filename="contatos-${pending ? "sem-assinatura" : "todos"}.csv"`,
       "cache-control": "no-store",
     },
   });

@@ -2,13 +2,17 @@
 
 // Primeira assinatura (§5.4.1): escolhe o plano mensal, aplica o cupom de criadora e paga no cartão.
 // O cartão fica com o Mercado Pago, que cobra as próximas mensalidades (assinatura).
+import { winbackIntroPriceCents } from "@capaki/domain";
 import { cn } from "cn";
-import { LockIcon, Sparkles } from "lucide-react";
+import { BadgePercent, LockIcon, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { CardBrick, type CardEntry } from "@/components/billing/card-brick";
 import type { PlanPackView } from "@/lib/billing/subscription";
 import { subscribeAction } from "../actions";
 import { CouponField } from "./coupon-field";
+
+const brl = (cents: number) =>
+  (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 export function SubscribeForm({
   packs,
@@ -17,6 +21,7 @@ export function SubscribeForm({
   coupon,
   cardEntry,
   email,
+  offer,
 }: {
   packs: PlanPackView[];
   initialKey: string;
@@ -25,6 +30,8 @@ export function SubscribeForm({
   coupon: { code: string; error: string | null };
   cardEntry: CardEntry | null;
   email: string | null;
+  /** Oferta de volta (§5.4.3): desconto no primeiro mês, já aplicado (o servidor confere de novo). */
+  offer: { percent: number; until: string } | null;
 }) {
   const [packKey, setPackKey] = useState(initialKey);
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
@@ -32,9 +39,25 @@ export function SubscribeForm({
   const [couponKey, setCouponKey] = useState(0);
   const pack = packs.find((p) => p.key === packKey) ?? packs[0];
   if (!pack) return null;
+  const firstCents = offer
+    ? winbackIntroPriceCents(pack.priceCents)
+    : pack.priceCents;
+  const firstPrice = brl(firstCents);
 
   return (
     <div className="mt-6 grid min-w-0 grid-cols-1 gap-4">
+      {offer ? (
+        <p
+          className="flex items-start gap-2 rounded-2xl bg-emerald-50 p-3 text-sm text-emerald-900"
+          data-testid="winback-offer"
+        >
+          <BadgePercent className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>
+            <strong>{offer.percent}% de desconto no primeiro mês</strong> já
+            aplicado, em qualquer plano. Vale até {offer.until}.
+          </span>
+        </p>
+      ) : null}
       <CouponField
         key={couponKey}
         initialCode={coupon.code}
@@ -76,12 +99,27 @@ export function SubscribeForm({
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="text-lg font-semibold">{p.name}</span>
-                  <span className="text-lg font-semibold whitespace-nowrap tabular-nums">
-                    {p.price}
-                    <span className="text-sm font-normal text-muted-foreground">
-                      /mês
+                  {offer ? (
+                    <span className="flex flex-col items-end text-right">
+                      <span className="text-lg font-semibold whitespace-nowrap tabular-nums">
+                        {brl(winbackIntroPriceCents(p.priceCents))}
+                        <span className="text-sm font-normal text-muted-foreground">
+                          {" "}
+                          no 1º mês
+                        </span>
+                      </span>
+                      <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                        depois {p.price}/mês
+                      </span>
                     </span>
-                  </span>
+                  ) : (
+                    <span className="text-lg font-semibold whitespace-nowrap tabular-nums">
+                      {p.price}
+                      <span className="text-sm font-normal text-muted-foreground">
+                        /mês
+                      </span>
+                    </span>
+                  )}
                 </span>
                 <span className="text-sm text-muted-foreground">
                   <strong className="font-semibold text-foreground">
@@ -104,7 +142,9 @@ export function SubscribeForm({
         <div className="flex flex-col gap-1">
           <h2 className="font-semibold">Pagamento no cartão</h2>
           <p className="text-sm text-muted-foreground">
-            Hoje: <strong>{pack.price}</strong> e {pack.credits} créditos
+            Hoje: <strong>{firstPrice}</strong>
+            {offer ? ` (${offer.percent}% de desconto)` : ""} e {pack.credits}{" "}
+            créditos
             {appliedCoupon ? " + o bônus do cupom" : ""} entram na sua loja.
             Depois, {pack.price} todo mês na mesma data, com mais {pack.credits}{" "}
             créditos. Os créditos que sobram continuam com você.
@@ -114,9 +154,13 @@ export function SubscribeForm({
           <CardBrick
             key={pack.key}
             entry={cardEntry}
-            amountCents={pack.priceCents}
+            amountCents={firstCents}
             email={email}
-            submitLabel={`Assinar ${pack.name} · ${pack.price}/mês`}
+            submitLabel={
+              offer
+                ? `Assinar ${pack.name} · ${firstPrice} no 1º mês`
+                : `Assinar ${pack.name} · ${pack.price}/mês`
+            }
             note="Dados protegidos pelo Mercado Pago. Cancele quando quiser no painel."
             onCard={async (card) => {
               const res = await subscribeAction({

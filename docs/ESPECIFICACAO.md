@@ -389,8 +389,8 @@ tem motivo para terminar.
   O `/cadastro` sem esse contato manda para lá; tocar num pacote depois de já ter deixado o contato vai direto ao
   cadastro. `leads.source`: `criar-loja`, `pacote` ou `loja-demo` (§4.8). Fica na tabela `leads` (um por e-mail, o mais
   recente vale; pacote escolhido e origem), que só o sistema/admin lê. O cadastro já vem preenchido com esse e-mail e
-  WhatsApp. Ao criar a conta com o mesmo e-mail, o contato é marcado como convertido (`leads.user_id`). Admin →
-  **Contatos** lista quem ainda não criou conta (o público do remarketing) e baixa a planilha (CSV). O texto da tela
+  WhatsApp. Ao criar a conta com o mesmo e-mail, o contato é ligado à conta (`leads.user_id`). Admin →
+  **Contatos** lista quem ainda não assinou (o público da reconquista, §5.4.3) e baixa a planilha (CSV). O texto da tela
   avisa o uso (terminar a loja e novidades/ofertas, dá para pedir para sair) e a Política de Privacidade cita.
   Antirrobô sem captcha: até 8 envios a cada 10 min por IP e um campo-isca escondido. Retenção: o contato é apagado
   depois de **12 meses sem nova interação** (`cron.cleanup`); pedido de saída pelo e-mail de privacidade.
@@ -441,6 +441,34 @@ mensalidades seguintes não têm bônus.
   aprovadas no período (30 dias, 90 dias, desde o início): compras, receita, lojas criadas, aguardando pagamento,
   última compra e o cupom que mais vende. Cada cupom abre a lista de quem comprou (loja, e-mail, pacote, valor,
   situação). Estornos não contam como compra. Só a primeira assinatura conta (mensalidades não).
+
+### 5.4.3 Reconquista (quem deixou o contato e não assinou)
+
+Quem deixou e-mail e WhatsApp (§5.4.1) e **não assinou** (nenhum pagamento aprovado, com ou sem conta criada) é
+o público da reconquista. Sem insistência: poucas mensagens, espaçadas.
+
+- **E-mails automáticos** (worker `cron.winback`, a cada 15 min; Resend), contados a partir do contato:
+  **1 hora** ("sua loja ficou pela metade"), **1 dia** (a dor: pedido montado no WhatsApp, capa refeita),
+  **1 semana** (a oferta) e **2 semanas** (a oferta de novo, "último lembrete"). Depois, nada. Se o worker ficou
+  parado e mais de um venceu, vai só o mais recente. Contatos com mais de 21 dias não entram (a base antiga
+  não recebe de uma vez; os contatos anteriores a esta regra foram marcados como já concluídos).
+  `leads.winback_step` guarda o último enviado; o envio é reservado antes (sem duplicar) e devolvido se falhar.
+- **Para na hora** em que a pessoa assina (pagamento aprovado) ou pede para sair. Todo e-mail tem
+  "Não quero mais receber" (`/contato/sair/{id}`, confirma com um botão) e `List-Unsubscribe` de um clique
+  (`POST /api/contato/sair/{id}`). `leads.unsubscribed_at`.
+- **Oferta**: **15% de desconto no primeiro mês**, em qualquer plano. Não é cupom nem código (não se confunde com o
+  cupom de criadora, §5.4.2, que dá créditos): fica ligada ao contato (`leads.offer_expires_at`), vale **7 dias**
+  a partir de cada e-mail que a traz e é aplicada sozinha na escolha do plano (`/painel/comecar` mostra o desconto,
+  "R$ X no 1º mês, depois R$ Y/mês"). Acumula com o cupom de criadora (desconto no preço + créditos de bônus).
+  Créditos do plano inteiros. Modelagem: a assinatura nasce com `subscriptions.intro_price_cents` e o Mercado Pago
+  cobra esse valor na primeira fatura; aprovada, `intro_price_cents` vira null e o valor da assinatura sobe para
+  `price_cents` (mesmo mecanismo de `amount_sync_pending`, §5.5). O servidor confere a oferta ao assinar.
+- **Link dos e-mails** `/volta/{id}`: lembra o contato no navegador e leva ao cadastro (já preenchido), ao login
+  (quem já tem conta) ou à escolha do plano.
+- **WhatsApp manual de um toque**: em Admin → Contatos, cada pessoa que não assinou tem "Mandar mensagem", que
+  abre o WhatsApp (número da Capricha) com o texto pronto (e o desconto, se ativo) e o link. Sem envio automático
+  (a API da Meta é paga por mensagem). A lista mostra a situação (sem conta / conta sem plano / assinou), quantos
+  e-mails foram e quem pediu para sair.
 
 ### 5.5 Plano mensal (assinatura, mensalidade, troca e cancelamento)
 

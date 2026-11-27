@@ -1,5 +1,5 @@
 import { findCreditPack } from "@capaki/domain";
-import { Download } from "lucide-react";
+import { Download, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState, PageHeader } from "@/components/admin/ui";
@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/admin/format";
 import { assertAdmin } from "@/lib/admin/guard";
-import { listLeads } from "@/lib/leads";
+import { type LeadRow, listLeads, winbackWhatsappUrl } from "@/lib/leads";
 import { formatWhatsapp } from "@/lib/panel/whatsapp";
 import { cn } from "@/lib/utils";
 
@@ -27,14 +27,14 @@ export default async function AdminLeadsPage({
   const pending = (await searchParams).filtro !== "todos";
   const rows = await listLeads(pending);
   const filters = [
-    { key: "pendentes", label: "Sem conta ainda", active: pending },
+    { key: "pendentes", label: "Ainda não assinou", active: pending },
     { key: "todos", label: "Todos", active: !pending },
   ];
   return (
     <>
       <PageHeader
         title="Contatos"
-        description="E-mail e WhatsApp de quem tocou em “Criar minha loja” ou num pacote. “Sem conta ainda” é quem parou antes de criar a conta: o público do remarketing."
+        description="E-mail e WhatsApp de quem tocou em “Criar minha loja” ou num plano. “Ainda não assinou” é o público da reconquista: recebe os e-mails automáticos (1 hora, 1 dia, 1 semana e 2 semanas, com 15% no 1º mês nas duas últimas). Pelo botão “Mandar mensagem”, o WhatsApp abre com o texto pronto."
       >
         <a
           href={`/admin/contatos/planilha?filtro=${pending ? "pendentes" : "todos"}`}
@@ -71,8 +71,10 @@ export default async function AdminLeadsPage({
                 <TableHead>WhatsApp</TableHead>
                 <TableHead>Pacote</TableHead>
                 <TableHead>Origem</TableHead>
-                <TableHead>Conta</TableHead>
+                <TableHead>Situação</TableHead>
+                <TableHead>E-mails</TableHead>
                 <TableHead>Último contato</TableHead>
+                <TableHead>WhatsApp</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -101,11 +103,27 @@ export default async function AdminLeadsPage({
                         ? "Loja demo"
                         : "Criar minha loja"}
                   </TableCell>
-                  <TableCell>
-                    {r.converted ? "Criou conta" : "Ainda não"}
+                  <TableCell>{STAGE_LABEL[r.stage]}</TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {emailsLabel(r)}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     {formatDateTime(r.updatedAt)}
+                  </TableCell>
+                  <TableCell>
+                    {r.stage === "assinou" ? (
+                      "—"
+                    ) : (
+                      <a
+                        href={winbackWhatsappUrl(r)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white"
+                      >
+                        <MessageCircle className="size-4" aria-hidden="true" />
+                        Mandar mensagem
+                      </a>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
@@ -115,4 +133,17 @@ export default async function AdminLeadsPage({
       )}
     </>
   );
+}
+
+const STAGE_LABEL: Record<LeadRow["stage"], string> = {
+  "sem-conta": "Sem conta",
+  "conta-sem-plano": "Conta sem plano",
+  assinou: "Assinou",
+};
+
+/** Quantos e-mails da reconquista já foram (de 4) e se pediu para sair. */
+function emailsLabel(r: LeadRow): string {
+  if (r.unsubscribed) return "Pediu para sair";
+  if (r.stage === "assinou") return "—";
+  return r.winbackStep >= 4 ? "4 de 4 (fim)" : `${r.winbackStep} de 4`;
 }

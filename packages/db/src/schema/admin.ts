@@ -4,6 +4,7 @@ import {
   integer,
   pgTable,
   text,
+  timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { createdAt, id, storeId, updatedAt } from "./_shared";
@@ -49,6 +50,13 @@ export const leads = pgTable(
     /** De onde veio: "criar-loja" (botão "Criar minha loja") ou "pacote" (tocou num pacote). */
     source: text("source").notNull().default("criar-loja"),
     userId: text("user_id"),
+    /** Reconquista (§5.4.3): último e-mail da sequência já enviado (0 = nenhum). */
+    winbackStep: integer("winback_step").notNull().default(0),
+    winbackSentAt: timestamp("winback_sent_at", { withTimezone: true }),
+    /** Desconto do primeiro mês vale até aqui (renovado pelos e-mails da oferta). */
+    offerExpiresAt: timestamp("offer_expires_at", { withTimezone: true }),
+    /** Pediu para não receber mais e-mails. */
+    unsubscribedAt: timestamp("unsubscribed_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

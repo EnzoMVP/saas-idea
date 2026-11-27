@@ -12,6 +12,7 @@ import { orderItemThumbnailJob } from "./order-item-thumbnail";
 import { orderPurgeFilesJob } from "./order-purge-files";
 import { orderRenderPdfJob } from "./order-render-pdf";
 import { subscriptionsJob } from "./subscriptions";
+import { winbackJob } from "./winback";
 
 export const jobs: JobDefinition<JobName>[] = [
   // capas e upload
@@ -27,6 +28,8 @@ export const jobs: JobDefinition<JobName>[] = [
   cleanupJob,
   // assinatura mensal: conciliação com o Mercado Pago (§5.5)
   subscriptionsJob,
+  // reconquista de quem deixou o contato e não assinou (§5.4.3)
+  winbackJob,
   // conta encerrada (§7)
   deleteClosedStoresJob,
 ];

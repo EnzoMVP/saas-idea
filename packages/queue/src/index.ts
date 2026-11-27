@@ -38,6 +38,8 @@ export interface JobPayloads {
   "cron.delete-closed-stores": Record<string, never>;
   /** A cada 30 min: confere assinaturas com o Mercado Pago (webhook perdido, valor a atualizar) (§5.5). */
   "cron.subscriptions": Record<string, never>;
+  /** A cada 15 min: e-mails de reconquista de quem deixou o contato e não assinou (§5.4.3). */
+  "cron.winback": Record<string, never>;
 }
 
 export type JobName = keyof JobPayloads;
@@ -54,6 +56,7 @@ export const JOB_NAMES = [
   "cron.cleanup",
   "cron.delete-closed-stores",
   "cron.subscriptions",
+  "cron.winback",
 ] as const satisfies readonly JobName[];
 
 let boss: PgBoss | undefined;

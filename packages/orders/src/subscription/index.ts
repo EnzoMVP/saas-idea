@@ -18,6 +18,7 @@ import {
   planChangeKind,
   quoteUpgrade,
   type UpgradeQuote,
+  winbackIntroPriceCents,
 } from "@capaki/domain";
 import {
   and,
@@ -38,6 +39,7 @@ import {
   checkCouponForUser,
   type PaymentUpdateResult,
 } from "../payments";
+import { winbackOfferForUser } from "../winback";
 import { runSubscriptionEffects, syncSubscriptionAmount } from "./effects";
 import {
   createCardPayment,
@@ -194,6 +196,11 @@ export async function startFirstSubscription(input: {
       "store_exists",
       "Você já tem loja: troque de plano em Créditos.",
     );
+  // Oferta de volta (§5.4.3): primeiro mês com desconto, ligada ao contato da pessoa.
+  const offer = await winbackOfferForUser(input.userId, input.email);
+  const introPriceCents = offer
+    ? winbackIntroPriceCents(pack.priceCents)
+    : null;
   let coupon: { code: string; bonusCredits: number } | null = null;
   if (input.coupon?.trim()) {
     const check = await checkCouponForUser(input.userId, input.coupon);
@@ -218,6 +225,7 @@ export async function startFirstSubscription(input: {
           priceCents: pack.priceCents,
           couponCode: coupon?.code ?? null,
           couponBonusCredits: coupon?.bonusCredits ?? 0,
+          introPriceCents,
           cardBrand: input.card.paymentMethodId,
           cardLast4: input.card.last4 ?? null,
           updatedAt: new Date(),
@@ -233,6 +241,7 @@ export async function startFirstSubscription(input: {
       status: "pending",
       couponCode: coupon?.code ?? null,
       couponBonusCredits: coupon?.bonusCredits ?? 0,
+      introPriceCents,
       cardBrand: input.card.paymentMethodId,
       cardLast4: input.card.last4 ?? null,
     });
@@ -365,7 +374,7 @@ async function createAtProvider(
         status: "processed",
         paymentId: `sim-pay-${randomUUID()}`,
         paymentStatus: "approved",
-        amountCents: pack.priceCents,
+        amountCents: firstChargeCents(sub, pack, opts.startDate),
         date: now,
         raw: { simulated: true },
       },
@@ -382,7 +391,7 @@ async function createAtProvider(
       subscriptionId: sub.id,
       payerEmail: opts.email,
       cardTokenId: opts.card.token,
-      amountCents: pack.priceCents,
+      amountCents: firstChargeCents(sub, pack, opts.startDate),
       reason: REASON(pack),
       backUrl: opts.backUrl,
       startDate: opts.startDate,
@@ -518,7 +527,31 @@ export async function handleInvoice(
   });
   await dispatchJobs(out.jobs);
   await runSubscriptionEffects(out.effects);
+  if (out.result?.payment.status === "approved")
+    await endIntroPrice(preapprovalId);
   return out.result;
+}
+
+/**
+ * Oferta de volta (§5.4.3): o primeiro mês saiu com desconto; aprovada a cobrança, o valor no Mercado Pago
+ * sobe para o preço normal do plano (`price_cents`). Falhou? `amount_sync_pending` e o worker repete.
+ */
+async function endIntroPrice(preapprovalId: string): Promise<void> {
+  const [row] = await getSystemDb()
+    .update(subscriptions)
+    .set({
+      introPriceCents: null,
+      amountSyncPending: true,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(subscriptions.mpPreapprovalId, preapprovalId),
+        isNotNull(subscriptions.introPriceCents),
+      ),
+    )
+    .returning({ id: subscriptions.id });
+  if (row) await syncSubscriptionAmount(row.id);
 }
 
 /** Mudança na assinatura do Mercado Pago (aceita, cancelada/pausada lá). */
@@ -1093,4 +1126,15 @@ function logProviderRefusal(subscriptionId: string, err: unknown): void {
     error: body.error,
     cause,
   });
+}
+
+/** Valor da primeira cobrança: com a oferta de volta (§5.4.3), o do primeiro mês com desconto. */
+function firstChargeCents(
+  sub: SubscriptionRow,
+  pack: CreditPack,
+  startDate: Date | null,
+): number {
+  return !startDate && sub.introPriceCents !== null
+    ? sub.introPriceCents
+    : pack.priceCents;
 }
