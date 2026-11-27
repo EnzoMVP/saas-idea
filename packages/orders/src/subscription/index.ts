@@ -50,6 +50,7 @@ import {
   isProviderAuthError,
   isProviderRefusal,
   type ProviderCardPayment,
+  ProviderError,
   type ProviderInvoice,
   type ProviderPreapproval,
   searchInvoices,
@@ -388,6 +389,7 @@ async function createAtProvider(
     });
   } catch (err) {
     if (isProviderRefusal(err)) {
+      logProviderRefusal(sub.id, err);
       await markCancelled(sub.id, "first_charge_failed");
       if (isProviderAuthError(err)) throw err; // nada cobrado; a tela explica que não é o cartão
       return { status: "rejected", subscriptionId: sub.id };
@@ -1068,4 +1070,27 @@ function uniqueViolation(err: unknown): string | null {
     e = e.cause as Record<string, unknown> | undefined;
   }
   return null;
+}
+
+/** Motivo da recusa do Mercado Pago no log (só status, mensagem e códigos: nada do cartão). */
+function logProviderRefusal(subscriptionId: string, err: unknown): void {
+  if (!(err instanceof ProviderError)) return;
+  const body = (err.body ?? {}) as {
+    message?: unknown;
+    error?: unknown;
+    cause?: unknown;
+  };
+  const cause = Array.isArray(body.cause)
+    ? body.cause.map((c: { code?: unknown; description?: unknown }) => ({
+        code: c?.code,
+        description: c?.description,
+      }))
+    : undefined;
+  console.warn("[assinatura] Mercado Pago recusou", {
+    subscriptionId,
+    status: err.status,
+    message: body.message,
+    error: body.error,
+    cause,
+  });
 }
