@@ -1,0 +1,68 @@
+# Homologação (staging) na mesma VPS da produção: https://teste.lojacapricha.com.br
+# Banco próprio, bucket R2 próprio e Mercado Pago em MODO DE TESTE (cartões de teste, sem cobrança real).
+# Sai pelo túnel da produção: o `web` entra na rede do compose de produção com o apelido `staging-web`
+# (rota do túnel: teste.lojacapricha.com.br → http://staging-web:3000). Sem backup nem túnel próprios.
+# Uso (na VPS, em /root/capricha-staging): docker compose -f infra/docker-compose.staging.yml --env-file .env up -d --build
+name: capaki-staging
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-app}"]
+      interval: 10s
+      retries: 10
+    shm_size: 128mb
+    mem_limit: 512m
+
+  migrate:
+    build: { context: .., dockerfile: infra/docker/migrate.Dockerfile }
+    env_file: ../.env
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/docker/web.Dockerfile
+      args:
+        NEXT_PUBLIC_BRAND_NAME: ${NEXT_PUBLIC_BRAND_NAME:-Capricha}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?defina NEXT_PUBLIC_APP_URL}
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+        NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${NEXT_PUBLIC_VAPID_PUBLIC_KEY:-}
+        NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY: ${NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY:-}
+        NEXT_PUBLIC_DEMO_STORE_SLUG: ${NEXT_PUBLIC_DEMO_STORE_SLUG:-}
+        NEXT_PUBLIC_MEDIA_BASE_URL: ${NEXT_PUBLIC_MEDIA_BASE_URL:-}
+    env_file: ../.env
+    restart: unless-stopped
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    mem_limit: 768m
+    networks:
+      default: {}
+      producao:
+        aliases: [staging-web]
+
+  worker:
+    build: { context: .., dockerfile: infra/docker/worker.Dockerfile }
+    env_file: ../.env
+    restart: unless-stopped
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    mem_limit: 1g
+
+networks:
+  producao:
+    external: true
+    name: capaki_default
+
+volumes:
+  pgdata:
