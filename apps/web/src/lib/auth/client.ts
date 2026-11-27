@@ -30,6 +30,9 @@ export function authErrorMessage(
       return "Esta conta está bloqueada. Fale com o suporte.";
     case "CREDENTIAL_ACCOUNT_NOT_FOUND":
       return "Esta conta entra com o Google. Use o botão do Google.";
+    case "MISSING_RESPONSE":
+    case "VERIFICATION_FAILED":
+      return "Não conseguimos confirmar que você não é um robô. Espere uns segundos e tente de novo.";
   }
   if (error?.status === 429)
     return "Muitas tentativas. Espere um minuto e tente de novo.";

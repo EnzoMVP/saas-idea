@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { useAuthTurnstile } from "@/components/auth/auth-turnstile";
 import {
   FormError,
   PasswordField,
@@ -28,6 +29,7 @@ export function SignupForm({
     password?: string;
   }>({});
   const [pending, setPending] = useState(false);
+  const captcha = useAuthTurnstile("signup");
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -48,7 +50,9 @@ export function SignupForm({
       email: String(data.get("email") ?? "").trim(),
       password,
       whatsapp: normalized,
+      fetchOptions: { headers: await captcha.headers() },
     });
+    captcha.reset();
     if (error) {
       setErrors({ form: authErrorMessage(error) });
       setPending(false);
@@ -94,6 +98,7 @@ export function SignupForm({
         error={errors.password}
         hint="Pelo menos 8 caracteres."
       />
+      {captcha.element}
       <Button
         type="submit"
         className="mt-1 h-12 rounded-xl text-base font-semibold"

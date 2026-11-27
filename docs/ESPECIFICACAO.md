@@ -524,6 +524,9 @@ puras em `packages/domain/src/subscription.ts`; integração em `packages/orders
 
 - Login com **e-mail e senha** ou **Google**.
 - Cadastro pede o **WhatsApp da vendedora** (só para montar links; sem verificação).
+- **Antispam da conta**: Turnstile (invisível) no cadastro e no "esqueci minha senha"; limite por IP (login e
+  cadastro: 3 a cada 10 s; pedido de troca de senha: 3 por minuto); e-mail de troca de senha no máximo
+  **1 a cada 2 min e 5 por dia para o mesmo endereço** (acima disso não envia, sem avisar, para não revelar a conta).
 - Painel funciona completo no **celular e no computador**, desenhado primeiro para o celular.
   Instalável na tela inicial (PWA).
 - **Painel na tela inicial do celular**: o ícone é a **foto de perfil da loja** (sem foto, o da Capricha) com o

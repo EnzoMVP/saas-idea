@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
+import { useAuthTurnstile } from "@/components/auth/auth-turnstile";
 import { FormError, PasswordField, TextField } from "@/components/panel/form";
 import { Button } from "@/components/ui/button";
 import { authClient, authErrorMessage } from "@/lib/auth/client";
@@ -11,6 +12,7 @@ import { authClient, authErrorMessage } from "@/lib/auth/client";
 /** Passo 1: pede o e-mail e manda o link. */
 export function RequestResetForm() {
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const captcha = useAuthTurnstile("reset");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -24,7 +26,9 @@ export function RequestResetForm() {
     const { error } = await authClient.requestPasswordReset({
       email,
       redirectTo: "/recuperar-senha",
+      fetchOptions: { headers: await captcha.headers() },
     });
+    captcha.reset();
     setPending(false);
     if (error) {
       setError(authErrorMessage(error));
@@ -68,6 +72,7 @@ export function RequestResetForm() {
         placeholder="voce@exemplo.com"
         required
       />
+      {captcha.element}
       <Button
         type="submit"
         className="h-12 rounded-xl text-base font-semibold"
