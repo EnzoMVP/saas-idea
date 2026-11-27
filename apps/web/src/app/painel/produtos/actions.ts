@@ -358,9 +358,47 @@ export async function setProductPhoto(
   await withStore(store.id, (tx) =>
     tx
       .update(products)
-      .set({ photoKey: key })
+      // Foto é uma das 3 escolhas de capa (§6.6): enviar foto desmarca o modelo escolhido.
+      .set(key ? { photoKey: key, featuredDesignId: null } : { photoKey: null })
       .where(eq(products.id, productId)),
   );
+  refresh(productId);
+  return { ok: true };
+}
+
+/**
+ * Capa do produto na loja (§6.6): um dos modelos do produto (tira a foto) ou null = automática
+ * (o primeiro modelo; também tira a foto).
+ */
+export async function setProductCoverDesign(
+  productId: string,
+  designId: string | null,
+): Promise<ActionResult> {
+  if (designId && !/^[0-9a-f-]{36}$/i.test(designId))
+    return fail("Modelo não encontrado neste produto.");
+  const { store } = await requireSeller();
+  const res = await withStore(store.id, async (tx) => {
+    if (designId) {
+      const [design] = await tx
+        .select({ id: schema.designs.id })
+        .from(schema.designs)
+        .where(
+          and(
+            eq(schema.designs.id, designId),
+            eq(schema.designs.productId, productId),
+          ),
+        );
+      if (!design) return "design";
+    }
+    const updated = await tx
+      .update(products)
+      .set({ featuredDesignId: designId, photoKey: null })
+      .where(eq(products.id, productId))
+      .returning({ id: products.id });
+    return updated.length ? "ok" : "product";
+  });
+  if (res === "design") return fail("Modelo não encontrado neste produto.");
+  if (res === "product") return fail("Produto não encontrado.");
   refresh(productId);
   return { ok: true };
 }

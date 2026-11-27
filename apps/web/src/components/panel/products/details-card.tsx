@@ -1,12 +1,7 @@
 "use client";
 import { ArchiveIcon, ArchiveRestoreIcon } from "lucide-react";
 import { useState } from "react";
-import {
-  setProductActive,
-  setProductPhoto,
-  updateProduct,
-} from "@/app/painel/produtos/actions";
-import { ImageUpload } from "@/components/panel/image-upload";
+import { setProductActive, updateProduct } from "@/app/painel/produtos/actions";
 import { Button } from "@/components/ui/button";
 import {
   type ProductDetailsDraft,
@@ -28,23 +23,6 @@ export function DetailsCard({ product }: { product: EditorProduct }) {
   return (
     <div className="grid grid-cols-1 gap-5">
       <ProductDetailsFields value={draft} onChange={setDraft} showDescription />
-      <div className="grid gap-2">
-        <p className="text-sm font-semibold">Foto do produto (opcional)</p>
-        <ImageUpload
-          target={{ kind: "productPhoto", productId: product.id }}
-          maxSide={1200}
-          previewUrl={product.photoUrl}
-          label="Escolher foto"
-          emptyHint="Uma foto real do produto pronto ajuda a vender."
-          onUploaded={async (key) => {
-            const r = await setProductPhoto(product.id, key);
-            if (!r.ok) throw new Error(r.error);
-          }}
-          onRemove={async () => {
-            await setProductPhoto(product.id, null);
-          }}
-        />
-      </div>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <Button
           className="h-11 rounded-xl px-6 text-base font-semibold"

@@ -7,6 +7,7 @@ import type {
 } from "@capaki/print-engine";
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   index,
@@ -41,7 +42,13 @@ export const products = pgTable(
     name: text("name").notNull(),
     kind: text("kind", { enum: PRODUCT_KINDS }).notNull(),
     description: text("description"),
+    /** Capa do produto na loja (§6.6): foto da vendedora. Tem prioridade sobre `featuredDesignId`. */
     photoKey: text("photo_key"),
+    /** Capa do produto na loja: um dos modelos do produto, escolhido pela vendedora. null = o primeiro modelo. */
+    featuredDesignId: uuid("featured_design_id").references(
+      (): AnyPgColumn => designs.id,
+      { onDelete: "set null" },
+    ),
     position: integer("position").notNull().default(0),
     active: boolean("active").notNull().default(true),
     /** Layout de texto padrão aplicado a todos os modelos do produto (até 5 caixas). Posições em mm relativas ao tamanho padrão. */

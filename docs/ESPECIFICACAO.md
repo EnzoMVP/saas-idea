@@ -744,6 +744,13 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
   painel do layout e o primeiro uso explicam a diferença para o "Faça você mesmo" (que só acrescenta subir a
   própria capa e não segue essas regras).
 
+- **Capa do produto na loja** (o card do produto na página inicial da loja), no produto do painel, card
+  "Capa do produto na loja", com três escolhas: **Automática** (o primeiro modelo visível, na ordem dos modelos),
+  **Um modelo** (a vendedora toca num dos modelos do produto; `products.featured_design_id`, apagado o modelo
+  volta a automática; fora da loja não dá para escolher, e se sair da loja depois, a loja usa o primeiro visível)
+  ou **Minha foto** (foto real do produto, `products.photo_key`). As escolhas se excluem: escolher modelo tira a
+  foto e enviar foto tira o modelo. Foto aparece como imagem; modelo aparece com o mini 3D.
+
 ### 6.7 Fontes
 
 - Lista padrão curada do Google Fonts (~40, com acentos e cedilha, agrupadas: manuscritas, delicadas,

@@ -326,7 +326,8 @@ export const getStoreProducts = cache(
         .orderBy(asc(products.position), asc(products.createdAt));
       const ids = prods.map((p) => p.id);
       const sizes = await activeSizes(tx, ids);
-      // Primeiro modelo visível de cada produto: foto de reserva e regra "pelo menos um modelo pronto".
+      // Capa de cada produto: o modelo escolhido pela vendedora (se ainda visível) ou o primeiro visível.
+      // Também é a regra "pelo menos um modelo pronto" (§6.6).
       const covers = ids.length
         ? await tx
             .selectDistinctOn([designs.productId], designCardCols)
@@ -334,7 +335,13 @@ export const getStoreProducts = cache(
             .innerJoin(coverArts, eq(coverArts.id, designs.coverArtId))
             .innerJoin(products, eq(products.id, designs.productId))
             .where(and(inArray(designs.productId, ids), visibleDesign(null)))
-            .orderBy(designs.productId, ...designOrder)
+            .orderBy(
+              designs.productId,
+              desc(
+                sql`coalesce(${designs.id} = ${products.featuredDesignId}, false)`,
+              ),
+              ...designOrder,
+            )
         : [];
       const ctx = await mockupContexts(tx, ids);
       return { prods, sizes, covers, ctx };

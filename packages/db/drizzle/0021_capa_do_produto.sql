@@ -1,0 +1,2 @@
+ALTER TABLE "products" ADD COLUMN "featured_design_id" uuid;--> statement-breakpoint
+ALTER TABLE "products" ADD CONSTRAINT "products_featured_design_id_designs_id_fk" FOREIGN KEY ("featured_design_id") REFERENCES "public"."designs"("id") ON DELETE set null ON UPDATE no action;

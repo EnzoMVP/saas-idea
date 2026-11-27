@@ -15,6 +15,7 @@ import { DesignRulesCard } from "@/components/panel/products/design-rules-card";
 import { DetailsCard } from "@/components/panel/products/details-card";
 import { ModelsCard } from "@/components/panel/products/models-card";
 import { OptionGroupsCard } from "@/components/panel/products/option-groups-card";
+import { ProductCoverCard } from "@/components/panel/products/product-cover-card";
 import { SizesCard } from "@/components/panel/products/sizes-card";
 import type { BackArt, EditorGroup } from "@/components/panel/products/types";
 import { requireSeller } from "@/lib/auth/session";
@@ -276,6 +277,22 @@ export default async function ProductPage({
                     active: product.active,
                     photoUrl: await imageUrl(product.photoKey),
                   }}
+                />
+              </Card>
+              <Card
+                title="Capa do produto na loja"
+                description="O que aparece no produto quando a cliente entra na sua loja."
+              >
+                <ProductCoverCard
+                  productId={product.id}
+                  photoUrl={await imageUrl(product.photoKey)}
+                  featuredDesignId={product.featuredDesignId}
+                  models={models.map((m) => ({
+                    id: m.id,
+                    name: m.name,
+                    imageUrl: m.imageUrl,
+                    visible: m.visible,
+                  }))}
                 />
               </Card>
             </div>
