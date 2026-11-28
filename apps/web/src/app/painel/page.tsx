@@ -16,6 +16,7 @@ import Link from "next/link";
 import { NewOrdersNotice } from "@/components/panel/new-orders-notice";
 import { PlanNotice } from "@/components/panel/plan-notice";
 import { ShareActions } from "@/components/panel/share-actions";
+import { PushOptIn } from "@/components/push/push-opt-in";
 import { HomeScreenNotice } from "@/components/pwa/home-screen";
 import { buttonVariants } from "@/components/ui/button";
 import { requireSeller } from "@/lib/auth/session";
@@ -128,6 +129,11 @@ export default async function PanelHome() {
           iconUrl={storeIconUrl(store, 192)}
           added={!!store.homeScreenAt}
         />
+      )}
+
+      {/* Até ativar os avisos de pedido neste aparelho (§6.9); sem botão de fechar. */}
+      {isTourActive(parseTourState(store.tour)) ? null : (
+        <PushOptIn variant="home" />
       )}
 
       <NewOrdersNotice newOrders={newOrders} renderedAt={renderedAt} />

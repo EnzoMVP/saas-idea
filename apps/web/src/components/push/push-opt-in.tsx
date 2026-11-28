@@ -48,7 +48,8 @@ function readDismissed(): boolean {
 export function PushOptIn({
   variant = "banner",
 }: {
-  variant?: "banner" | "card";
+  /** banner: pedidos, com "Agora não". card: configurações. home: Início, sem fechar; some só quando ativa. */
+  variant?: "banner" | "card" | "home";
 }) {
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
@@ -136,6 +137,7 @@ export function PushOptIn({
 
   if (state === "loading" || state === "unsupported" || state === "dismissed")
     return null;
+  if (variant === "home") return homeNotice(state, subscribe, busy);
   if (variant === "banner" && (state === "subscribed" || state === "denied"))
     return null;
 
@@ -228,5 +230,46 @@ function Shell({
         </button>
       )}
     </div>
+  );
+}
+
+/**
+ * Aviso fixo do Início (§6.9): fica até ela ativar neste aparelho, como o "Coloque sua loja na tela inicial".
+ * No iPhone fora do ícone não aparece: lá o aviso da tela inicial vem antes (push só funciona pelo ícone).
+ */
+function homeNotice(state: State, subscribe: () => void, busy: boolean) {
+  if (state !== "prompt" && state !== "denied") return null;
+  const denied = state === "denied";
+  return (
+    <section
+      aria-labelledby="push-home-title"
+      className="rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-4 shadow-sm"
+    >
+      <div className="flex items-center gap-3">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+          <BellRing className="size-6" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 id="push-home-title" className="font-semibold leading-snug">
+            Ative os avisos de pedido novo
+          </h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {denied
+              ? "As notificações estão bloqueadas neste aparelho. Toque no cadeado ao lado do endereço (ou em Configurações do app) e permita as notificações."
+              : "Seu celular avisa na hora que chega um pedido, mesmo bloqueado e sem depender do WhatsApp."}
+          </p>
+        </div>
+      </div>
+      {!denied && (
+        <Button
+          className="mt-4 h-11 w-full rounded-xl font-semibold"
+          onClick={subscribe}
+          disabled={busy}
+        >
+          <Bell />
+          {busy ? "Ativando..." : "Ativar notificações"}
+        </Button>
+      )}
+    </section>
   );
 }

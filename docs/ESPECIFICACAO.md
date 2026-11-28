@@ -792,6 +792,10 @@ Minúsculas, números e hífen; único; reservados bloqueados (`admin`, `app`, `
 - **Push (PWA) + e-mail** para: pedido novo, pedido em espera por falta de crédito, saldo baixo
   (≤ 5 disponíveis; sugere subir de plano), pedido perto de expirar, e no plano mensal (§5.5): mensalidade paga
   (créditos do mês adicionados) e cobrança recusada.
+- **"Ative os avisos de pedido novo" no Início**: aparece em todo aparelho onde as notificações ainda não estão ativas,
+  **sem botão de fechar**; some só quando ela ativa (cada aparelho pede a permissão uma vez; nenhum navegador deixa
+  ativar sozinho). Bloqueadas: explica como liberar. iPhone fora do ícone: não aparece (o aviso da tela inicial vem
+  antes; push no iPhone só pelo ícone). Some durante o tutorial. Na lista de pedidos o convite continua, com "Agora não".
 - **Aviso no Início do painel**: sempre que chegaram pedidos desde a última vez que a vendedora viu a lista, um bloco
   destacado no topo do Início — "3 pedidos novos desde sua última visita" — lista os mais recentes (nº, cliente,
   hora; até 5, "e mais N") com link para cada um, botão "Ver todos os pedidos" e "Já vi, dispensar".
