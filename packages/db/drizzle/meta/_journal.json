@@ -162,6 +162,13 @@
       "when": 1795810535479,
       "tag": "0022_avisos_qualidade_capa",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795864949243,
+      "tag": "0023_avisos_ao_dono",
+      "breakpoints": true
     }
   ]
 }

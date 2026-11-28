@@ -40,6 +40,8 @@ export interface JobPayloads {
   "cron.subscriptions": Record<string, never>;
   /** A cada 15 min: e-mails de reconquista de quem deixou o contato e não assinou (§5.4.3). */
   "cron.winback": Record<string, never>;
+  /** A cada 10 min: e-mail ao dono (ADMIN_EMAILS) de assinatura nova, cancelamento e cobrança recusada (§9). */
+  "cron.owner-alerts": Record<string, never>;
 }
 
 export type JobName = keyof JobPayloads;
@@ -57,6 +59,7 @@ export const JOB_NAMES = [
   "cron.delete-closed-stores",
   "cron.subscriptions",
   "cron.winback",
+  "cron.owner-alerts",
 ] as const satisfies readonly JobName[];
 
 let boss: PgBoss | undefined;

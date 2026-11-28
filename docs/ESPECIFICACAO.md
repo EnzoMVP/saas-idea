@@ -867,6 +867,21 @@ Vendedoras (saldo, pedidos no mês, última atividade); extrato de créditos por
 obrigatório**; pagamentos do Mercado Pago; **cupons de criadoras** e o desempenho de cada um (§5.4.2); **suspender loja** (sai do ar, nada apagado); números (ativas,
 produtos gerados, receita do mês). Fora do MVP: entrar como a vendedora.
 
+**Assinaturas (acompanhar o negócio):**
+
+- **Números**: receita mensal recorrente (soma das mensalidades em dia), assinantes em dia e ticket médio, assinaturas
+  novas no mês (primeira mensalidade aprovada), cancelamentos no mês (pagantes que cancelaram pelo painel ou no
+  Mercado Pago; a primeira cobrança recusada não conta) e a **taxa de cancelamento** (÷ pagantes no início do mês),
+  e cobranças recusadas com o valor por mês em risco.
+- **Plano de cada loja** (lista, filtro e detalhe): plano, situação (em dia, cobrança recusada, cancelada…),
+  mensalidade, próxima cobrança e **uso do plano** = créditos consumidos nos últimos 30 dias ÷ créditos do plano.
+  **Perto do limite** (≥ 80%): oferecer o plano maior. **Pouco uso** (≤ 20%, assinante há 14 dias ou mais): risco
+  de cancelar. Lojas: filtros "Cobrança recusada", "Pouco uso", "Perto do limite" e "Canceladas".
+- **Para agir** (em Números): cobrança recusada, pouco uso e perto do limite, nessa ordem, com link para a loja.
+- **Avisos ao dono por e-mail** (worker `cron.owner-alerts`, a cada 10 min, para `ADMIN_EMAILS`): assinatura nova,
+  cobrança recusada e cancelamento, cada um uma vez só (`owner_alerts`), olhando os últimos 3 dias. Renovação não
+  avisa (o Mercado Pago já avisa cada pagamento recebido).
+
 ## 10. Plataforma
 
 - TypeScript em tudo. Next.js (App Router) + Node. PostgreSQL. Detalhes de bibliotecas: `docs/pesquisa-tecnica.md`.

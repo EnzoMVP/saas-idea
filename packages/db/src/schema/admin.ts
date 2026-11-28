@@ -85,3 +85,12 @@ export const creatorCoupons = pgTable(
   },
   (t) => [uniqueIndex("creator_coupons_code_key").on(t.code)],
 ).enableRLS();
+
+/**
+ * Avisos ao dono da plataforma já enviados (spec §9): assinatura nova, cancelamento, cobrança recusada.
+ * A chave identifica o evento (ex.: `nova:{paymentId}`): cada um sai uma vez só. Só o sistema lê.
+ */
+export const ownerAlerts = pgTable("owner_alerts", {
+  key: text("key").primaryKey(),
+  sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+}).enableRLS();

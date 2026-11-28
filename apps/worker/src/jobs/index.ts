@@ -11,6 +11,7 @@ import { notifySellerJob } from "./notify-seller";
 import { orderItemThumbnailJob } from "./order-item-thumbnail";
 import { orderPurgeFilesJob } from "./order-purge-files";
 import { orderRenderPdfJob } from "./order-render-pdf";
+import { ownerAlertsJob } from "./owner-alerts";
 import { subscriptionsJob } from "./subscriptions";
 import { winbackJob } from "./winback";
 
@@ -30,6 +31,7 @@ export const jobs: JobDefinition<JobName>[] = [
   subscriptionsJob,
   // reconquista de quem deixou o contato e não assinou (§5.4.3)
   winbackJob,
+  ownerAlertsJob,
   // conta encerrada (§7)
   deleteClosedStoresJob,
 ];
