@@ -50,7 +50,7 @@ export interface LibraryArt {
   /** null = todos os produtos. */
   productIds: string[] | null;
   themeIds: string[];
-  /** Tamanhos (ids) onde fica abaixo de 200 DPI no enquadramento automático. */
+  /** Tamanhos (ids) onde fica abaixo de 150 DPI no enquadramento automático. */
   lowDpiSizeIds: string[];
   /** Avisos do arquivo enviado (JPG muito comprimido, GIF, CMYK...). */
   qualityNotes: string[];

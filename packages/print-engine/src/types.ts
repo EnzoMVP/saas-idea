@@ -126,7 +126,8 @@ export interface TextBox {
 export const MAX_TEXT_BOXES = 5;
 /** Abaixo disso o texto não encolhe mais e o editor avisa. ~8 pt. */
 export const MIN_FONT_SIZE_MM: Mm = 2.8;
-export const LOW_DPI_THRESHOLD = 200;
+/** Abaixo disso a impressão fica visivelmente borrada: avisa. 150 a 300 imprime bem na mão (300 = ideal). */
+export const LOW_DPI_THRESHOLD = 150;
 export const OUTPUT_DPI = 300;
 
 export type BackCover =

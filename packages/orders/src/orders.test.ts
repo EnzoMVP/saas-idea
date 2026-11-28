@@ -283,7 +283,7 @@ describe("envio do pedido", () => {
     });
     expect(item.options.map((o) => o.optionName)).toEqual(["Dourado", "Rosa"]);
     expect(item.lowRes).toBe(true);
-    expect(item.effectiveDpi).toBeLessThan(200);
+    expect(item.effectiveDpi).toBeLessThan(150);
     expect((await f.orderStatus(r.orderId)).hasLowResWarning).toBe(true);
   });
 

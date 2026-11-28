@@ -57,10 +57,10 @@ const source = (
 
 describe("analyzeHeader", () => {
   it("avisa DPI baixo por tamanho (ok no A5, baixo no A4)", () => {
-    // 1900×2600: A5 flexível 298 DPI; A4 (223×308 mm) → 2600/(308/25,4)=214 ok; 1500×2050 → A4 baixo
+    // 1900×2600: A5 flexível 298 DPI; A4 (223×308 mm) → 1100×1500 → A5 ~172 ok, A4 1100/(223/25,4)=125 baixo (limite 150)
     const item = analyzeHeader(
       source("a.png", null),
-      pngHead(1500, 2050),
+      pngHead(1100, 1500),
       sizes,
     );
     expect(item.error).toBeNull();
@@ -82,7 +82,7 @@ describe("analyzeSources + summarize", () => {
     const items = await analyzeSources(
       [
         source("boa.png", pngHead(2500, 3500)),
-        source("media.png", pngHead(1500, 2050)),
+        source("media.png", pngHead(1100, 1500)),
         source("ruim.png", pngHead(600, 800)),
         source("kit.pdf", null, "application/pdf"),
         source("quebrada.png", new Uint8Array(10)),

@@ -101,7 +101,8 @@ Presets de tamanho final (valores sugeridos — **validar com fornecedores**, to
 - Enquadramento padrão **cover-fit** na `printBox` (preenche tudo, corta o excesso, centralizado).
 - Ajuste manual opcional: zoom ≥ cover e deslocamento, sem deixar área sem imagem.
 - **DPI efetivo** = menor entre `pxW / (larguraExibida_mm / 25,4)` e `pxH / (alturaExibida_mm / 25,4)`.
-- **Abaixo de 200 DPI efetivos: aviso** (não bloqueia). Pedido chega marcado "⚠️ imagem em baixa resolução".
+- **Abaixo de 150 DPI efetivos: aviso** (não bloqueia). De 150 a 300 imprime bem (300 = ideal); o aviso é só para
+  imagem realmente pequena, não para exigir arquivo enorme (uma imagem comum de ~1500 px passa no A5 e no universitário). Pedido chega marcado "⚠️ imagem em baixa resolução".
 - No PDF: imagem reamostrada para **300 DPI** efetivos se estiver acima; mantida como está se abaixo (nunca
   ampliada). Vai embutida **sem perda (PNG)** quando o PNG não passa de 1,5× o JPEG (arte, ilustração: o
   normal); senão (foto, textura) em **JPEG qualidade 97, 4:4:4** (diferença invisível na impressão).
@@ -226,7 +227,7 @@ escolhido + instruções ("imprimir em tamanho real / 100%, desligar 'ajustar à
 - Funciona com toque no celular.
 - Fontes exibidas escritas com o próprio texto da cliente.
 - Imagem da cliente na capa: JPG, PNG, HEIC (conversão automática), até 25 MB, **uma por capa, só como
-  fundo**, aviso de DPI < 200, caixa obrigatória "tenho direito de usar esta imagem".
+  fundo**, aviso de DPI < 150, caixa obrigatória "tenho direito de usar esta imagem".
 - A imagem da capa é o **único arquivo** que a cliente envia: miolo, envelope canguru e demais opções são sempre
   os materiais da vendedora.
 - Nenhuma proteção anti-print. Imagens servidas em versão otimizada para web (desempenho), originais

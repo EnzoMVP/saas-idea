@@ -87,12 +87,15 @@ describe("artDpiBySize", () => {
     expect(r.map((d) => d.sizeId)).toEqual(["univ"]);
   });
 
-  it("marca DPI baixo (< 200) por tamanho", () => {
-    const r = artDpiBySize({ width: 1500, height: 2050 }, sizes);
-    // 1500/(185/25,4)=205,9 ok; flexível: max(161/1500,221/2050)=0,10780 → 2050/(221/25,4)=235 ok;
-    // universitário: 1500/(213/25,4)=178,9 baixo
+  it("marca DPI baixo (< 150) por tamanho", () => {
+    // 1500 px de largura: A5 205, universitário 178 DPI. Nada baixo: imagem comum da internet passa.
+    expect(
+      artDpiBySize({ width: 1500, height: 2050 }, sizes).some((d) => d.low),
+    ).toBe(false);
+    const r = artDpiBySize({ width: 1000, height: 1370 }, sizes);
+    // 1000/(185/25,4)=137 baixo; flexível: 1370/(221/25,4)=157 ok; universitário: 1000/(213/25,4)=119 baixo
     expect(r.map((d) => [d.sizeId, d.low])).toEqual([
-      ["a5", false],
+      ["a5", true],
       ["a5f", false],
       ["univ", true],
     ]);
@@ -134,8 +137,8 @@ describe("buildImportReport", () => {
         art({
           id: "3",
           fileName: "so-caderno.png",
-          pixelWidth: 1500,
-          pixelHeight: 2050,
+          pixelWidth: 1000,
+          pixelHeight: 1370,
           productIds: ["caderno"],
         }),
         art({

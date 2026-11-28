@@ -83,7 +83,7 @@ export default async function ArtPage(props: PageProps<"/painel/capas/[id]">) {
         <section className="space-y-2 rounded-2xl border bg-card p-4">
           <h2 className="font-semibold">Resolução por tamanho</h2>
           <p className="text-sm text-muted-foreground">
-            Com o enquadramento automático. Abaixo de 200 DPI a impressão pode
+            Com o enquadramento automático. Abaixo de 150 DPI a impressão pode
             sair borrada.
           </p>
           <ul className="divide-y text-sm">

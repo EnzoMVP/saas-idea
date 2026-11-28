@@ -151,8 +151,10 @@ describe("DPI", () => {
     // altura 221 mm cobre 3024 px → 347,6 DPI
     expect(effectiveDpi(px, r)).toBeCloseTo(3024 / (221 / 25.4), 5);
     expect(isLowDpi(px, r)).toBe(false);
-    const zoomed = coverFitRect(px, box, { zoom: 2, offsetX: 0, offsetY: 0 });
-    expect(isLowDpi(px, zoomed)).toBe(true); // ~174 DPI
+    const zoom2 = coverFitRect(px, box, { zoom: 2, offsetX: 0, offsetY: 0 });
+    expect(isLowDpi(px, zoom2)).toBe(false); // ~174 DPI: imprime bem
+    const zoom3 = coverFitRect(px, box, { zoom: 3, offsetX: 0, offsetY: 0 });
+    expect(isLowDpi(px, zoom3)).toBe(true); // ~116 DPI
   });
 
   it("targetPixelSize a 300 DPI", () => {

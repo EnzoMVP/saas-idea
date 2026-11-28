@@ -123,7 +123,7 @@ export function ImportProgress({ initial }: { initial: BatchStatusResponse }) {
             tamanhos
           </h3>
           <p className="text-sm text-amber-900/80">
-            Abaixo de 200 DPI a impressão pode sair borrada. A capa continua
+            Abaixo de 150 DPI a impressão pode sair borrada. A capa continua
             disponível; a cliente vê um aviso. Se tiver o arquivo em maior
             resolução, envie de novo.
           </p>
