@@ -21,6 +21,11 @@ jobs:
       S3_ACCESS_KEY_ID: devaccess
       S3_SECRET_ACCESS_KEY: devsecret123
       NEXT_PUBLIC_BRAND_NAME: Capricha
+      # Só para o teste de telas (e2e/smoke): servidor local, conta de teste admin.
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_SECRET: ci-somente-teste-nao-usar-em-producao-0123456789
+      ADMIN_EMAILS: fumaca@capaki.dev
     services:
       postgres:
         image: postgres:18-alpine
@@ -51,3 +56,18 @@ jobs:
       - run: pnpm db:seed
       - run: pnpm test
       - run: pnpm --filter @capaki/web build
+      - name: Teste de telas (abre cada tela principal no build de produção)
+        run: |
+          pnpm --filter @capaki/web exec playwright install --with-deps chromium
+          (pnpm --filter @capaki/web start > /tmp/web.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/ && break; sleep 1; done
+          pnpm --filter @capaki/web exec playwright test -c e2e/smoke
+      - name: Prints e log das telas que falharam
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: teste-de-telas
+          path: |
+            apps/web/e2e/smoke/.results
+            /tmp/web.log
+          retention-days: 7
