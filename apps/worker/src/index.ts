@@ -1,3 +1,4 @@
+import { recordError } from "@capaki/orders";
 import { getBoss } from "@capaki/queue";
 import { jobs } from "./jobs/index";
 
@@ -17,6 +18,7 @@ for (const job of jobs) {
         );
       } catch (err) {
         console.error(`[worker] ${job.name} ${j.id} falhou`, err);
+        await recordError({ source: "worker", location: job.name, error: err });
         throw err;
       }
     },

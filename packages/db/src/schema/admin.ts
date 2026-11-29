@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
@@ -94,3 +95,27 @@ export const ownerAlerts = pgTable("owner_alerts", {
   key: text("key").primaryKey(),
   sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
 }).enableRLS();
+
+/**
+ * Erros do servidor (site e worker) para o aviso por e-mail ao dono (spec §9). Um resumo sai a cada 10 min com o
+ * que ainda não foi avisado (`notifiedAt` nulo); apagados depois de 30 dias. Só o sistema lê.
+ */
+export const errorEvents = pgTable(
+  "error_events",
+  {
+    id: id(),
+    /** "web" ou "worker". */
+    source: text("source").notNull(),
+    /** Rota (site) ou nome da tarefa (worker). */
+    location: text("location").notNull(),
+    message: text("message").notNull(),
+    detail: text("detail"),
+    notifiedAt: timestamp("notified_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("error_events_pending_idx")
+      .on(t.createdAt)
+      .where(sql`notified_at is null`),
+  ],
+).enableRLS();

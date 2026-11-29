@@ -881,6 +881,10 @@ produtos gerados, receita do mês). Fora do MVP: entrar como a vendedora.
 - **Avisos ao dono por e-mail** (worker `cron.owner-alerts`, a cada 10 min, para `ADMIN_EMAILS`): assinatura nova,
   cobrança recusada e cancelamento, cada um uma vez só (`owner_alerts`), olhando os últimos 3 dias. Renovação não
   avisa (o Mercado Pago já avisa cada pagamento recebido).
+- **Aviso de erro por e-mail**: todo erro do servidor (página, rota de API ou ação do site, via `onRequestError`;
+  falha de tarefa do worker, a cada tentativa) vai para `error_events`. O worker `cron.error-digest`, a cada 10 min,
+  manda **um** resumo para `ADMIN_EMAILS` (agrupado por onde aconteceu e mensagem, com quantas vezes) e marca como
+  avisado; registros com mais de 30 dias são apagados. Sem `ADMIN_EMAILS`, não manda nada.
 
 ## 10. Plataforma
 

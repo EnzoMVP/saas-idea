@@ -169,6 +169,13 @@
       "when": 1795864949243,
       "tag": "0023_avisos_ao_dono",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795951330148,
+      "tag": "0024_avisos_de_erro",
+      "breakpoints": true
     }
   ]
 }

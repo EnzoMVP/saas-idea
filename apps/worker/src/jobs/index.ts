@@ -5,6 +5,7 @@ import { cleanupJob } from "./cleanup";
 import { coverArtJob } from "./cover-art";
 import { customerUploadJob } from "./customer-upload";
 import { deleteClosedStoresJob } from "./delete-closed-stores";
+import { errorDigestJob } from "./error-digest";
 import { expireOrdersJob } from "./expire-orders";
 import { importZipJob } from "./import-zip";
 import { notifySellerJob } from "./notify-seller";
@@ -32,6 +33,7 @@ export const jobs: JobDefinition<JobName>[] = [
   // reconquista de quem deixou o contato e não assinou (§5.4.3)
   winbackJob,
   ownerAlertsJob,
+  errorDigestJob,
   // conta encerrada (§7)
   deleteClosedStoresJob,
 ];

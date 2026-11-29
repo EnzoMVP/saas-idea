@@ -4,6 +4,7 @@
 export * from "./account";
 export * from "./catalog";
 export * from "./customer-data";
+export * from "./error-alerts";
 export * from "./errors";
 export * from "./export-csv";
 export * from "./fonts";
