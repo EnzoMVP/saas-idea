@@ -3,12 +3,14 @@ import {
   boolean,
   index,
   integer,
+  pgPolicy,
   pgTable,
   text,
   timestamp,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
-import { createdAt, id, storeId, updatedAt } from "./_shared";
+import { createdAt, id, RUNTIME_ROLE, storeId, updatedAt } from "./_shared";
 import { stores } from "./stores";
 
 export const ADMIN_ACTIONS = ["suspend", "reactivate"] as const;
@@ -117,5 +119,62 @@ export const errorEvents = pgTable(
     index("error_events_pending_idx")
       .on(t.createdAt)
       .where(sql`notified_at is null`),
+  ],
+).enableRLS();
+
+/**
+ * Convites de mês grátis (spec §5.4.4): um por vendedora, de uso único. O dono cria no admin e manda o link
+ * `/convite/{token}`. Quem usa o link fica em `claimedByUserId` e cria a loja sem pagar (`storeId`); o mês grátis
+ * começa quando a loja fica pronta (`startedAt`/`endsAt`, com os créditos `trial_credit`), até o prazo `expiresAt`.
+ * O sistema/admin lê tudo; a usuária só vê e liga à loja o convite que ela usou (contexto `app.user_id`).
+ */
+export const trialInvites = pgTable(
+  "trial_invites",
+  {
+    id: id(),
+    /** Parte secreta do link (aleatória, sem adivinhação). */
+    token: text("token").notNull(),
+    /** Para quem é (ex.: "Mari, ateliê de BH"); só o dono vê. */
+    name: text("name").notNull(),
+    /** user id do admin que criou. */
+    createdBy: text("created_by").notNull(),
+    /** Prazo para a loja ficar pronta (criação + 7 dias). */
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    claimedByUserId: text("claimed_by_user_id"),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    storeId: uuid("store_id").references(() => stores.id, {
+      onDelete: "set null",
+    }),
+    trialCredits: integer("trial_credits").notNull().default(80),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    /** Fim já processado pelo worker (créditos que sobraram retirados, ou nada se assinou). */
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    /** Último lembrete enviado (0 nenhum, 1 uma semana antes, 2 último dia). */
+    remindedStep: integer("reminded_step").notNull().default(0),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("trial_invites_token_key").on(t.token),
+    // Um mês grátis por loja.
+    uniqueIndex("trial_invites_store_started_key")
+      .on(t.storeId)
+      .where(sql`started_at IS NOT NULL`),
+    index("trial_invites_claimed_idx").on(t.claimedByUserId),
+    index("trial_invites_running_idx")
+      .on(t.endsAt)
+      .where(sql`started_at IS NOT NULL AND ended_at IS NULL`),
+    pgPolicy("trial_invites_claimant", {
+      for: "all",
+      to: RUNTIME_ROLE,
+      using: sql.raw(
+        "claimed_by_user_id = nullif(current_setting('app.user_id', true), '')",
+      ),
+      withCheck: sql.raw(
+        "claimed_by_user_id = nullif(current_setting('app.user_id', true), '')",
+      ),
+    }),
   ],
 ).enableRLS();

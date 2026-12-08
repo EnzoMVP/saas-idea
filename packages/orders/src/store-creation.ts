@@ -2,6 +2,8 @@
 // trava os pagamentos sem loja da usuária → confere que há um aprovado → cria a loja → passa todos os
 // pagamentos sem loja e a assinatura para ela → credita cada aprovado (um lançamento `purchase` por
 // pagamento). Pendentes passam para a loja e são creditados pelo webhook.
+// Sem pagamento, um convite de mês grátis aberto (§5.4.4) também libera: a loja nasce sem créditos e fica ligada ao
+// convite; o mês grátis começa quando ela ficar pronta (`startTrialIfReady`).
 
 import { schema, withUser } from "@capaki/db";
 import { storeCreationGate } from "@capaki/domain";
@@ -9,8 +11,9 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { OrdersError } from "./errors";
 import { addCouponBonus, addPurchasedCredits } from "./ledger";
 import { claimUserSubscription } from "./subscription";
+import { lockOpenTrialInvite } from "./trial";
 
-const { stores, payments } = schema;
+const { stores, payments, trialInvites } = schema;
 
 type StoreInsert = typeof stores.$inferInsert;
 
@@ -44,7 +47,11 @@ export async function createStoreFromPurchase(
         .orderBy(asc(payments.createdAt))
         .for("update");
       const gate = storeCreationGate(unclaimed);
-      if (gate.state !== "ready")
+      const invite =
+        gate.state === "ready"
+          ? null
+          : await lockOpenTrialInvite(tx, userId, new Date());
+      if (gate.state !== "ready" && !invite)
         throw new OrdersError(
           "payment_required",
           gate.state === "pending"
@@ -69,6 +76,11 @@ export async function createStoreFromPurchase(
           );
         throw err;
       }
+      if (invite)
+        await tx
+          .update(trialInvites)
+          .set({ storeId, updatedAt: new Date() })
+          .where(eq(trialInvites.id, invite.id));
       const ids = unclaimed.map((p) => p.id);
       await tx
         .update(payments)

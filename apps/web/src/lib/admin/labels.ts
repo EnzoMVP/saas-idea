@@ -7,6 +7,8 @@ export const CREDIT_KIND_LABELS: Record<CreditEntryKind, string> = {
   release: "Liberação",
   consume: "Consumo",
   coupon_bonus: "Bônus de cupom",
+  trial_credit: "Mês grátis",
+  trial_expired: "Fim do mês grátis",
 };
 
 export const PAYMENT_STATUS_LABELS = {

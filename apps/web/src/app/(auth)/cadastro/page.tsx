@@ -5,6 +5,7 @@ import { withNext } from "@/lib/auth/redirect";
 import { readLead } from "@/lib/leads";
 import { GoogleButton, OrDivider } from "../_components/google-button";
 import { InAppBanner } from "../_components/in-app-banner";
+import { InviteNotice } from "../_components/invite-notice";
 import { authPageContext } from "../_lib/context";
 import { SignupForm } from "./signup-form";
 
@@ -26,6 +27,7 @@ export default async function SignupPage({
         Você manda o link da sua loja e o pedido chega com a arte pronta e o PDF
         no tamanho certo. Sem refazer capa e sem vai e vem no WhatsApp.
       </p>
+      <InviteNotice />
 
       <div className="mt-6">
         {ctx.inApp ? (

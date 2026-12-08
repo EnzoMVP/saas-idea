@@ -1,10 +1,17 @@
 // Primeiro uso guiado (spec §6.2). Sem loja: primeiro o plano pago (§5.4.1). Tutorial de ponta a ponta, etapas que podem ser puladas. ?passo=N escolhe a etapa.
 import { schema, withStore } from "@capaki/db";
-import { normalizeCouponCode, storeCreationGate } from "@capaki/domain";
+import {
+  normalizeCouponCode,
+  storeCreationGate,
+  TRIAL_CREDITS,
+  TRIAL_DAYS,
+} from "@capaki/domain";
 import {
   checkCouponForUser,
+  claimTrialInvite,
   getUserSubscription,
   listUnclaimedPayments,
+  openTrialInviteForUser,
   refreshSubscription,
   winbackOfferForUser,
 } from "@capaki/orders";
@@ -15,6 +22,7 @@ import {
   ArrowLeftIcon,
   CheckIcon,
   DownloadIcon,
+  GiftIcon,
   ImagesIcon,
   PackageIcon,
   PartyPopperIcon,
@@ -50,6 +58,7 @@ import {
   imageUrl,
   signupWhatsapp,
 } from "@/lib/panel/store-data";
+import { readInviteToken } from "@/lib/trial/invite-cookie";
 import { MaterialsProductForm } from "../produtos/novo/materials-product-form";
 import { Explain, HowItWorks, TextSwapExample } from "./_steps/explain";
 import {
@@ -163,6 +172,15 @@ export default async function OnboardingPage({
     }
     const purchases = await listUnclaimedPayments(session.userId);
     const gate = storeCreationGate(purchases);
+    // Convite de mês grátis (§5.4.4) aberto neste navegador: liga à conta (uso único) e libera a loja sem pagar.
+    const inviteToken = await readInviteToken();
+    const inviteClaim = inviteToken
+      ? await claimTrialInvite({ userId: session.userId, token: inviteToken })
+      : null;
+    const invite =
+      gate.state === "ready"
+        ? null
+        : await openTrialInviteForUser(session.userId);
     const result = typeof sp.pagamento === "string" ? sp.pagamento : null;
     const greeting = (
       <div>
@@ -218,6 +236,42 @@ export default async function OnboardingPage({
         </div>
       );
 
+    if (invite && (!subscription || subscription.status === "cancelled"))
+      return (
+        <div className="mx-auto grid max-w-2xl grid-cols-1 gap-5">
+          {greeting}
+          <section className="min-w-0 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-foreground/5 sm:p-7">
+            <h1 className="text-2xl font-bold tracking-tight">Sua loja</h1>
+            <p className="mt-1 mb-6 text-sm text-muted-foreground">
+              Escolha o nome e o link que você vai mandar para as clientes.
+            </p>
+            <div
+              className="mb-6 flex items-center gap-3 rounded-2xl bg-primary/10 p-3 text-sm"
+              data-testid="trial-invite"
+            >
+              <GiftIcon className="size-5 shrink-0 text-primary" />
+              <p>
+                <strong>Convite de {TRIAL_DAYS} dias grátis</strong>, sem
+                cartão. Os {TRIAL_CREDITS} créditos entram quando a loja ficar
+                pronta (quando você terminar o passo a passo, com um produto),
+                até{" "}
+                {invite.expiresAt.toLocaleDateString("pt-BR", {
+                  day: "2-digit",
+                  month: "2-digit",
+                  timeZone: "America/Sao_Paulo",
+                })}
+                .
+              </p>
+            </div>
+            <CreateStoreForm
+              host={host}
+              defaultWhatsapp={await signupWhatsapp(session.userId)}
+            />
+          </section>
+          <HowItWorks />
+        </div>
+      );
+
     const processing =
       subscription &&
       (subscription.status === "pending" ||
@@ -243,6 +297,9 @@ export default async function OnboardingPage({
       <div className="mx-auto grid max-w-2xl grid-cols-1 gap-5">
         {greeting}
         <PurchaseSteps current={processing ? 2 : 1} />
+        {inviteClaim && !inviteClaim.ok ? (
+          <PurchaseNotice tone="error">{inviteClaim.message}</PurchaseNotice>
+        ) : null}
         {result === "erro" ? (
           <PurchaseNotice tone="error">
             Não conseguimos abrir o pagamento agora. Tente de novo em instantes.
@@ -272,6 +329,10 @@ export default async function OnboardingPage({
     );
   }
 
+  // Convite novo (o anterior venceu) aberto por quem já tem loja: liga à loja e começa se ela já estiver pronta.
+  const storeInviteToken = await readInviteToken();
+  if (storeInviteToken)
+    await claimTrialInvite({ userId: session.userId, token: storeInviteToken });
   const state = await getOnboardingState(store);
   const step = resolveStep(passo, state);
   const next = (n: number) => `/painel/comecar?passo=${n}`;

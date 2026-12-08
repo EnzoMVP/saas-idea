@@ -94,6 +94,7 @@ test.describe("admin", () => {
     "/admin/lojas?f=pouco-uso",
     "/admin/pagamentos",
     "/admin/cupons",
+    "/admin/convites",
     "/admin/contatos",
   ]) {
     test(path, async ({ page }) => checkPage(page, path));

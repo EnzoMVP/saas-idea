@@ -17,6 +17,7 @@ import {
 } from "@capaki/domain";
 import { and, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { type EmailMessage, sendEmail, simpleEmailHtml } from "./notify/email";
+import { invitedUserIds } from "./trial";
 
 const { leads, payments } = schema;
 
@@ -117,9 +118,12 @@ export async function runWinback(input: {
     )
     .orderBy(leads.createdAt)
     .limit(input.limit ?? 200);
-  const paid = await paidUserIds(
-    candidates.map((c) => c.userId).filter((v): v is string => !!v),
-  );
+  const accountIds = candidates
+    .map((c) => c.userId)
+    .filter((v): v is string => !!v);
+  const paid = await paidUserIds(accountIds);
+  // Quem usou um convite de mês grátis (§5.4.4) não recebe a oferta de desconto.
+  for (const id of await invitedUserIds(accountIds)) paid.add(id);
   let sent = 0;
   let failed = 0;
   for (const lead of candidates) {

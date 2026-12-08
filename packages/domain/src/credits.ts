@@ -38,7 +38,10 @@ export function ledgerDelta(
   switch (kind) {
     case "purchase":
     case "coupon_bonus":
+    case "trial_credit":
       return { balanceDelta: n, reservedDelta: 0 };
+    case "trial_expired":
+      return { balanceDelta: -n, reservedDelta: 0 };
     case "reserve":
       return { balanceDelta: 0, reservedDelta: n };
     case "release":
@@ -146,4 +149,6 @@ export const CREDIT_ENTRY_LABELS: Record<CreditEntryKind, string> = {
   release: "Reserva liberada",
   consume: "Crédito usado",
   coupon_bonus: "Bônus do cupom",
+  trial_credit: "Mês grátis (convite)",
+  trial_expired: "Fim do mês grátis",
 };

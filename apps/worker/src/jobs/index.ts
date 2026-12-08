@@ -14,6 +14,7 @@ import { orderPurgeFilesJob } from "./order-purge-files";
 import { orderRenderPdfJob } from "./order-render-pdf";
 import { ownerAlertsJob } from "./owner-alerts";
 import { subscriptionsJob } from "./subscriptions";
+import { trialsJob } from "./trials";
 import { winbackJob } from "./winback";
 
 export const jobs: JobDefinition<JobName>[] = [
@@ -32,6 +33,8 @@ export const jobs: JobDefinition<JobName>[] = [
   subscriptionsJob,
   // reconquista de quem deixou o contato e não assinou (§5.4.3)
   winbackJob,
+  // mês grátis por convite (§5.4.4)
+  trialsJob,
   ownerAlertsJob,
   errorDigestJob,
   // conta encerrada (§7)

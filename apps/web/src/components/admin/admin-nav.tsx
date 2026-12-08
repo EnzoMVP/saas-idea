@@ -1,6 +1,13 @@
 "use client";
 
-import { BarChart3, Contact, CreditCard, Store, Ticket } from "lucide-react";
+import {
+  BarChart3,
+  Contact,
+  CreditCard,
+  Gift,
+  Store,
+  Ticket,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -15,6 +22,7 @@ const ITEMS = [
     exact: false,
   },
   { href: "/admin/cupons", label: "Cupons", icon: Ticket, exact: false },
+  { href: "/admin/convites", label: "Convites", icon: Gift, exact: false },
   { href: "/admin/contatos", label: "Contatos", icon: Contact, exact: false },
 ];
 

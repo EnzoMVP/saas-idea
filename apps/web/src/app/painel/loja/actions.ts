@@ -17,6 +17,7 @@ import { isStoreImageKey } from "@/lib/panel/storage-keys";
 import { markOnboarding } from "@/lib/panel/store-data";
 import { EMPTY_TOUR } from "@/lib/panel/tour";
 import { normalizeWhatsapp } from "@/lib/panel/whatsapp";
+import { startTrialSafely } from "@/lib/trial/start";
 import {
   CUSTOMER_CONTACT_TEMPLATE_MAX,
   DEFAULT_CUSTOMER_CONTACT_TEMPLATE,
@@ -213,6 +214,8 @@ export async function markOnboardingStep(
 ): Promise<ActionResult> {
   const { store } = await requireSeller();
   await markOnboarding(store.id, { [key]: true });
+  // Convite de mês grátis (§5.4.4): a etapa "Loja no ar" com produto começa o mês grátis.
+  if (key === "publishedDone") await startTrialSafely(store.id);
   revalidatePath("/painel", "layout");
   return { ok: true };
 }

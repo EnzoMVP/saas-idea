@@ -1,8 +1,9 @@
 import { LOW_BALANCE_THRESHOLD } from "@capaki/domain";
-import { getBalance } from "@capaki/orders";
+import { getBalance, getStoreTrial } from "@capaki/orders";
 import { cn } from "cn";
 import type { Metadata } from "next";
 import { PlanNotice } from "@/components/panel/plan-notice";
+import { TrialNotice } from "@/components/panel/trial-notice";
 import { requireSeller } from "@/lib/auth/session";
 import { getPlanView } from "@/lib/billing/subscription";
 import { getStatement } from "@/lib/credits/statement";
@@ -14,10 +15,11 @@ export const metadata: Metadata = { title: "Créditos" };
 
 export default async function CreditsPage() {
   const { store, email } = await requireSeller();
-  const [balance, statement, plan] = await Promise.all([
+  const [balance, statement, plan, trial] = await Promise.all([
     getBalance(store.id),
     getStatement(store.id),
     getPlanView(store.id),
+    getStoreTrial(store.id),
   ]);
   const low = balance.available <= LOW_BALANCE_THRESHOLD;
 
@@ -26,6 +28,7 @@ export default async function CreditsPage() {
       <h1 className="text-2xl font-semibold tracking-tight">Créditos</h1>
 
       <PlanNotice view={plan} showManageLink={false} />
+      <TrialNotice trial={trial} showPlansLink={false} />
 
       <section
         className={cn(

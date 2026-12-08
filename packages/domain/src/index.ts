@@ -38,6 +38,8 @@ export const CREDIT_ENTRY_KINDS = [
   "release", // liberação (recusa/cancelamento/expiração) (-reservado)
   "consume", // consumo na aprovação (-reservado, -saldo)
   "coupon_bonus", // bônus do cupom de criadora na primeira compra (+saldo, uma vez por loja)
+  "trial_credit", // créditos do mês grátis por convite (+saldo, uma vez por loja; §5.4.4)
+  "trial_expired", // fim do mês grátis sem assinatura: sai o que sobrou dos créditos do convite (-saldo)
 ] as const;
 export type CreditEntryKind = (typeof CREDIT_ENTRY_KINDS)[number];
 
@@ -128,5 +130,6 @@ export * from "./pricing";
 export * from "./savings";
 export * from "./store-purchase";
 export * from "./subscription";
+export * from "./trial";
 export * from "./whatsapp";
 export * from "./winback";

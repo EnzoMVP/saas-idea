@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { withNext } from "@/lib/auth/redirect";
 import { readChosenPack } from "@/lib/credits/chosen-pack";
+import { InviteNotice } from "../_components/invite-notice";
 import { authPageContext } from "../_lib/context";
 import { LeadForm } from "./lead-form";
 
@@ -26,6 +27,7 @@ export default async function LeadPage({
             ? `Você escolheu o plano ${pack.name}. Primeiro, seu e-mail e WhatsApp: é por eles que a gente fala com você.`
             : "Comece pelo seu e-mail e WhatsApp: é por eles que a gente fala com você. Depois você cria a conta e escolhe o plano."}
       </p>
+      <InviteNotice />
       <div className="mt-6">
         <LeadForm
           next={ctx.next}

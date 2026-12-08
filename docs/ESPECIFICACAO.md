@@ -382,7 +382,7 @@ Decisão do dono (2026-11-11): a vendedora **assina um plano mensal**; todo mês
 Decisão do dono: a vendedora **assina um plano antes de criar/montar a loja** (quem já pagou termina a loja).
 Na landing, todo "Criar minha loja" pede primeiro o contato (e-mail e WhatsApp, `/comecar`) e segue para a conta e
 os planos. Motivo: montar a loja dá trabalho, e quem já pagou
-tem motivo para terminar.
+tem motivo para terminar. **Única exceção**: o convite individual de mês grátis (§5.4.4).
 
 - **Fluxo**: "Criar minha loja" (ou um plano em `#precos` → `/escolher-pacote?pacote=`) → **deixa e-mail e
   WhatsApp** (`/comecar`) → cria conta → escolhe o plano (se ainda não escolheu) e **assina no cartão de crédito**
@@ -419,7 +419,8 @@ tem motivo para terminar.
   aprovado com `store_id` nulo. Regra pura em `packages/domain` (`storeCreationGate`).
 - **Plano**: ao criar a loja, a assinatura da usuária passa para a loja junto com os pagamentos (já ativa, com a
   próxima cobrança que o Mercado Pago informou).
-- **No servidor**: a criação da loja é recusada sem pagamento aprovado não usado (não é só a tela que esconde).
+- **No servidor**: a criação da loja é recusada sem pagamento aprovado não usado (não é só a tela que esconde),
+  a não ser com um convite de mês grátis aberto usado pela própria conta (§5.4.4).
   Uma loja por usuária (índice único).
 - **Lojas existentes e de teste/seed** continuam como estão: sem plano, assinam pela tela de Créditos quando quiserem.
   A renovação automática antiga (cartão salvo) foi removida na migração `0019_assinatura_mercado_pago`.
@@ -474,6 +475,50 @@ o público da reconquista. Sem insistência: poucas mensagens, espaçadas.
   abre o WhatsApp (número da Capricha) com o texto pronto (e o desconto, se ativo) e o link. Sem envio automático
   (a API da Meta é paga por mensagem). A lista mostra a situação (sem conta / conta sem plano / assinou), quantos
   e-mails foram e quem pediu para sair.
+- **Quem usou um convite de mês grátis** (§5.4.4) não recebe a reconquista (já está montando a loja de graça).
+
+### 5.4.4 Convite de mês grátis (primeiras vendedoras)
+
+Para as primeiras vendedoras com quem o dono conversa: **30 dias grátis, sem cartão, com 80 créditos** (os do
+Popular). Não é link aberto nem cupom: cada convite é **individual e de uso único**, criado pelo dono para uma pessoa.
+
+- **Admin → Convites** (§9): "Para quem é" (nome livre, só o dono vê, ex.: "Mari, ateliê de BH") → "Criar convite"
+  mostra o link `/convite/{token}` (12 caracteres aleatórios) com "Copiar link" e "Mandar no WhatsApp" (texto pronto).
+  Convite ainda não começado pode ser **cancelado**. Lista com a situação de cada um: *Enviado* (ninguém usou),
+  *Montando a loja* (etapas feitas, se já tem produto, prazo), *No mês grátis* (dias restantes), *Assinou*, *Acabou sem
+  assinar*, *Venceu*, *Cancelado*; a loja, o e-mail da conta e os pedidos recebidos. Números: enviados sem uso,
+  montando, no mês grátis, assinaram (e % de quem começou).
+- **O link** (`/convite/{token}`, sem indexar): "Você ganhou um mês grátis", o que ela ganha e "Monte a loja até
+  DD/MM". "Quero meu mês grátis" guarda o convite num cookie e segue o caminho normal: contato (§5.4.1) → cadastro →
+  primeiro uso; as telas de contato e cadastro mostram "Convite de 30 dias grátis". Quem já está logada vai direto ao
+  primeiro uso; link já usado leva ao login. Convite vencido/cancelado/inexistente: tela explicando e "Conhecer a
+  Capricha".
+- **Uso único**: no primeiro uso (`/painel/comecar`), o convite do cookie fica ligado à conta (`claimed_by_user_id`).
+  Outra conta com o mesmo link: "Esse convite já foi usado por outra conta". A mesma pessoa pode abrir de novo.
+- **Loja sem pagar**: com o convite aberto ligado à conta, o primeiro uso mostra direto "Sua loja" (sem planos), com
+  "Convite de 30 dias grátis, sem cartão. Os 80 créditos entram quando a loja ficar pronta… até DD/MM". A loja nasce
+  **sem créditos** e ligada ao convite (na mesma transação; o servidor confere o convite).
+- **Prazo de 7 dias** (da criação do convite) para a loja ficar pronta. Depois disso o convite **vence**: quem não usou
+  não usa mais, e quem criou a loja fica com ela, sem créditos, como uma loja sem plano. O dono vê onde ela parou e
+  pode criar um convite novo; aberto por quem já tem loja (sem plano pago e sem outro mês grátis), ele fica ligado à
+  loja existente (e começa na hora se ela já estiver pronta).
+- **O mês grátis começa quando a loja fica pronta**: tem **produto** e ela **concluiu o tutorial guiado** (§6.2.1, o caminho obrigatório das lojas novas) ou chegou à
+  etapa **"Loja no ar"** do primeiro uso (§6.2), dentro do
+  prazo. Nesse momento: `started_at`, `ends_at` = +30 dias, **+80 créditos** (lançamento `trial_credit`, "Mês grátis
+  (convite)") e os pedidos em espera são liberados. Um mês grátis por loja (índice único). Loja com plano pago não usa
+  convite.
+- **Durante**: aviso no Início e em Créditos: "Mês grátis: faltam N dias (até DD/MM)… Se assinar antes, o que sobrar
+  dos créditos continua com você" e "Ver planos". Antes de começar: "Seu mês grátis começa quando a loja ficar
+  pronta… até DD/MM" e "Continuar montando". E-mails **7 dias antes** e **no último dia** (worker `cron.trials`, de hora
+  em hora; um de cada, reservado antes de enviar), com "Escolher meu plano".
+- **Assinar** (pela tela de Créditos, como qualquer loja sem plano): os créditos do convite que sobraram ficam.
+- **Fim sem assinatura**: sai o que sobrou dos créditos do convite (lançamento `trial_expired`, "Fim do mês grátis",
+  no máximo os 80; os reservados por pedidos já enviados seguem o caminho normal). A loja **continua no ar** e os
+  pedidos novos ficam em espera (§5.2) até ela assinar. Aviso: "Seu mês grátis acabou…" e "Escolher plano".
+- **Modelagem**: `trial_invites` (token único, nome, criado por, `expires_at`, `claimed_by_user_id`/`claimed_at`,
+  `store_id`, `trial_credits`, `started_at`/`ends_at`/`ended_at`, `reminded_step`, `revoked_at`). Sistema/admin leem
+  tudo; a usuária só vê o convite que ela usou (política `trial_invites_claimant`, contexto `app.user_id`). Regras puras
+  em `packages/domain/src/trial.ts`.
 
 ### 5.5 Plano mensal (assinatura, mensalidade, troca e cancelamento)
 
@@ -864,7 +909,8 @@ O botão da calculadora assina o plano ideal.
 ## 9. Painel administrativo (dono da plataforma)
 
 Vendedoras (saldo, pedidos no mês, última atividade); extrato de créditos por loja; **ajuste manual com motivo
-obrigatório**; pagamentos do Mercado Pago; **cupons de criadoras** e o desempenho de cada um (§5.4.2); **suspender loja** (sai do ar, nada apagado); números (ativas,
+obrigatório**; pagamentos do Mercado Pago; **cupons de criadoras** e o desempenho de cada um (§5.4.2); **convites de mês grátis**
+(§5.4.4); **suspender loja** (sai do ar, nada apagado); números (ativas,
 produtos gerados, receita do mês). Fora do MVP: entrar como a vendedora.
 
 **Assinaturas (acompanhar o negócio):**

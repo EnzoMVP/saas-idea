@@ -7,6 +7,7 @@ import { getSellerSession } from "@/lib/auth/session";
 import { type ActionResult, fail } from "@/lib/panel/action-result";
 import { isTourStepId, type TourStatus } from "@/lib/panel/tour";
 import { changeTour, restartTour } from "@/lib/panel/tour-server";
+import { startTrialSafely } from "@/lib/trial/start";
 
 async function run(
   action: "ack" | "skip" | "exit",
@@ -17,8 +18,11 @@ async function run(
   if (!isTourStepId(step)) return fail("Etapa desconhecida.");
   const result = await changeTour(session.store.id, action, step);
   if (!result.ok) return fail(result.error);
-  // Concluído: o layout volta a mostrar a faixa do primeiro uso.
-  if (!result.status) revalidatePath("/painel", "layout");
+  // Concluído: o layout volta a mostrar a faixa do primeiro uso; com convite, começa o mês grátis (§5.4.4).
+  if (!result.status) {
+    await startTrialSafely(session.store.id);
+    revalidatePath("/painel", "layout");
+  }
   return { ok: true, status: result.status };
 }
 

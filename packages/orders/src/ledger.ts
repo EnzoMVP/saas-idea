@@ -225,6 +225,39 @@ export async function addCouponBonus(
 }
 
 /**
+ * Créditos do mês grátis por convite (§5.4.4): +N ao começar. Quem chama garante um por loja (índice único
+ * do convite) e promove a fila de espera na mesma transação.
+ */
+export function addTrialCredits(
+  tx: Tx,
+  storeId: string,
+  n: number,
+): Promise<LedgerMove> {
+  assertPositive(n);
+  return move(tx, storeId, {
+    kind: "trial_credit",
+    ...ledgerDelta("trial_credit", n),
+    reason: "Convite de mês grátis",
+    actor: "system",
+  });
+}
+
+/** Fim do mês grátis sem assinatura (§5.4.4): sai o que sobrou dos créditos do convite. */
+export function removeTrialCredits(
+  tx: Tx,
+  storeId: string,
+  n: number,
+): Promise<LedgerMove> {
+  assertPositive(n);
+  return move(tx, storeId, {
+    kind: "trial_expired",
+    ...ledgerDelta("trial_expired", n),
+    reason: "Fim do mês grátis",
+    actor: "system",
+  });
+}
+
+/**
  * Ajuste manual do admin (+/−), motivo obrigatório. Nunca deixa o saldo abaixo do reservado.
  * Créditos adicionados promovem a fila de espera.
  */

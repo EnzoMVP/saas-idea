@@ -1,5 +1,6 @@
 // Início do painel: saudação, aviso de pedidos novos desde a última visita, créditos, contadores, atalhos e progresso do primeiro uso.
 import { LOW_BALANCE_THRESHOLD } from "@capaki/domain";
+import { getStoreTrial } from "@capaki/orders";
 import { cn } from "cn";
 import {
   ArrowRightIcon,
@@ -16,6 +17,7 @@ import Link from "next/link";
 import { NewOrdersNotice } from "@/components/panel/new-orders-notice";
 import { PlanNotice } from "@/components/panel/plan-notice";
 import { ShareActions } from "@/components/panel/share-actions";
+import { TrialNotice } from "@/components/panel/trial-notice";
 import { PushOptIn } from "@/components/push/push-opt-in";
 import { HomeScreenNotice } from "@/components/pwa/home-screen";
 import { buttonVariants } from "@/components/ui/button";
@@ -97,7 +99,7 @@ export default async function PanelHome() {
   const { store } = session;
   // Antes das consultas: pedido que chegar enquanto a tela monta não some ao dispensar o aviso.
   const renderedAt = new Date();
-  const [state, counts, newOrders, plan] = await Promise.all([
+  const [state, counts, newOrders, plan, trial] = await Promise.all([
     getOnboardingState(store),
     orderCounts(store.id, [
       "awaiting_approval",
@@ -107,6 +109,7 @@ export default async function PanelHome() {
     ]),
     getNewOrders(store),
     getPlanView(store.id),
+    getStoreTrial(store.id),
   ]);
   const credits = availableCredits(store);
   const firstName = session.name.split(" ")[0] || session.name;
@@ -139,6 +142,7 @@ export default async function PanelHome() {
       <NewOrdersNotice newOrders={newOrders} renderedAt={renderedAt} />
 
       <PlanNotice view={plan} />
+      <TrialNotice trial={trial} />
 
       <section
         className={cn(
@@ -172,7 +176,8 @@ export default async function PanelHome() {
         >
           Créditos e plano
         </Link>
-        {credits <= LOW_BALANCE_THRESHOLD ? (
+        {/* Montando a loja com convite: os créditos ainda vão entrar (o aviso do mês grátis explica). */}
+        {credits <= LOW_BALANCE_THRESHOLD && trial?.status !== "setting_up" ? (
           <p className="w-full rounded-xl bg-white/15 px-3 py-2 text-sm">
             {credits === 0
               ? "Sem créditos, os pedidos novos ficam em espera. Suba de plano para liberar agora: a diferença de créditos entra na hora."

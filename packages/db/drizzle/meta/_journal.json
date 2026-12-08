@@ -176,6 +176,13 @@
       "when": 1795951330148,
       "tag": "0024_avisos_de_erro",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796730980061,
+      "tag": "0025_mes_gratis_convite",
+      "breakpoints": true
     }
   ]
 }

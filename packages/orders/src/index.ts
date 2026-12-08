@@ -18,4 +18,5 @@ export * from "./place-order";
 export * from "./store-creation";
 export * from "./subscription";
 export * from "./transitions";
+export * from "./trial";
 export * from "./winback";

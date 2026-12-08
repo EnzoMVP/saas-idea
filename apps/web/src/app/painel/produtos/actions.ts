@@ -39,6 +39,7 @@ import {
 import { resolveSheet } from "@/lib/panel/size-spec";
 import { isStoreImageKey } from "@/lib/panel/storage-keys";
 import { markOnboarding } from "@/lib/panel/store-data";
+import { startTrialSafely } from "@/lib/trial/start";
 
 const { products, productSizes, optionGroups, options, coverArts, themes } =
   schema;
@@ -239,6 +240,7 @@ export async function createProductFromMaterials(input: {
   });
   if (result.ok) {
     await markOnboarding(store.id, { productDone: true, optionsDone: true });
+    await startTrialSafely(store.id);
     refresh();
   }
   return result;
